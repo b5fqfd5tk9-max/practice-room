@@ -11,6 +11,7 @@ import { data, save } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings } from './settings.js';
+import { initBacking, stopBacking, refreshBacking } from './backing.js';
 import { midiToFreq } from './theory.js';
 
 const $ = id => document.getElementById(id);
@@ -45,7 +46,7 @@ function renderGradeCards() {
 
 function leave(name) {
   if (name === 'explore') leavePiano();
-  if (name === 'tools') stopTuner();
+  if (name === 'tools') { stopTuner(); stopBacking(); }
   if (name === 'grades') leaveGrades();
   if (name === 'aural') leaveAural();
 }
@@ -61,6 +62,8 @@ function showSub(view, v) {
     segSet('o-sub', v);
     $('v-metronome').hidden = v !== 'metronome';
     $('v-tuner').hidden = v !== 'tuner';
+    $('v-backing').hidden = v !== 'backing';
+    if (v !== 'backing') stopBacking(); else refreshBacking();
     fillSounds();
     if (v !== 'tuner') stopTuner(); else refreshTuner();
   }
@@ -98,6 +101,7 @@ initMetronome();
 initTuner();
 initGrades();
 initAural();
+initBacking();
 initSettings(v => { const t = document.getElementById('t-a4'); if (t) t.textContent = v; });
 segOn('x-sub', v => showSub('explore', v));
 segOn('o-sub', v => showSub('tools', v));
@@ -125,7 +129,7 @@ route();
 
 // Stop the microphone and sounds when the app goes into the background.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { leavePiano(); stopTuner(); leaveAural(); closeSheet(); }
+  if (document.hidden) { leavePiano(); stopTuner(); stopBacking(); leaveAural(); closeSheet(); }
 });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -417,3 +417,15 @@ body.sheet-open { overflow: hidden; }
 .tapzone { display: block; width: 100%; min-height: 120px; margin-top: 12px; font-size: 24px; font-weight: 700; background: var(--brand); color: var(--brand-ink); border: 0; touch-action: manipulation; }
 .tapzone.hit { filter: brightness(1.25); }
 #g-rsub { margin-bottom: 12px; }
+
+/* backing tracks */
+.jamnow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.jamnow b { font-size: 44px; font-weight: 700; color: var(--ink); min-width: 2ch; }
+.jamnow span { color: var(--muted); font-size: 17px; }
+.jamnow small { margin-left: auto; color: var(--muted); }
+.jchart { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.jc { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; min-width: 3.2em; text-align: center; font-weight: 600; }
+.jc.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.parts { display: flex; gap: 16px; flex-wrap: wrap; }
+#j-go.on { background: var(--ink); color: var(--bg); }
+.jam .row input[type=range] { flex: 1; }

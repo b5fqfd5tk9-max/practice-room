@@ -191,7 +191,7 @@
 <!-- TOOLS -->
 <section id="v-tools" class="view" hidden>
   <div class="seg" id="o-sub" role="radiogroup" aria-label="Tool">
-    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button>
+    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button><button data-v="backing">Jam</button>
   </div>
 <div id="v-metronome" class="view">
   <div class="card metro">
@@ -231,6 +231,29 @@
   </div>
 </div>
 
+<div id="v-backing" class="view" hidden>
+  <div class="card jam">
+    <div class="jamnow"><b id="j-now">Ready</b><span id="j-next"></span><small id="j-bar"></small></div>
+    <div id="j-chart" class="jchart"></div>
+    <div class="btns"><button id="j-go" class="primary big">Play</button></div>
+    <label class="row"><span>Tempo <b id="j-bpmv">110</b></span><input type="range" id="j-bpm" min="40" max="200" aria-label="Tempo"></label>
+    <p id="j-tip" class="small"></p>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <label>Key <select id="j-key"></select></label>
+      <label>Style <select id="j-style"></select></label>
+      <label class="full">Chords <select id="j-prog"></select></label>
+      <label>Chords on <select id="j-voice"><option value="piano">Piano</option><option value="guitar">Guitar</option></select></label>
+    </div>
+    <p class="small">Parts: switch off the one you are playing.</p>
+    <div class="parts">
+      <label class="tog"><input type="checkbox" id="j-drums"> Drums</label>
+      <label class="tog"><input type="checkbox" id="j-bass"> Bass</label>
+      <label class="tog"><input type="checkbox" id="j-chords"> Chords</label>
+    </div>
+  </div>
+</div>
 <div id="v-tuner" class="view" hidden>
   <div class="card tunercard">
     <select id="t-inst" aria-label="Instrument">

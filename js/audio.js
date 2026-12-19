@@ -207,3 +207,54 @@ export function stopMic() {
 }
 
 export const micOn = () => !!mic;
+
+// ---------- Drums (synthesised) ----------
+let noiseBuf = null;
+function noise() {
+  const a = audio();
+  if (!noiseBuf) {
+    noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = a.createBufferSource();
+  s.buffer = noiseBuf;
+  return s;
+}
+
+// type: 'k' kick, 's' snare, 'h' closed hi-hat, 'o' open hi-hat, 'r' rim / cross-stick, 'c' crash
+export function drum(type, when, gain = 1) {
+  const a = audio();
+  const t = Math.max(a.currentTime, when);
+  const dest = out();
+  const env = (node, peak, decay) => {
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak * gain, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    node.connect(g).connect(dest);
+    return g;
+  };
+  if (type === 'k') {
+    const o = a.createOscillator();
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+    env(o, 0.95, 0.42);
+    o.start(t); o.stop(t + 0.45);
+    const c = noise(); const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500;
+    c.connect(f); env(f, 0.12, 0.02); c.start(t); c.stop(t + 0.03);
+  } else if (type === 's' || type === 'r') {
+    const n = noise(); const f = a.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = type === 'r' ? 2500 : 1800; f.Q.value = type === 'r' ? 3 : 0.7;
+    n.connect(f); env(f, type === 'r' ? 0.35 : 0.6, type === 'r' ? 0.05 : 0.2);
+    n.start(t); n.stop(t + 0.25);
+    const o = a.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(type === 'r' ? 420 : 200, t); o.frequency.exponentialRampToValueAtTime(type === 'r' ? 380 : 150, t + 0.08);
+    env(o, type === 'r' ? 0.25 : 0.45, 0.1); o.start(t); o.stop(t + 0.12);
+  } else if (type === 'h' || type === 'o' || type === 'c') {
+    const n = noise(); const f = a.createBiquadFilter();
+    f.type = 'highpass'; f.frequency.value = type === 'c' ? 4000 : 7000;
+    n.connect(f); env(f, type === 'c' ? 0.35 : type === 'o' ? 0.22 : 0.16, type === 'c' ? 1.4 : type === 'o' ? 0.32 : 0.05);
+    n.start(t); n.stop(t + (type === 'c' ? 1.5 : 0.35));
+  }
+}
