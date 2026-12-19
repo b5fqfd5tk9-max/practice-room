@@ -150,6 +150,18 @@ function out(voice = 'other') {
   return voiceBus[voice];
 }
 
+// Notes scheduled while collecting are kept, so a Stop button can silence them all at once.
+let collecting = null;
+export function collect(list) { collecting = list; }
+export function silence(list, fade = 0.04) {
+  const t = audio().currentTime;
+  for (const { g, srcs } of list) {
+    try { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, fade / 3); } catch (e) { /* gone */ }
+    for (const x of srcs) { try { x.stop(t + fade + 0.05); } catch (e) { /* not started or stopped */ } }
+  }
+  list.length = 0;
+}
+
 // Single-line playing: a new note on the same line stops the one before, as a player's hand would.
 const lines = {};
 function choke(key, node, t) {
@@ -182,6 +194,7 @@ function playSample(buffers, freq, t, dur, gain, voice, line) {
   src.connect(g).connect(out(voice));
   src.start(t);
   src.stop(end + release + 0.05);
+  collecting?.push({ g, srcs: [src] });
   if (line) choke(line, { g, src, end: end + release }, t);
 }
 
@@ -212,8 +225,11 @@ export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35, 
   out.gain.exponentialRampToValueAtTime(gain * (voice === 'piano' ? 0.35 : 0.5), t + 0.25);
   out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
+  const oscs = [];
+  collecting?.push({ g: out, srcs: oscs });
   for (const [mult, type, g] of parts) {
     const o = a.createOscillator();
+    oscs.push(o);
     const og = a.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq * mult, t);
@@ -235,6 +251,7 @@ export function click(when, accent = 0) {
   o.connect(g).connect(a.destination);
   o.start(when);
   o.stop(when + 0.06);
+  collecting?.push({ g, srcs: [o] });
 }
 
 // Microphone: one shared stream feeding an analyser.

@@ -559,3 +559,8 @@ body.sheet-open { overflow: hidden; }
   body.sheet-open #g-body { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 }
 .kbd-hint { display: none; }
+
+.bpmset { display: flex; align-items: center; gap: 10px; }
+.bpmset .round { width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 20px; }
+.bpmset input { width: 72px; text-align: center; font-size: 18px; font-weight: 600; min-height: 40px; }
+.bpmset label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }

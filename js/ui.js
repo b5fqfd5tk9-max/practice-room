@@ -1,5 +1,5 @@
 // Small shared helpers: element lookup, segmented buttons, the bottom sheet and note playback.
-import { tone, audio, click } from './audio.js';
+import { tone, audio, click, collect, silence } from './audio.js';
 import { midiToFreq } from './theory.js';
 
 export const $ = id => document.getElementById(id);
@@ -55,6 +55,8 @@ export function play(events, { voice = 'piano', onEnd, clickEvery = 0, clickBeat
   const a = audio();
   const t0 = a.currentTime + lead;
   let end = 0;
+  const notes = [];
+  collect(notes);
   for (const e of events) {
     const ms = Array.isArray(e.m) ? e.m : [e.m];
     const v = e.voice || voice;
@@ -63,8 +65,9 @@ export function play(events, { voice = 'piano', onEnd, clickEvery = 0, clickBeat
     end = Math.max(end, e.t + (e.d || 0.6));
   }
   if (clickEvery) for (let i = 0, t = 0; t < end - 0.01; i++, t += clickEvery) click(t0 + t, clickBeats && i % clickBeats === 0 ? 1 : 0);
+  collect(null);
   const id = setTimeout(() => { if (playing?.id === id) { playing = null; onEnd?.(); } }, (end + lead) * 1000 + 200);
-  playing = { id, onEnd };
+  playing = { id, onEnd, notes };
   return end;
 }
 
@@ -72,8 +75,8 @@ export function stopPlayback() {
   if (!playing) return;
   clearTimeout(playing.id);
   const f = playing.onEnd;
+  silence(playing.notes);
   playing = null;
-  // Notes already scheduled finish on their own within a second or so.
   f?.();
 }
 

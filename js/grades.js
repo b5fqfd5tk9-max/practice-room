@@ -185,7 +185,7 @@ function openItem(e, r, preset = {}) {
   const target = e.tempo || r.tempo;
   const presetOcts = e.octs && preset.octs >= 1 && preset.octs <= e.maxOcts ? preset.octs : null;
   const sh = { speed: 1, check: null, stopPulse: null, octs: presetOcts || (data.prefs.itemOct || {})[e.id] || e.octs, pos: null };
-  const cleanup = () => { sh.check?.cancel(); sh.stopPulse?.(); };
+  const cleanup = () => { sh.check?.cancel(); sh.stopPulse?.(); stopPlayback(); };
   const body = openSheet('<div id="it"></div>', cleanup);
 
   // Where on the neck this can go, for a given number of octaves.
@@ -227,7 +227,7 @@ function openItem(e, r, preset = {}) {
     const oct = b.rh.findIndex(m => m >= b.rh[0] + 12);
     const up = names.slice(0, oct > 0 && oct <= peak ? oct + 1 : peak + 1);
     const down = b.namesDown ? names.slice(peak) : null;
-    const bpm = target ? Math.round(target.bpm * sh.speed) : 60;
+    const bpm = sh.bpm0 || (target ? Math.round(target.bpm * sh.speed) : 60);
     const t = requestText(e, r);
     if (e.octs && sh.octs !== e.octs) t.detail = t.detail.replace(/\b\d octaves?\b/, sh.octs === 1 ? '1 octave' : `${sh.octs} octaves`);
     body.querySelector('#it').innerHTML = `
@@ -240,13 +240,14 @@ function openItem(e, r, preset = {}) {
       <div class="chips seqchips">${(b.chord ? b.names : up).map((n, k) => `<span class="chip ${k === 0 ? 'root' : ''}">${esc(n)}</span>`).join('')}</div>
       ${down ? `<p class="small">Descending: ${down.map(esc).join(' ')}</p>` : ''}
       ${drawItem(e, b, names)}
-      ${target ? `<div class="tempo">
-        <span>Exam speed ${tempoText(target)}</span>
-        <div class="seg small" id="it-speed"><button data-v="0.6">Slow</button><button data-v="0.8">Steady</button><button data-v="1">Exam</button></div>
-      </div>` : ''}
+      <div class="tempo">
+        ${target ? `<span>Exam speed ${tempoText(target)}</span>
+        <div class="seg small" id="it-speed"><button data-v="0.6">Slow</button><button data-v="0.8">Steady</button><button data-v="1">Exam</button></div>` : ''}
+        <div class="bpmset"><button id="it-slower" class="round" aria-label="Slower">−</button><label><input id="it-bpm" type="number" min="30" max="240" value="${bpm}" inputmode="numeric" aria-label="Speed in beats per minute"> bpm</label><button id="it-faster" class="round" aria-label="Faster">+</button></div>
+      </div>
       <div class="btns">
-        <button id="it-play" class="primary">Hear it${target ? ` at ${bpm}` : ''}</button>
-        ${target ? `<button id="it-click">Click at ${bpm}</button>` : ''}
+        <button id="it-play" class="primary">Hear it at ${bpm}</button>
+        <button id="it-click">Click at ${bpm}</button>
         <button id="it-check">Check me</button>
       </div>
       ${e.checkHint ? `<p class="small">${esc(e.checkHint)}</p>` : ''}
@@ -256,10 +257,12 @@ function openItem(e, r, preset = {}) {
     body.querySelectorAll('[data-sl]').forEach(x => { x.scrollLeft = +x.dataset.sl; });
     if (e.forms) segSet(body.querySelector('#it-form'), form);
     if (e.octs) segSet(body.querySelector('#it-oct'), sh.octs);
-    if (target) segSet(body.querySelector('#it-speed'), sh.speed);
+    if (target) segSet(body.querySelector('#it-speed'), sh.bpm0 ? null : sh.speed);
     sh.b = b; sh.bpm = bpm;
   };
+  const setBpm = v => { sh.bpm0 = Math.max(30, Math.min(240, Math.round(v) || 60)); render(); };
   render();
+  body.addEventListener('change', ev => { if (ev.target.id === 'it-bpm') { cleanup(); setBpm(+ev.target.value); } });
 
   body.addEventListener('click', async ev => {
     const btn = ev.target.closest('button');
@@ -271,7 +274,8 @@ function openItem(e, r, preset = {}) {
       if (sh.octs === e.octs) delete data.prefs.itemOct[e.id]; else data.prefs.itemOct[e.id] = sh.octs;
       save(); render(); return;
     }
-    if (btn.closest('#it-speed')) { cleanup(); stopPlayback(); sh.speed = +btn.dataset.v; render(); return; }
+    if (btn.closest('#it-speed')) { cleanup(); stopPlayback(); sh.speed = +btn.dataset.v; sh.bpm0 = 0; render(); return; }
+    if (btn.id === 'it-slower' || btn.id === 'it-faster') { cleanup(); setBpm(sh.bpm + (btn.id === 'it-faster' ? 2 : -2)); return; }
     if (btn.id === 'it-play') {
       if (btn.dataset.on) { stopPlayback(); return; }
       const per = target ? target.per : 1;
@@ -285,7 +289,7 @@ function openItem(e, r, preset = {}) {
       });
       btn.dataset.on = '1';
       btn.textContent = 'Stop';
-      play(ev2, { voice: VOICE[e.instrument], clickEvery: target ? 60 / sh.bpm : 0, onEnd: () => { delete btn.dataset.on; btn.textContent = `Hear it${target ? ` at ${sh.bpm}` : ''}`; } });
+      play(ev2, { voice: VOICE[e.instrument], clickEvery: 60 / sh.bpm, onEnd: () => { delete btn.dataset.on; btn.textContent = `Hear it at ${sh.bpm}`; } });
     }
     if (btn.id === 'it-click') {
       if (sh.stopPulse) { sh.stopPulse(); sh.stopPulse = null; btn.textContent = `Click at ${sh.bpm}`; btn.classList.remove('on'); return; }
