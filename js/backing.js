@@ -107,7 +107,7 @@ function schedule() {
       if (p.drums) {
         const hits = st.drums[k] || '';
         for (const h of hits) {
-          if (h === 'g') drum('s', t, 0.18);
+          if (h === 'g') drum('g', t, 1);
           else drum(h, t, h === 'h' ? (k % st.beat === 0 ? 0.9 : 0.6) : 1);
         }
         if (k === 0 && bar % (S.chords.length === 1 ? 4 : S.chords.length) === 0) drum('c', t, 0.6);
@@ -116,7 +116,7 @@ function schedule() {
         if (s0 !== k) continue;
         // keep the blues walk inside the chord: major 3rd, 5th, 6th, flat 7th
         const iv = semis === 4 ? c.iv[1] : semis === 9 && c.qual === 'm' ? 10 : semis;
-        tone(midiToFreq(rootBass + iv), { voice: 'bass', when: t, dur: len * stepDur * 0.92, gain: 0.42 });
+        tone(midiToFreq(rootBass + iv), { voice: 'bass', when: t, dur: len * stepDur * 0.9, gain: 0.42, line: 'jam-bass' });
       }
       if (p.chords) {
         const rootC = 52 + ((TONICS.indexOf(p.tonic) + c.off - 52) % 12 + 12) % 12; // E3 to D♯4
@@ -151,7 +151,7 @@ function showBar(bar) {
 
 async function start() {
   const p = prefs();
-  await Promise.all(['bass', p.chordVoice].map(soundReady));
+  await Promise.all(['bass', p.chordVoice, 'drums'].map(soundReady));
   const a = audio();
   const st = STYLES[p.style];
   S.on = true;
@@ -192,6 +192,15 @@ export function initBacking() {
   });
   $('j-bpm').addEventListener('input', e => { prefs().bpm = +e.target.value; $('j-bpmv').textContent = e.target.value; save(); });
   $('j-go').addEventListener('click', () => (S.on ? stopBacking() : start()));
+}
+
+// Set from a routine link, e.g. leave out the bass part for a bass player.
+export function setJam(o) {
+  stopBacking();
+  const p = prefs();
+  if (p.prog === 'one' && !o.prog) p.prog = 'pop4';
+  Object.assign(p, o);
+  save();
 }
 
 export function refreshBacking() { if (!S.on) draw(); }

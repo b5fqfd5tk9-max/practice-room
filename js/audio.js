@@ -20,22 +20,24 @@ export function audio() {
 }
 
 // ---------- Recorded instrument samples ----------
-// FluidR3 GM soundfont (Frank Wen, CC BY 3.0), as rendered by midi-js-soundfonts (Benjamin Gleitzman).
-// One recording every three semitones; notes in between are re-pitched by up to a semitone and a half.
+// Piano: Salamander Grand Piano (Alexander Holm, CC BY 3.0), one recording every three semitones.
+// Guitar and bass: Musyng Kite soundfont (CC BY-SA 3.0) as rendered by midi-js-soundfonts, one every two semitones.
+// Notes in between are re-pitched by a semitone or less.
 export const SOUNDS = {
-  piano: [{ id: 'grand', name: 'Grand piano', dir: 'acoustic_grand_piano', lo: 21, hi: 108 }],
+  piano: [{ id: 'grand', name: 'Grand piano', dir: 'salamander', lo: 21, hi: 108, step: 3 }],
   guitar: [
-    { id: 'steel', name: 'Steel acoustic', dir: 'acoustic_guitar_steel', lo: 33, hi: 90 },
-    { id: 'nylon', name: 'Nylon classical', dir: 'acoustic_guitar_nylon', lo: 33, hi: 90 },
-    { id: 'clean', name: 'Clean electric', dir: 'electric_guitar_clean', lo: 33, hi: 90 },
-    { id: 'drive', name: 'Overdriven rock', dir: 'overdriven_guitar', lo: 33, hi: 90 },
+    { id: 'steel', name: 'Steel acoustic', dir: 'mk/acoustic_guitar_steel', lo: 34, hi: 90, step: 2 },
+    { id: 'nylon', name: 'Nylon classical', dir: 'mk/acoustic_guitar_nylon', lo: 34, hi: 90, step: 2 },
+    { id: 'clean', name: 'Clean electric', dir: 'mk/electric_guitar_clean', lo: 34, hi: 90, step: 2 },
+    { id: 'drive', name: 'Overdriven rock', dir: 'mk/overdriven_guitar', lo: 34, hi: 90, step: 2 },
   ],
   bass: [
-    { id: 'finger', name: 'Fingerstyle', dir: 'electric_bass_finger', lo: 21, hi: 69 },
-    { id: 'pick', name: 'Picked', dir: 'electric_bass_pick', lo: 21, hi: 69 },
+    { id: 'finger', name: 'Fingerstyle', dir: 'mk/electric_bass_finger', lo: 22, hi: 70, step: 2 },
+    { id: 'pick', name: 'Picked', dir: 'mk/electric_bass_pick', lo: 22, hi: 70, step: 2 },
   ],
+  drums: [{ id: 'kit', name: 'Drum kit', dir: 'drums', files: ['kick', 'snare1', 'snare2', 'snare3', 'ghost', 'stick', 'hat1', 'hat2', 'hat3', 'open', 'crash'] }],
 };
-const DEFAULT_SOUND = { piano: 'grand', guitar: 'steel', bass: 'finger' };
+const DEFAULT_SOUND = { piano: 'grand', guitar: 'steel', bass: 'finger', drums: 'kit' };
 const banks = {}; // dir -> {raw: Promise<Map>, buffers: Map|null, decoding: Promise|null}
 
 export function soundFor(voice) {
@@ -56,7 +58,8 @@ function fetchRaw(s) {
     const raw = (async () => {
       const map = new Map();
       const notes = [];
-      for (let m = s.lo; m <= s.hi; m += 3) notes.push(m);
+      if (s.files) notes.push(...s.files);
+      else for (let m = s.lo; m <= s.hi; m += s.step || 3) notes.push(m);
       await Promise.all(notes.map(async m => {
         try {
           const r = await fetch(`sounds/${s.dir}/${m}.mp3`);
@@ -91,19 +94,77 @@ export function preload(voice) { const s = soundFor(voice); if (s) fetchRaw(s); 
 // Resolves when a voice's recordings are ready to play.
 export async function soundReady(voice) { const s = soundFor(voice); if (!s) return false; const b = decode(s); await b.decoding; return !!b.buffers; }
 
-let master = null;
-function out() {
+// Output: each voice has its own tone shaping and a send to a small-room reverb, then a gentle limiter.
+let master = null, verb = null;
+const voiceBus = {};
+const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, other: 0.1 };
+
+function roomImpulse(a, secs = 1.4) {
+  const len = Math.floor(a.sampleRate * secs);
+  const ir = a.createBuffer(2, len, a.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / a.sampleRate;
+      // early reflections, then a smooth decay that darkens as it goes
+      const early = t < 0.08 && Math.random() < 0.004 ? (Math.random() * 2 - 1) * 0.9 : 0;
+      const k = Math.min(0.92, 0.25 + t * 0.6);
+      lp = lp * k + (Math.random() * 2 - 1) * (1 - k);
+      d[i] = (early + lp * 2.2) * Math.exp(-t * 4.2);
+    }
+  }
+  return ir;
+}
+
+function out(voice = 'other') {
   const a = audio();
   if (!master) {
     master = a.createDynamicsCompressor();
-    master.threshold.value = -10; master.knee.value = 8; master.ratio.value = 6;
-    master.attack.value = 0.003; master.release.value = 0.2;
-    master.connect(a.destination);
+    master.threshold.value = -16; master.knee.value = 12; master.ratio.value = 4;
+    master.attack.value = 0.002; master.release.value = 0.25;
+    // a soft safety limiter so loud moments round off rather than crackle
+    const trim = a.createGain(); trim.gain.value = 0.72;
+    const soft = a.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; curve[i] = Math.tanh(1.4 * x) / Math.tanh(1.4); }
+    soft.curve = curve;
+    master.connect(trim).connect(soft).connect(a.destination);
+    verb = a.createConvolver();
+    verb.buffer = roomImpulse(a);
+    const wet = a.createGain(); wet.gain.value = 0.9;
+    verb.connect(wet).connect(master);
   }
-  return master;
+  if (!voiceBus[voice]) {
+    const input = a.createGain();
+    let last = input;
+    const eq = (type, f, gain = 0, q = 0.7) => { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = gain; b.Q.value = q; last.connect(b); last = b; };
+    if (voice === 'bass') { eq('highpass', 32); eq('peaking', 240, -3.5, 1); eq('peaking', 900, 1.5, 1); }
+    if (voice === 'guitar') { eq('highpass', 75); eq('peaking', 320, -2.5, 1); }
+    if (voice === 'piano') { eq('highpass', 28); eq('peaking', 350, -1.5, 0.8); }
+    last.connect(master);
+    const send = a.createGain(); send.gain.value = SEND[voice] ?? SEND.other;
+    last.connect(send).connect(verb);
+    voiceBus[voice] = input;
+  }
+  return voiceBus[voice];
 }
 
-function playSample(buffers, freq, t, dur, gain, voice) {
+// Single-line playing: a new note on the same line stops the one before, as a player's hand would.
+const lines = {};
+function choke(key, node, t) {
+  const prev = lines[key];
+  if (prev && prev.end > t) {
+    try {
+      prev.g.gain.cancelScheduledValues(t);
+      prev.g.gain.setTargetAtTime(0.0001, t, 0.018);
+      prev.src.stop(t + 0.15);
+    } catch (e) { /* already stopped */ }
+  }
+  lines[key] = node;
+}
+
+function playSample(buffers, freq, t, dur, gain, voice, line) {
   const a = audio();
   const midi = 69 + 12 * Math.log2(freq / 440);
   let best = null;
@@ -113,23 +174,25 @@ function playSample(buffers, freq, t, dur, gain, voice) {
   src.playbackRate.value = 2 ** ((midi - best) / 12);
   const g = a.createGain();
   const level = Math.min(1, gain * 2.2);
-  const release = voice === 'piano' ? 0.35 : 0.18;
-  const end = t + Math.max(0.15, dur);
+  const release = voice === 'piano' ? 0.45 : voice === 'bass' ? 0.07 : 0.14;
+  const end = t + Math.max(0.12, dur);
   g.gain.setValueAtTime(level, t);
   g.gain.setValueAtTime(level, end);
   g.gain.exponentialRampToValueAtTime(0.0001, end + release);
-  src.connect(g).connect(out());
+  src.connect(g).connect(out(voice));
   src.start(t);
   src.stop(end + release + 0.05);
+  if (line) choke(line, { g, src, end: end + release }, t);
 }
 
 // A short tone. voice: 'piano' | 'guitar' | 'bass' | 'click'
-export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35 } = {}) {
+// line: notes sharing a line are played one at a time (a new one cuts off the last).
+export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35, line = null } = {}) {
   const a = audio();
   const s = soundFor(voice);
   if (s) {
     const b = decode(s);
-    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice); return; }
+    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice, line); return; }
   }
   const t = Math.max(a.currentTime, when || a.currentTime);
   const out = a.createGain();
@@ -222,11 +285,42 @@ function noise() {
   return s;
 }
 
-// type: 'k' kick, 's' snare, 'h' closed hi-hat, 'o' open hi-hat, 'r' rim / cross-stick, 'c' crash
+// Recorded kit from the Versilian Community Sample Library (CC0), with the synthesised kit as a fallback.
+// type: 'k' kick, 's' snare, 'g' ghost note, 'h' closed hi-hat, 'o' open hi-hat, 'r' cross-stick, 'c' crash
+const KIT = { k: ['kick'], s: ['snare1', 'snare2', 'snare3'], g: ['ghost'], r: ['stick'], h: ['hat1', 'hat2', 'hat3'], o: ['open'], c: ['crash'] };
+const LEVEL = { k: 0.95, s: 0.62, g: 0.3, r: 0.5, h: 0.32, o: 0.3, c: 0.4 };
+let rr = 0;
 export function drum(type, when, gain = 1) {
   const a = audio();
   const t = Math.max(a.currentTime, when);
-  const dest = out();
+  const bank = decode(soundFor('drums'));
+  const names = KIT[type];
+  if (bank.buffers && names) {
+    const buf = bank.buffers.get(names[rr++ % names.length]);
+    if (buf) {
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.02;
+      const g = a.createGain();
+      const level = LEVEL[type] * gain * (0.92 + Math.random() * 0.08);
+      g.gain.setValueAtTime(level, t);
+      src.connect(g).connect(out('drums'));
+      src.start(t);
+      const end = t + buf.duration;
+      // a closed hi-hat stops an open one ringing
+      if (type === 'h' || type === 'o') choke('hihat', { g, src, end }, t);
+      // the recorded bass drum is orchestral, so add the punch of the synthesised kick
+      if (type === 'k') synthDrum('k', t, gain * 0.55);
+      return;
+    }
+  }
+  synthDrum(type === 'g' ? 's' : type, t, type === 'g' ? gain * 0.3 : gain);
+}
+
+function synthDrum(type, when, gain = 1) {
+  const a = audio();
+  const t = Math.max(a.currentTime, when);
+  const dest = out('drums');
   const env = (node, peak, decay) => {
     const g = a.createGain();
     g.gain.setValueAtTime(0.0001, t);

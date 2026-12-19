@@ -64,6 +64,13 @@ function start() {
   requestAnimationFrame(frame);
 }
 
+// Set from a routine link: a speed, and the click on beats 2 and 4.
+export function setMetronome({ bpm, back }) {
+  if (bpm) setBpm(bpm);
+  if (back !== undefined) $('m-backbeat').checked = back;
+  drawDots();
+}
+
 export function stopMetronome() {
   S.running = false;
   clearInterval(S.timer);

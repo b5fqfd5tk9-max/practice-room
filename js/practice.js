@@ -1,6 +1,7 @@
 // Practice tab: timer, routine checklist, weekly chart, log, backup.
 import { data, save, replaceAll, dayKey, parseDay, newId, INSTRUMENTS, FOCUS } from './store.js';
 import { esc } from './draw.js';
+import { TARGETS, linkFor, autoLink, describe, go } from './links.js';
 
 const $ = id => document.getElementById(id);
 let tick = null;
@@ -32,12 +33,24 @@ function renderTimer() {
   if (t?.running) tick = setInterval(() => { $('p-clock').textContent = fmt(elapsed()); }, 250);
 }
 
+let changing = null;
+
 function renderRoutine() {
   const inst = data.prefs.instrument;
   const items = data.routines[inst] || [];
   const ticks = data.ticks[dayKey()] || {};
   $('p-routine').innerHTML = items.length
-    ? items.map(it => `<li><label><input type="checkbox" data-id="${it.id}" ${ticks[it.id] ? 'checked' : ''}><span>${esc(it.t)}</span></label><button class="x" data-del="${it.id}" aria-label="Remove step">×</button></li>`).join('')
+    ? items.map(it => {
+      const l = linkFor(it, inst);
+      const auto = autoLink(it.t, inst);
+      const links = changing === it.id
+        ? `<select data-link="${it.id}" aria-label="Where this step opens">
+            <option value="auto" ${!it.link ? 'selected' : ''}>Automatic${auto ? ': ' + esc(describe(auto)) : ' (nothing found)'}</option>
+            ${TARGETS.map(x => `<option value="${x.id}" ${it.link === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+            <option value="none" ${it.link === 'none' ? 'selected' : ''}>No link</option></select>`
+        : `${l ? `<button class="golink" data-go="${it.id}">${esc(describe(l))} ›</button>` : ''}<button class="chg" data-chg="${it.id}">${l ? 'Change' : 'Link to…'}</button>`;
+      return `<li><label><input type="checkbox" data-id="${it.id}" ${ticks[it.id] ? 'checked' : ''}><span>${esc(it.t)}</span></label><button class="x" data-del="${it.id}" aria-label="Remove step">×</button><div class="golinks">${links}</div></li>`;
+    }).join('')
     : '<li class="small">No steps yet. Add one below.</li>';
   const doneAll = items.length && items.every(it => ticks[it.id]);
   const prev = $('p-routine').nextElementSibling;
@@ -174,6 +187,14 @@ export function initPractice(toast) {
   });
 
   $('p-routine').addEventListener('change', e => {
+    const lid = e.target.dataset.link;
+    if (lid) {
+      const it = (data.routines[data.prefs.instrument] || []).find(x => x.id === lid);
+      if (it) { if (e.target.value === 'auto') delete it.link; else it.link = e.target.value; save(); }
+      changing = null;
+      renderRoutine();
+      return;
+    }
     const id = e.target.dataset.id;
     if (!id) return;
     const k = dayKey();
@@ -185,6 +206,15 @@ export function initPractice(toast) {
     renderRoutine();
   });
   $('p-routine').addEventListener('click', e => {
+    const b = e.target.closest('[data-go], [data-chg]');
+    if (b) {
+      const list = data.routines[data.prefs.instrument] || [];
+      if (b.dataset.chg) { changing = changing === b.dataset.chg ? null : b.dataset.chg; renderRoutine(); if (changing) $('p-routine').querySelector('[data-link]')?.focus(); return; }
+      const it = list.find(x => x.id === b.dataset.go);
+      const l = it && linkFor(it, data.prefs.instrument);
+      if (l) go(l, data.prefs.instrument);
+      return;
+    }
     const id = e.target.closest('[data-del]')?.dataset.del;
     if (!id) return;
     const list = data.routines[data.prefs.instrument];

@@ -57,7 +57,9 @@ export function play(events, { voice = 'piano', onEnd, clickEvery = 0, clickBeat
   let end = 0;
   for (const e of events) {
     const ms = Array.isArray(e.m) ? e.m : [e.m];
-    for (const m of ms) tone(midiToFreq(m), { voice: e.voice || voice, when: t0 + e.t, dur: Math.max(0.25, e.d || 0.6), gain: e.g ?? 0.3 });
+    const v = e.voice || voice;
+    const line = ms.length === 1 && !e.lh && (v === 'guitar' || v === 'bass') ? 'play-' + v : null;
+    for (const m of ms) tone(midiToFreq(m), { voice: v, when: t0 + e.t, dur: Math.max(0.25, e.d || 0.6), gain: e.g ?? 0.3, line });
     end = Math.max(end, e.t + (e.d || 0.6));
   }
   if (clickEvery) for (let i = 0, t = 0; t < end - 0.01; i++, t += clickEvery) click(t0 + t, clickBeats && i % clickBeats === 0 ? 1 : 0);

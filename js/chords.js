@@ -100,8 +100,18 @@ function play() {
     notes.forEach(m => tone(midiToFreq(m), { voice, when: t0 + notes.length * 0.09 + 0.5, dur: 2.2, gain: 0.2 }));
   } else {
     const run = [...notes, ...notes.slice(0, -1).reverse()];
-    run.forEach((m, i) => tone(midiToFreq(m), { voice, when: t0 + i * 0.32, dur: 0.5, gain: 0.3 }));
+    run.forEach((m, i) => tone(midiToFreq(m), { voice, when: t0 + i * 0.32, dur: 0.5, gain: 0.3, line: voice === 'piano' ? null : 'run' }));
   }
+}
+
+// Opens a scale or chord from a routine link. key is a note name such as "A" or "B♭".
+export function gotoExplore({ inst, kind, type, key }) {
+  if (inst) S.inst = inst;
+  if (kind) S.kind = kind;
+  if (type) S.type = type;
+  if (key) S.root = ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[key[0]] + (key[1] === '♯' ? 1 : key[1] === '♭' ? -1 : 0) + 12) % 12;
+  seg('c-inst', S.inst); seg('c-kind', S.kind); seg('c-root', S.root);
+  fillTypes(); render();
 }
 
 export function initChords() {

@@ -180,10 +180,11 @@ function drawItem(e, b, names) {
   return `<div class="scroll" data-sl="${Math.max(0, 40 + 56 * (minF - 1.5))}">${fretboard(tuning, Math.min(maxF, 24), marks, { capo: placed.capoOff ? 0 : tn.capo })}</div><p class="small">${placed.capoOff ? 'This goes below your lowest string with the capo on, so it is shown without the capo. ' : ''}One possible fingering in ${esc(tn.label)}. Your teacher or the syllabus book may use another.</p>`;
 }
 
-function openItem(e, r) {
-  let form = e.forms ? e.forms[0] : undefined;
+function openItem(e, r, preset = {}) {
+  let form = e.forms ? (e.forms.includes(preset.form) ? preset.form : e.forms[0]) : undefined;
   const target = e.tempo || r.tempo;
-  const sh = { speed: 1, check: null, stopPulse: null, octs: (data.prefs.itemOct || {})[e.id] || e.octs, pos: null };
+  const presetOcts = e.octs && preset.octs >= 1 && preset.octs <= e.maxOcts ? preset.octs : null;
+  const sh = { speed: 1, check: null, stopPulse: null, octs: presetOcts || (data.prefs.itemOct || {})[e.id] || e.octs, pos: null };
   const cleanup = () => { sh.check?.cancel(); sh.stopPulse?.(); };
   const body = openSheet('<div id="it"></div>', cleanup);
 
@@ -232,6 +233,7 @@ function openItem(e, r) {
     body.querySelector('#it').innerHTML = `
       <div class="trow-h"><h2>${esc(t.main)}</h2>${srcTag(r.src)}</div>
       <p class="small">${esc(t.detail)}</p>
+      ${preset.note ? `<p class="small hint">${esc(preset.note)}</p>` : ''}
       ${octaveRow()}
       ${positionRow(list, pos)}
       ${e.forms ? `<div class="seg small" id="it-form">${e.forms.map(f => `<button data-v="${f}">${f}</button>`).join('')}</div>` : ''}
@@ -279,7 +281,7 @@ function openItem(e, r) {
       const off = ev2.length ? 1.8 : 0;
       sh.b.rh.forEach((m, k) => {
         const last = k === sh.b.rh.length - 1;
-        ev2.push({ t: off + k * step, m: both ? [m, sh.b.lh[k]] : m, d: last ? 1.2 : step * 1.6 });
+        ev2.push({ t: off + k * step, m: both ? [m, sh.b.lh[k]] : m, d: last ? 1.2 : step * (e.instrument === 'piano' ? 1.15 : 1.6) });
       });
       btn.dataset.on = '1';
       btn.textContent = 'Stop';
@@ -459,6 +461,58 @@ export function initGrades() {
     } else if (b.id === 'q-next') newQuiz();
     else if (b.id === 'q-open' && S.quiz) openItem(S.quiz.e, S.quiz.r);
   });
+}
+
+// ---------- links from the Today routine ----------
+const isArpRow = (e, r) => e.kind === 'arp' || /^Arpeggio/.test(e.label) || (/arpeggio/i.test(r.title) && !/scale/i.test(e.label));
+function typeOk(type, e, r) {
+  const l = e.label.toLowerCase();
+  if (type === 'arp') return isArpRow(e, r);
+  if (isArpRow(e, r) || e.study || !e.build) return false;
+  if (/contrary/i.test(r.title) || /contrary/.test(e.kind || '')) return false;
+  const pent = /pentatonic/.test(l);
+  if (type === 'major') return /major$|major\b/.test(l) && !pent && !/blues/.test(l);
+  if (type === 'nminor') return /minor/.test(l) && !pent && !/harmonic|melodic|blues/.test(l);
+  if (type === 'hminor') return /harmonic minor/.test(l) || (/minor/.test(l) && (e.forms || []).includes('harmonic'));
+  if (type === 'mminor') return /melodic minor/.test(l) || (/minor/.test(l) && (e.forms || []).includes('melodic'));
+  if (type === 'majpent') return /major pentatonic/.test(l);
+  if (type === 'minpent') return /minor pentatonic/.test(l);
+  if (type === 'blues') return /blues/.test(l);
+  if (type === 'chrom') return /chromatic/.test(l) || /chromatic/i.test(r.title);
+  if (type === 'dorian') return /dorian/.test(l);
+  if (type === 'mixo') return /mixolydian/.test(l);
+  return false;
+}
+const keyOf = e => (e.label.replace(/^Arpeggio: |^Broken chord: /, '').match(/^[A-G][♯♭]?/) || [])[0];
+
+// Opens a part of the Grades tab. Returns false if a scale is not in this grade.
+export function gotoGrades(t, instId, navigate) {
+  if (instId) { data.prefs.gInst = instId; save(); }
+  const i = inst(), g = grade();
+  if (t.item) {
+    const it = t.item;
+    const all = [];
+    for (const r of techRows(i, g)) for (const e of r.entries) if (typeOk(it.type, e, r)) all.push({ e, r });
+    if (!all.length) return false;
+    const x = (it.key && all.find(y => keyOf(y.e) === it.key)) || all[0];
+    S.sec = 'tech';
+    navigate(); renderGrades();
+    const notes = [];
+    if (it.key && keyOf(x.e) !== it.key) notes.push(`${it.key} is not in this grade, so here is the first one that is.`);
+    if (it.two && x.e.movable) notes.push('Two positions: play this one, then pick the next from the Position menu.');
+    if (it.two && !x.e.movable && i !== 'piano') notes.push('Two positions: try it again further up the neck.');
+    const form = it.type === 'hminor' ? 'harmonic' : it.type === 'mminor' ? 'melodic' : undefined;
+    openItem(x.e, x.r, { octs: it.octs, form, note: notes.join(' ') });
+    return true;
+  }
+  S.sec = t.sec || 'tech';
+  if (t.rsub) S.rsub = t.rsub;
+  if (t.key) {
+    const k = keysFor(i, g).find(k => k.startsWith(t.key + ' '));
+    if (k) S.key[i] = k;
+  }
+  navigate(); renderGrades();
+  return true;
 }
 
 export function leaveGrades() { leaveAllReading(); }

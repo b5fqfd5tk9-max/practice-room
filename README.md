@@ -46,4 +46,10 @@ No build step: the plain HTML, CSS and JavaScript files are served as they are.
 
 ## Sounds
 
-The piano, guitar and bass sounds are recorded samples from the FluidR3 GM SoundFont by Frank Wen (CC BY 3.0), as prepared by the midi-js-soundfonts project by Benjamin Gleitzman (MIT). They are kept in `sounds/`, one sample every three semitones, and are re-pitched in between. Choose the guitar and bass sound in Tools, or next to Tuning in Grades and Explore.
+Recorded samples, kept in `sounds/` (credits and licences in `sounds/CREDITS.md`):
+
+- Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0), one sample every three semitones.
+- Guitar (steel, nylon, clean electric, overdriven) and bass (fingerstyle, picked): the Musyng Kite soundfont (CC BY-SA 3.0), as rendered by midi-js-soundfonts (Benjamin Gleitzman), one sample every two semitones.
+- Drums for Jam: Versilian Community Sample Library (CC0), with a synthesised kick layered in.
+
+Notes in between samples are re-pitched. Bass and guitar lines play one note at a time (a new note stops the last), each instrument has its own tone shaping, and a small-room reverb is added. Choose the guitar and bass sound in Settings, or next to Tuning in Grades and Explore.

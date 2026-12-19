@@ -1,17 +1,17 @@
 // Start-up, tab routing, toast messages and offline support.
 import { initPractice, renderPractice } from './practice.js';
 import { initPiano, leavePiano } from './piano.js';
-import { initChords } from './chords.js';
-import { initMetronome } from './metronome.js';
+import { initChords, gotoExplore } from './chords.js';
+import { initMetronome, setMetronome } from './metronome.js';
 import { initTuner, stopTuner, refreshTuner } from './tuner.js';
-import { initGrades, renderGrades, leaveGrades, allProgress } from './grades.js';
+import { initGrades, renderGrades, leaveGrades, allProgress, gotoGrades } from './grades.js';
 import { initAural, renderAural, leaveAural } from './aural.js';
 import { initSheet, closeSheet, segSet, segOn } from './ui.js';
 import { data, save } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings } from './settings.js';
-import { initBacking, stopBacking, refreshBacking } from './backing.js';
+import { initBacking, stopBacking, refreshBacking, setJam } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
 
@@ -134,6 +134,40 @@ addEventListener('keydown', e => {
   const tabs = ['today', 'grades', 'aural', 'explore', 'tools'];
   if (e.key >= '1' && e.key <= '5') location.hash = tabs[+e.key - 1];
   else if (e.key === ',') location.hash = 'settings';
+});
+// Links from the Today routine.
+function goTo(name) {
+  if (location.hash !== '#' + name) location.hash = name;
+  route();
+}
+addEventListener('practice-go', ({ detail: t }) => {
+  const inst = t.inst;
+  if (t.v === 'grades') {
+    if (gotoGrades(t, inst, () => goTo('grades'))) return;
+    // Not in this grade: show the scale in Explore instead.
+    const it = t.item;
+    sub.explore = 'chords';
+    goTo('explore');
+    showSub('explore', 'chords');
+    gotoExplore({ inst, kind: it.type === 'arp' ? 'chord' : 'scale', type: it.type === 'arp' ? 'maj' : it.type, key: it.key || (inst === 'piano' ? 'C' : inst === 'bass' ? 'E' : 'A') });
+    toast(`Not in your grade, so here it is in Explore`);
+    return;
+  }
+  if (t.v === 'tools') {
+    if (t.sub === 'metronome') setMetronome({ bpm: t.bpm, back: !!t.back });
+    if (t.sub === 'backing' && t.jam) setJam(t.jam);
+    sub.tools = t.sub;
+    goTo('tools');
+    showSub('tools', t.sub);
+    return;
+  }
+  if (t.v === 'explore') {
+    sub.explore = t.sub;
+    goTo('explore');
+    showSub('explore', t.sub);
+    return;
+  }
+  goTo(t.v);
 });
 addEventListener('hashchange', route);
 route();
