@@ -89,12 +89,15 @@ const E_SHAPES = {
   maj: [0, 2, 2, 1, 0, 0], min: [0, 2, 2, 0, 0, 0], 7: [0, 2, 0, 1, 0, 0],
   m7: [0, 2, 0, 0, 0, 0], maj7: [0, null, 1, 1, 0, null], sus4: [0, 2, 2, 2, 0, 0],
   m6: [0, null, -1, 0, 0, null], 6: [0, null, -1, 1, 0, null],
+  5: [0, 2, 2, null, null, null],
 };
 const A_SHAPES = {
   maj: [null, 0, 2, 2, 2, 0], min: [null, 0, 2, 2, 1, 0], 7: [null, 0, 2, 0, 2, 0],
   m7: [null, 0, 2, 0, 1, 0], maj7: [null, 0, 2, 1, 2, 0], sus2: [null, 0, 2, 2, 0, 0],
   sus4: [null, 0, 2, 2, 3, 0], 6: [null, 0, 2, 2, 2, 2], m6: [null, 0, 2, 2, 1, 2],
   add9: [null, 0, 2, 4, 2, 0], dim: [null, 0, 1, 2, 1, null], aug: [null, 0, 3, 2, 2, 1],
+  5: [null, 0, 2, 2, null, null], 9: [null, 0, -1, 0, 0, 0], maj9: [null, 0, -1, 1, 0, null],
+  m9: [null, 0, -2, 0, 0, null], dim7: [null, 0, 1, -1, 1, null],
 };
 
 // Returns up to three playable shapes: {frets, label}.

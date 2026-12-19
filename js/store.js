@@ -40,13 +40,17 @@ export const newId = () => (uid++).toString(36);
 function fresh() {
   const routines = {};
   for (const [k, v] of Object.entries(DEFAULT_ROUTINES)) routines[k] = v.map(t => ({ id: newId(), t }));
-  return { sessions: [], routines, ticks: {}, timer: null, drill: {}, prefs: { instrument: 'piano', focus: FOCUS[0], bpm: 80 } };
+  return {
+    sessions: [], routines, ticks: {}, timer: null, drill: {},
+    prefs: { instrument: 'piano', focus: FOCUS[0], bpm: 80, gInst: 'piano' },
+    grades: { piano: 1, guitar: 1, bass: 1 }, secure: {}, reading: {}, aural: {},
+  };
 }
 
 export let data = fresh();
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) data = { ...fresh(), ...JSON.parse(raw) };
+  if (raw) { const f = fresh(), o = JSON.parse(raw); data = { ...f, ...o, prefs: { ...f.prefs, ...o.prefs }, grades: { ...f.grades, ...o.grades } }; }
 } catch (e) { /* private mode or blocked storage: run without saving */ }
 
 export function save() {
@@ -54,7 +58,8 @@ export function save() {
 }
 
 export function replaceAll(obj) {
-  data = { ...fresh(), ...obj };
+  const f = fresh();
+  data = { ...f, ...obj, prefs: { ...f.prefs, ...obj.prefs }, grades: { ...f.grades, ...obj.grades } };
   save();
 }
 

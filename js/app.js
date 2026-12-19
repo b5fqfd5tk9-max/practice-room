@@ -2,11 +2,17 @@
 import { initPractice, renderPractice } from './practice.js';
 import { initPiano, leavePiano } from './piano.js';
 import { initChords } from './chords.js';
-import { initMetronome, stopMetronome } from './metronome.js';
+import { initMetronome } from './metronome.js';
 import { initTuner, stopTuner } from './tuner.js';
+import { initGrades, renderGrades, leaveGrades, allProgress } from './grades.js';
+import { initAural, renderAural, leaveAural } from './aural.js';
+import { initSheet, closeSheet, segSet, segOn } from './ui.js';
+import { data, save } from './store.js';
+import { GRADE_NAMES } from './syllabus.js';
 
 const $ = id => document.getElementById(id);
-const VIEWS = { practice: 'Practice', piano: 'Piano', chords: 'Chords and scales', metronome: 'Metronome', tuner: 'Tuner' };
+const VIEWS = { today: 'Today', grades: 'Grades', aural: 'Aural', explore: 'Explore', tools: 'Tools' };
+const sub = { explore: 'chords', tools: 'metronome' };
 let current = null;
 let toastTimer = null;
 
@@ -26,38 +32,80 @@ function toast(msg, undo) {
   toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 5000 : 2500);
 }
 
+// The three instruments' grades and progress, at the top of Today.
+function renderGradeCards() {
+  $('p-grades').innerHTML = allProgress().map(p => `<a class="gcard" href="#grades" data-inst="${p.inst}">
+    <b>${p.name}</b><span>${GRADE_NAMES[p.inst][p.grade]}</span>
+    <div class="bar"><i style="width:${p.total ? (100 * p.done) / p.total : 0}%"></i></div>
+    <small>${p.done} of ${p.total} secure</small></a>`).join('');
+}
+
+function leave(name) {
+  if (name === 'explore') leavePiano();
+  if (name === 'tools') stopTuner();
+  if (name === 'grades') leaveGrades();
+  if (name === 'aural') leaveAural();
+}
+
+function showSub(view, v) {
+  sub[view] = v;
+  if (view === 'explore') {
+    segSet('x-sub', v);
+    $('v-chords').hidden = v !== 'chords';
+    $('v-piano').hidden = v !== 'piano';
+    if (v !== 'piano') leavePiano();
+  } else {
+    segSet('o-sub', v);
+    $('v-metronome').hidden = v !== 'metronome';
+    $('v-tuner').hidden = v !== 'tuner';
+    if (v !== 'tuner') stopTuner();
+  }
+}
+
 function route() {
-  const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'practice';
+  let name = location.hash.slice(1);
+  if (name === 'practice') name = 'today';
+  if (!VIEWS[name]) name = 'today';
   if (name === current) return;
-  if (current === 'piano') leavePiano();
-  if (current === 'tuner') stopTuner();
-  // the metronome keeps running across tabs, so you can practise along with it
+  closeSheet();
+  if (current) leave(current);
   current = name;
   for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== name;
   for (const a of document.querySelectorAll('.tabs a')) {
     if (a.dataset.t === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   $('title').textContent = VIEWS[name];
-  if (name === 'practice') renderPractice();
-  else $('subtitle').textContent = '';
+  $('subtitle').textContent = '';
+  if (name === 'today') { renderPractice(); renderGradeCards(); }
+  if (name === 'grades') renderGrades();
+  if (name === 'aural') renderAural();
+  if (name === 'explore') showSub('explore', sub.explore);
+  if (name === 'tools') showSub('tools', sub.tools);
   window.scrollTo(0, 0);
 }
 
+initSheet();
 initPractice(toast);
 initPiano();
 initChords();
 initMetronome();
 initTuner();
+initGrades();
+initAural();
+segOn('x-sub', v => showSub('explore', v));
+segOn('o-sub', v => showSub('tools', v));
+$('p-grades').addEventListener('click', e => {
+  const a = e.target.closest('[data-inst]');
+  if (a) { data.prefs.gInst = a.dataset.inst; save(); }
+});
 addEventListener('hashchange', route);
 route();
 
-// Stop the microphone when the app goes into the background.
+// Stop the microphone and sounds when the app goes into the background.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { leavePiano(); stopTuner(); }
+  if (document.hidden) { leavePiano(); stopTuner(); leaveAural(); closeSheet(); }
 });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-
-export { stopMetronome };
