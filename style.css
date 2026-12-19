@@ -382,3 +382,10 @@ body.sheet-open { overflow: hidden; }
 .optrow > span:first-child { min-width: 62px; }
 .optrow select { flex: 1; min-width: 0; min-height: 40px; }
 .seg button:disabled { opacity: 0.35; }
+.top p { margin-left: auto; }
+.gear { color: var(--head-ink); display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -8px -8px 0; align-self: center; border-radius: 50%; }
+.gear svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.gear[aria-current=page] { color: var(--brand); }
+.a4row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.a4row > button:not(#st-a4r) { width: 44px; }
+.a4row span { font-size: 18px; min-width: 110px; text-align: center; }

@@ -10,9 +10,11 @@ import { initSheet, closeSheet, segSet, segOn } from './ui.js';
 import { data, save } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
+import { initSettings, renderSettings } from './settings.js';
+import { midiToFreq } from './theory.js';
 
 const $ = id => document.getElementById(id);
-const VIEWS = { today: 'Today', grades: 'Grades', aural: 'Aural', explore: 'Explore', tools: 'Tools' };
+const VIEWS = { today: 'Today', grades: 'Grades', aural: 'Aural', explore: 'Explore', tools: 'Tools', settings: 'Settings' };
 const sub = { explore: 'chords', tools: 'metronome' };
 let current = null;
 let toastTimer = null;
@@ -83,6 +85,8 @@ function route() {
   if (name === 'aural') renderAural();
   if (name === 'explore') showSub('explore', sub.explore);
   if (name === 'tools') showSub('tools', sub.tools);
+  if (name === 'settings') { renderSettings(); fillSounds(); }
+  if (name === 'settings') $('gear').setAttribute('aria-current', 'page'); else $('gear').removeAttribute('aria-current');
   window.scrollTo(0, 0);
 }
 
@@ -94,6 +98,7 @@ initMetronome();
 initTuner();
 initGrades();
 initAural();
+initSettings(v => { const t = document.getElementById('t-a4'); if (t) t.textContent = v; });
 segOn('x-sub', v => showSub('explore', v));
 segOn('o-sub', v => showSub('tools', v));
 $('p-grades').addEventListener('click', e => {
@@ -113,7 +118,7 @@ $('s-test').addEventListener('click', async () => {
   const { audio } = await import('./audio.js');
   const t = audio().currentTime + 0.1;
   [[60, 'piano'], [64, 'piano'], [67, 'piano'], [52, 'guitar'], [59, 'guitar'], [64, 'guitar'], [28, 'bass'], [35, 'bass'], [40, 'bass']]
-    .forEach(([m, voice], i) => tone(440 * 2 ** ((m - 69) / 12), { voice, when: t + Math.floor(i / 3) * 1.4 + (i % 3) * 0.35, dur: 1.2 }));
+    .forEach(([m, voice], i) => tone(midiToFreq(m), { voice, when: t + Math.floor(i / 3) * 1.4 + (i % 3) * 0.35, dur: 1.2 }));
 });
 addEventListener('hashchange', route);
 route();

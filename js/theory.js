@@ -1,4 +1,8 @@
 // Music theory helpers: note names, frequencies, chords, scales, guitar shapes.
+import { data } from './store.js';
+
+const A4 = () => data.prefs.a4 || 440;
+export const prefFlats = () => data.prefs.accidentals === 'flats';
 
 export const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 export const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -6,8 +10,8 @@ export const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', '
 // Roots offered in pickers, spelled the way musicians usually write them.
 export const ROOTS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
-export const midiToFreq = m => 440 * 2 ** ((m - 69) / 12);
-export const freqToMidi = f => 69 + 12 * Math.log2(f / 440);
+export const midiToFreq = m => A4() * 2 ** ((m - 69) / 12);
+export const freqToMidi = f => 69 + 12 * Math.log2(f / A4());
 export const pc = m => ((m % 12) + 12) % 12;
 
 // Flats for keys that use them; sharps otherwise.
@@ -16,11 +20,11 @@ export function useFlats(rootPc, minor = false) {
   return minor && [0, 2, 7].includes(rootPc); // C, D and G minor
 }
 
-export function noteName(m, flats = false) {
+export function noteName(m, flats = prefFlats()) {
   return (flats ? FLATS : SHARPS)[pc(m)];
 }
 
-export function noteNameOct(m, flats = false) {
+export function noteNameOct(m, flats = prefFlats()) {
   return noteName(m, flats) + (Math.floor(m / 12) - 1);
 }
 

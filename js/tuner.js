@@ -2,10 +2,13 @@
 import { tone } from './audio.js';
 import { listen, stopListening, listening, micError } from './listen.js';
 import { noteName } from './theory.js';
+import { data, save } from './store.js';
+
+const A = () => data.prefs.a4 || 440;
 import { TUNING_SETS, tuningOf, setTuning } from './tuning.js';
 
 const $ = id => document.getElementById(id);
-const S = { inst: 'bass', a4: 440, hist: [], inSince: 0, last: 0 };
+const S = { inst: 'bass', hist: [], inSince: 0, last: 0 };
 
 function drawMeter() {
   let g = '<path class="zone" d="M 136.4 31.7 A 130 130 0 0 1 163.6 31.7"/>';
@@ -39,7 +42,7 @@ function drawStrings(near = -1, ok = false) {
     `<button data-m="${m}" class="${i === near ? (ok ? 'ok' : 'near') : ''}" aria-label="Play ${noteName(m)} string">${noteName(m)}</button>`).join('') : '';
 }
 
-const freqOf = m => S.a4 * 2 ** ((m - 69) / 12);
+const freqOf = m => A() * 2 ** ((m - 69) / 12);
 
 function show(r) {
   const needle = $('t-needle');
@@ -56,7 +59,7 @@ function show(r) {
   S.hist.push(r.freq);
   if (S.hist.length > 5) S.hist.shift();
   const f = [...S.hist].sort((a, b) => a - b)[Math.floor(S.hist.length / 2)];
-  const exact = 69 + 12 * Math.log2(f / S.a4);
+  const exact = 69 + 12 * Math.log2(f / A());
   let target = Math.round(exact), near = -1;
   const t = cur();
   if (t) {
@@ -82,7 +85,7 @@ async function toggle() {
   if (listening()) { stopTuner(); return; }
   try {
     S.hist = []; S.last = 0;
-    const low = S.inst === 'chromatic' ? 26 : 0.85 * S.a4 * 2 ** ((Math.min(...cur().strings) - 69) / 12);
+    const low = S.inst === 'chromatic' ? 26 : 0.85 * A() * 2 ** ((Math.min(...cur().strings) - 69) / 12);
     await listen(show, { minF: S.inst === 'chromatic' ? 26 : low, maxF: S.inst === 'chromatic' ? 2100 : 1000, minRms: 0.006 });
     $('t-start').textContent = 'Stop listening';
     $('t-msg').textContent = '';
@@ -122,7 +125,8 @@ export function initTuner() {
     const b = e.target.closest('[data-m]');
     if (b) tone(freqOf(+b.dataset.m), { voice: S.inst.startsWith('bass') ? 'bass' : 'guitar', dur: 2.5, gain: 0.3 });
   });
-  const setA4 = v => { S.a4 = Math.max(430, Math.min(450, v)); $('t-a4').textContent = S.a4; };
-  $('t-a4m').addEventListener('click', () => setA4(S.a4 - 1));
-  $('t-a4p').addEventListener('click', () => setA4(S.a4 + 1));
+  const setA4 = v => { data.prefs.a4 = Math.max(430, Math.min(450, v)); save(); $('t-a4').textContent = A(); };
+  $('t-a4').textContent = A();
+  $('t-a4m').addEventListener('click', () => setA4(A() - 1));
+  $('t-a4p').addEventListener('click', () => setA4(A() + 1));
 }

@@ -247,8 +247,8 @@ export function initPractice(toast) {
       const obj = JSON.parse(await f.text());
       if (!Array.isArray(obj.sessions)) throw new Error('not a backup');
       replaceAll(obj);
-      $('p-backmsg').textContent = `Restored ${obj.sessions.length} sessions.`;
-      renderPractice();
+      $('p-backmsg').textContent = `Restored ${obj.sessions.length} sessions. Reloading…`;
+      setTimeout(() => location.reload(), 900);
     } catch (err) {
       $('p-backmsg').textContent = 'That file is not a practice backup.';
     }

@@ -47,7 +47,7 @@ export function setCapo(n) { prefs().capo = Math.max(0, Math.min(9, n | 0)); sav
 
 export const lowestNote = inst => Math.min(...tuningOf(inst).open);
 // Lowest frequency to listen for, a little under the lowest open string.
-export const listenFloor = inst => (inst === 'piano' ? 26 : 0.85 * 440 * 2 ** ((lowestNote(inst) - 69) / 12));
+export const listenFloor = inst => (inst === 'piano' ? 26 : 0.85 * (data.prefs.a4 || 440) * 2 ** ((lowestNote(inst) - 69) / 12));
 
 // Controls for choosing the tuning (and capo for guitar).
 export function tuningControls(inst, idPrefix) {

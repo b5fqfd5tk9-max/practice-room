@@ -20,7 +20,7 @@ const VOICE = { piano: 'piano', guitar: 'guitar', bass: 'bass' };
 function seqNames(b) {
   const seq = b.rh;
   const names = b.names || [];
-  const flats = names.some(n => n.includes('♭'));
+  const flats = names.length ? names.some(n => n.includes('♭')) : data.prefs.accidentals === 'flats';
   const peak = seq.indexOf(Math.max(...seq));
   return seq.map((m, i) => {
     const list = i > peak && b.namesDown ? [...b.namesDown, ...names] : names;

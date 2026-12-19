@@ -16,12 +16,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>try { var t = (JSON.parse(localStorage.getItem('practice-room.v1') || '{}').prefs || {}).theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
 
 <header class="top">
   <h1 id="title">Practice</h1>
   <p id="subtitle"></p>
+  <a id="gear" class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>
 </header>
 
 <main>
@@ -80,16 +82,7 @@
         <button class="primary full" type="submit">Add to log</button>
       </form>
     </details>
-    <details class="more">
-      <summary>Back up or restore</summary>
-      <p class="small">Your log is kept on this phone only. Save a backup now and then, for example to iCloud Drive.</p>
-      <div class="btns">
-        <button id="p-backup">Save backup file</button>
-        <button id="p-copy">Copy log as text</button>
-        <label class="filebtn">Restore from file<input type="file" id="p-restore" accept="application/json,.json"></label>
-      </div>
-      <p id="p-backmsg" class="small" role="status"></p>
-    </details>
+    <p class="small">Backup and restore are in Settings (the cog at the top).</p>
   </div>
 </section>
 
@@ -263,6 +256,30 @@
   </div>
   <p class="small center">Tap a string name to hear its note.</p>
 </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="v-settings" class="view" hidden>
+<div class="card">
+  <h2>Look</h2>
+  <div class="seg" id="st-theme" role="radiogroup" aria-label="Look"><button data-v="auto">Automatic</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <p class="small">Automatic follows your phone or computer.</p>
+</div>
+<div class="card">
+  <h2>Note names</h2>
+  <div class="seg" id="st-acc" role="radiogroup" aria-label="Note names"><button data-v="sharps">Sharps: C♯ F♯</button><button data-v="flats">Flats: D♭ G♭</button></div>
+  <p class="small">Used where no key decides the spelling: the tuner, the free-play keyboard and chromatic scales. Scales, chords and reading in a key are always spelt as that key needs.</p>
+</div>
+<div class="card">
+  <h2>Tuning pitch</h2>
+  <div class="a4row">
+    <button id="st-a4m" aria-label="Lower">−</button>
+    <span>A = <b id="st-a4">440</b> Hz</span>
+    <button id="st-a4p" aria-label="Raise">+</button>
+    <button id="st-a4r">Reset to 440</button>
+  </div>
+  <p class="small">Used by the tuner, the instrument sounds and the microphone checks. Change it only if you play along with a piano or recording tuned to a different pitch.</p>
+</div>
 <div class="card" id="o-sounds">
   <h2>Instrument sounds</h2>
   <div class="grid2">
@@ -271,6 +288,16 @@
   </div>
   <button id="s-test">Play a test note on each</button>
   <p class="small">Recorded sounds from the FluidR3 GM SoundFont by Frank Wen (CC BY 3.0), as prepared by the midi-js-soundfonts project. They download the first time you use each one, then work offline.</p>
+</div>
+<div class="card">
+  <h2>Back up or restore</h2>
+  <p class="small">Your log, grades and secure ticks are kept in this browser only. Save a backup now and then, for example to iCloud Drive, or to move your progress to another device.</p>
+  <div class="btns">
+    <button id="p-backup">Save backup file</button>
+    <button id="p-copy">Copy log as text</button>
+    <label class="filebtn">Restore from file<input type="file" id="p-restore" accept="application/json,.json"></label>
+  </div>
+  <p id="p-backmsg" class="small" role="status"></p>
 </div>
 </section>
 
