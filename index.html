@@ -103,7 +103,7 @@
     <p id="g-src" class="small"></p>
   </div>
   <div class="seg" id="g-sec" role="radiogroup" aria-label="Section">
-    <button data-v="tech">Scales</button><button data-v="chords">Chords</button><button data-v="reading">Reading</button><button data-v="quiz">Quiz</button>
+    <button data-v="tech">Scales</button><button data-v="chords">Chords</button><button data-v="reading">Reading</button><button data-v="pieces">Pieces</button><button data-v="quiz">Quiz</button>
   </div>
   <div id="g-body" class="view"></div>
 </section>
@@ -191,7 +191,7 @@
 <!-- TOOLS -->
 <section id="v-tools" class="view" hidden>
   <div class="seg" id="o-sub" role="radiogroup" aria-label="Tool">
-    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button><button data-v="backing">Jam</button>
+    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button><button data-v="backing">Jam</button><button data-v="record">Record</button>
   </div>
 <div id="v-metronome" class="view">
   <div class="card metro">
@@ -252,6 +252,20 @@
       <label class="tog"><input type="checkbox" id="j-bass"> Bass</label>
       <label class="tog"><input type="checkbox" id="j-chords"> Chords</label>
     </div>
+  </div>
+</div>
+<div id="v-record" class="view" hidden>
+  <div class="card">
+    <h2>Record yourself</h2>
+    <p class="small">Listening back is one of the quickest ways to hear what to fix. Takes stay in this browser (up to 40); save the ones you want to keep.</p>
+    <label class="row"><span>Label</span><select id="rc-label"></select></label>
+    <div class="recrow"><button id="rc-go" class="primary big">Record</button><b id="rc-time">0:00</b></div>
+    <div class="level"><i id="rc-level"></i></div>
+    <p id="rc-msg" class="small" role="status"></p>
+  </div>
+  <div class="card">
+    <h2>Takes</h2>
+    <ul id="rc-list" class="takes"></ul>
   </div>
 </div>
 <div id="v-tuner" class="view" hidden>

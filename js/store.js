@@ -43,7 +43,7 @@ function fresh() {
   return {
     sessions: [], routines, ticks: {}, timer: null, drill: {},
     prefs: { instrument: 'piano', focus: FOCUS[0], bpm: 80, gInst: 'piano' },
-    grades: { piano: 1, guitar: 1, bass: 1 }, secure: {}, reading: {}, aural: {},
+    grades: { piano: 1, guitar: 1, bass: 1 }, secure: {}, reading: {}, aural: {}, pieces: [],
   };
 }
 
