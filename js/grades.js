@@ -2,8 +2,9 @@
 import { techRows, chordRows, keysFor } from './bank.js';
 import { GRADE_NAMES, SOURCES } from './syllabus.js';
 import { spellChord, CHORD_TYPES, parseNote, atOrAbove, arpSeq, plainName, chordLabel } from './music.js';
-import { keyboard, fretboard, chordBox, esc } from './draw.js';
-import { pc } from './theory.js';
+import { keyboard, fretboard, chordBox, esc, tab, runStave } from './draw.js';
+import { pc, midiToFreq } from './theory.js';
+import { tone } from './audio.js';
 import { tuningOf, placeRun, runPositions, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets, soundChange } from './tuning.js';
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
@@ -12,6 +13,8 @@ import { $, segSet, segOn, openSheet, play, stopPlayback, pulse, pick } from './
 import { renderReading, leaveReading } from './reading.js';
 import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
+import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
+import { parseNote as pn, LETTERS } from './music.js';
 
 const leaveAllReading = () => { leaveReading(); leaveSight(); leaveRhythm(); };
 
@@ -146,45 +149,126 @@ function newQuiz() {
 }
 
 // ---------- item sheet: scales and arpeggios ----------
-function drawItem(e, b, names) {
-  const seq = b.rh;
-  if (e.instrument === 'piano') {
-    const s = Math.min(...seq.slice(0, 2), ...(b.lh && b.oneHand ? b.lh.slice(0, 1) : []));
-    const lo = s - pc(s);
-    const peak = seq.indexOf(Math.max(...seq));
-    const hi = Math.max(lo + 23, Math.min(seq[peak], s + 12) + 11 - pc(Math.min(seq[peak], s + 12)));
-    const marks = new Map();
-    const tonicPc = b.names?.length ? parseNote(b.names[0]).pc : pc(seq[0]);
-    const show = (arr, nm) => arr.forEach((m, k) => {
-      if (k > peak || m < lo || m > Math.min(hi, s + 12) || marks.has(m)) return;
-      marks.set(m, { cls: pc(m) === tonicPc ? 'root' : 'on', label: nm ? nm[k] : '' });
-    });
-    show(seq, names);
-    if (b.chord) b.chord.forEach(m => { if (m >= lo && m <= hi) marks.set(m, { cls: 'on', label: '' }); });
-    return `<div class="scroll kbwrap item-kb">${keyboard(lo, hi, marks)}</div>`;
-  }
+// ---------- the picture in a scale's panel ----------
+const NATS = [0, 2, 4, 5, 7, 9, 11];
+const LABS = { deg: 'Degrees', name: 'Notes', fing: 'Fingers' };
+const tonicOf = b => (b.names?.length ? parseNote(b.names[0]).pc : pc(b.rh[0]));
+// The spelled name of a note, from the scale's own spelling where it has one.
+function nameIn(b, m) {
+  const list = [...(b.names || []), ...(b.namesDown || [])];
+  const n = list.find(x => parseNote(x).pc === pc(m));
+  return n || plainName(m, data.prefs.accidentals === 'flats');
+}
+function staveNote(name, midi) {
+  const p = pn(name);
+  const oct = Math.round((midi - NATS[p.letter] - p.acc) / 12) - 1;
+  return { step: oct * 7 + p.letter, acc: p.acc, midi };
+}
+const pianoShow = () => (data.prefs.pianoShow ||= { col: true, fing: true, stave: true, tones: true });
+
+// Positions for a fretted scale, or null where they don't apply (chromatic, contrary motion...).
+function fretPositions(e, b) {
+  if (e.instrument === 'piano' || b.chord) return null;
+  const tpc = tonicOf(b);
+  const rel = runPcs(b.rh, tpc).up;
+  if (rel.length < 3 || rel.length > 8) return null;
   const tn = tuningOf(e.instrument);
-  const tuning = tn.strings;
-  const placed = placeRun(seq, e.instrument, b.firstString ?? null);
+  const caged = e.instrument === 'guitar' && ['std', 'half', 'seven'].includes(tn.id);
+  const anchorString = e.instrument === 'guitar' ? tn.open.length - 6 : (/^b[56]/.test(tn.id) && tn.id !== 'b5c' ? 1 : 0);
+  const list = positions(tn.open, tpc, rel, { caged, anchorString });
+  if (!list.length) return null;
+  if (!caged && e.instrument === 'bass') list.forEach(p => { p.name = `Box ${p.num}`; });
+  return { list, rel, tpc, tn };
+}
+
+function labelFor(lab, m, tpc, rel, name, finger) {
+  return lab === 'fing' ? finger : lab === 'name' ? name : degreeOf(m - tpc, rel);
+}
+
+function drawItem(e, b, names, sh) {
+  const tpc = tonicOf(b);
+  const rel = runPcs(b.rh, tpc).up;
+  if (e.instrument === 'piano') return drawPiano(e, b, names, sh, tpc, rel);
+  const tn = tuningOf(e.instrument);
+  const strNames = tn.notes.split(' ');
+  if (b.box) {
+    // a position (or the whole neck with it picked out)
+    const P = b.box, capo = tn.capo;
+    const inBox = new Map(P.notes.map(p => [p.s + ':' + p.f, p]));
+    const all = sh.whole ? wholeNeck(tn.open, tpc, rel, 15) : P.notes;
+    const marks = all.map(p => {
+      const boxed = inBox.has(p.s + ':' + p.f);
+      return { s: p.s, f: p.f + capo, cls: `${degreeClass(p.m - tpc)} ${sh.whole && !boxed ? 'dim' : ''}`,
+        label: labelFor(sh.lab, p.m, tpc, rel, nameIn(b, p.m), boxed ? fretFinger(p.f, P.minF, P.maxF) : '') };
+    });
+    sh.sfs = b.rh.map(m => { const q = P.notes.find(p => p.m === m); return q ? `${q.s}:${q.f + capo}` : ''; });
+    const from = sh.whole ? 0 : Math.max(0, P.minF + capo - 1);
+    const to = sh.whole ? 15 + capo : P.maxF + capo + 1;
+    return `<div class="scroll neck" data-sl="${sh.whole ? Math.max(0, 58 + 56 * (P.minF + capo - 2)) : 0}">${fretboard(tn.strings, to, marks, { capo, from: from === 0 ? 0 : from, names: strNames })}</div>
+      <p class="small">${esc(P.name)}, frets ${P.minF + capo} to ${P.maxF + capo}${sh.lab === 'fing' ? ' (one finger per fret)' : ''}. ${sh.whole ? 'The shape is picked out on the whole neck; the other notes of the scale are faded.' : ''}</p>`;
+  }
+  const placed = placeRun(b.rh, e.instrument, b.firstString ?? null);
+  const fingers = runFingers(placed);
   const maxF = Math.max(5, ...placed.map(p => p.f)) + 1;
-  const tonicPc = b.names?.length ? parseNote(b.names[0]).pc : pc(seq[0]);
   const seen = new Set();
   const marks = [];
   placed.forEach((p, k) => {
     const key = p.s + ':' + p.f;
     if (seen.has(key)) return;
     seen.add(key);
-    marks.push({ s: p.s, f: p.f, label: names[k], cls: pc(p.m) === tonicPc ? 'root' : '' });
+    marks.push({ s: p.s, f: p.f, label: labelFor(sh.lab, p.m, tpc, rel, names[k], fingers[k]), cls: degreeClass(p.m - tpc) });
   });
+  sh.sfs = placed.map(p => `${p.s}:${p.f}`);
   const minF = Math.min(...placed.map(p => p.f));
-  return `<div class="scroll" data-sl="${Math.max(0, 40 + 56 * (minF - 1.5))}">${fretboard(tuning, Math.min(maxF, 24), marks, { capo: placed.capoOff ? 0 : tn.capo })}</div><p class="small">${placed.capoOff ? 'This goes below your lowest string with the capo on, so it is shown without the capo. ' : ''}One possible fingering in ${esc(tn.label)}. Your teacher or the syllabus book may use another.</p>`;
+  const above = placed.map((p, k) => labelFor(sh.lab, p.m, tpc, rel, names[k], fingers[k]));
+  const tabMarks = placed.map(p => ({ ...p, cls: degreeClass(p.m - tpc) }));
+  return `<div class="scroll neck" data-sl="${Math.max(0, 40 + 56 * (minF - 1.5))}">${fretboard(tn.strings, Math.min(maxF, 24), marks, { capo: placed.capoOff ? 0 : tn.capo, names: strNames })}</div>
+    <div class="scroll tabwrap">${tab(strNames, tabMarks, above)}</div>
+    <p class="small">${placed.capoOff ? 'This goes below your lowest string with the capo on, so it is shown without the capo. ' : ''}Suggested fingering in ${esc(tn.label)}. Your teacher or the syllabus book may use another.</p>`;
+}
+
+function drawPiano(e, b, names, sh, tpc, rel) {
+  const show = pianoShow();
+  const rh = b.rh, lh = b.lh || null;
+  const all = [...rh, ...(lh || []), ...(b.chord || [])];
+  const lo = Math.min(...all) - pc(Math.min(...all));
+  let hi = Math.max(...all);
+  hi = hi + 11 - pc(hi);
+  if (hi - lo < 23) hi = lo + 23;
+  const fr = pianoFingers(rh, 'rh'), fl = lh ? pianoFingers(lh, 'lh') : [];
+  const marks = new Map(), fingers = new Map(), fingersL = new Map();
+  const lab = sh.lab === 'fing' ? 'deg' : sh.lab;
+  const add = (m, f, hand) => {
+    if (!marks.has(m)) marks.set(m, { cls: show.col ? degreeClass(m - tpc) : (pc(m) === tpc ? 'root' : 'on'), label: lab === 'name' ? nameIn(b, m) : degreeOf(m - tpc, rel) });
+    if (show.fing && f !== '' && f !== undefined) {
+      const map = hand === 'l' ? fingersL : fingers;
+      if (!map.has(m)) map.set(m, String(f));
+    }
+  };
+  rh.forEach((m, k) => add(m, fr[k], 'r'));
+  if (lh) lh.forEach((m, k) => add(m, fl[k], 'l'));
+  if (b.chord) b.chord.forEach(m => add(m, '', 'r'));
+  let html = `<div class="scroll kbwrap item-kb">${keyboard(lo, hi, marks, { fingers: show.fing ? fingers : null, fingersBelow: show.fing && lh ? fingersL : null })}</div>${show.fing && lh ? '<p class="small">Right-hand fingers above the keys, left-hand below.</p>' : ''}`;
+  if (show.stave && !b.chord) {
+    const parts = [{ clef: Math.min(...rh) >= 55 || !lh ? (Math.min(...rh) < 53 ? 'bass' : 'treble') : 'treble', notes: rh.map(m => staveNote(nameIn(b, m), m)), fingers: show.fing ? fr : null, cls: rh.map(m => (show.col ? degreeClass(m - tpc) : '')) }];
+    if (lh) parts.push({ clef: 'bass', notes: lh.map(m => staveNote(nameIn(b, m), m)), fingers: show.fing ? fl : null, cls: lh.map(m => (show.col ? degreeClass(m - tpc) : '')) });
+    html += `<div class="scroll stavewrap">${runStave(parts)}</div>`;
+  }
+  if (show.tones && (e.kind === 'arp' || /arpeggio|broken/i.test(e.label) || b.chord)) {
+    const names3 = { d1: 'root', d3: '3rd', d5: '5th', d7: '7th' };
+    const tones = [...new Set(rh.map(m => pc(m)))].map(p => ({ p, d: degreeClass(p - tpc) }));
+    const inv = degreeClass(rh[0] - tpc);
+    html += `<p class="small tones">Chord tones: ${tones.map(t => `<b class="tone ${t.d}">${esc(nameIn(b, t.p + 60))}</b> ${names3[t.d] || degreeOf(t.p - tpc)}`).join(', ')}${inv !== 'd1' ? ` · starts on the ${names3[inv] || ''}, so it is an inversion` : ' · root position'}</p>`;
+  }
+  if (show.fing) html += `<p class="small">Suggested fingering: thumbs on white keys, the 4th finger on a black key where possible. The ABRSM book may show an alternative.</p>`;
+  return html;
 }
 
 function openItem(e, r, preset = {}) {
   let form = e.forms ? (e.forms.includes(preset.form) ? preset.form : e.forms[0]) : undefined;
   const target = e.tempo || r.tempo;
   const presetOcts = e.octs && preset.octs >= 1 && preset.octs <= e.maxOcts ? preset.octs : null;
-  const sh = { speed: 1, check: null, stopPulse: null, octs: presetOcts || (data.prefs.itemOct || {})[e.id] || e.octs, pos: null };
+  const sh = { speed: 1, check: null, stopPulse: null, octs: presetOcts || (data.prefs.itemOct || {})[e.id] || e.octs, pos: null, view: data.prefs.neckView || 'exam', lab: data.prefs.dotLabel || 'deg', whole: !!data.prefs.wholeNeck, box: null };
   const cleanup = () => { sh.check?.cancel(); sh.stopPulse?.(); stopPlayback(); };
   const body = openSheet('<div id="it"></div>', cleanup);
 
@@ -196,6 +280,15 @@ function openItem(e, r, preset = {}) {
   };
 
   const build = () => {
+    const r0 = build0();
+    sh.fp = fretPositions(e, r0.b);
+    if (sh.view !== 'pos' || !sh.fp) return r0;
+    const list = sh.fp.list;
+    let P = list.find(p => p.num === sh.box) || list.find(p => p.num === 1) || list[0];
+    sh.box = P.num;
+    return { b: { ...r0.b, rh: P.seq, lh: null, firstString: undefined, box: P } };
+  };
+  const build0 = () => {
     const ov = e.octs ? { octs: sh.octs } : {};
     if (!e.movable) return { b: e.build(form, ov) };
     const list = positionsFor(sh.octs);
@@ -220,6 +313,24 @@ function openItem(e, r, preset = {}) {
     ? `<label class="optrow"><span>Position</span><select id="it-pos">${list.map((p, i) => `<option value="${p.sig}" ${pos && p.sig === pos.sig ? 'selected' : ''}>${i + 1}. ${esc(p.label)}</option>`).join('')}</select></label>`
     : '');
 
+  const viewRow = () => {
+    const labs = e.instrument === 'piano' ? ['deg', 'name'] : ['deg', 'name', 'fing'];
+    let h = '';
+    if (sh.fp) {
+      h += `<div class="seg small" id="it-view"><button data-v="exam">Exam fingering</button><button data-v="pos">Positions</button></div>`;
+      if (sh.view === 'pos') h += `<div class="optrow"><span>Shape</span><div class="seg small" id="it-box">${[...sh.fp.list].map(p => `<button data-v="${p.num}" title="${esc(p.name)}">${esc(p.short)}</button>`).join('')}</div><label class="tog mini"><input type="checkbox" id="it-whole" ${sh.whole ? 'checked' : ''}> Whole neck</label></div>`;
+    }
+    h += `<div class="optrow"><span>Show</span><div class="seg small" id="it-lab">${labs.map(l => `<button data-v="${l}">${LABS[l]}</button>`).join('')}</div></div>`;
+    if (e.instrument === 'piano') {
+      const ps = pianoShow();
+      const opt = (k, t) => `<label class="chipt"><input type="checkbox" data-ps="${k}" ${ps[k] ? 'checked' : ''}> ${t}</label>`;
+      h += `<div class="chiprow">${opt('col', 'Colours')}${opt('fing', 'Fingering')}${opt('stave', 'Stave')}${opt('tones', 'Chord tones')}</div>`;
+    }
+    return h;
+  };
+  const legend = () => (e.instrument !== 'piano' || pianoShow().col
+    ? `<p class="legend-d"><span class="lg d1">1</span> key note <span class="lg d3">3</span> 3rd <span class="lg d5">5</span> 5th <span class="lg d7">7</span> 7th <span class="lg dx">·</span> other notes</p>` : '');
+
   const render = () => {
     const { b, list, pos } = build();
     const names = seqNames(b);
@@ -234,12 +345,14 @@ function openItem(e, r, preset = {}) {
       <div class="trow-h"><h2>${esc(t.main)}</h2>${srcTag(r.src)}</div>
       <p class="small">${esc(t.detail)}</p>
       ${preset.note ? `<p class="small hint">${esc(preset.note)}</p>` : ''}
-      ${octaveRow()}
-      ${positionRow(list, pos)}
+      ${viewRow()}
+      ${b.box ? '' : octaveRow()}
+      ${b.box ? '' : positionRow(list, pos)}
       ${e.forms ? `<div class="seg small" id="it-form">${e.forms.map(f => `<button data-v="${f}">${f}</button>`).join('')}</div>` : ''}
-      <div class="chips seqchips">${(b.chord ? b.names : up).map((n, k) => `<span class="chip ${k === 0 ? 'root' : ''}">${esc(n)}</span>`).join('')}</div>
-      ${down ? `<p class="small">Descending: ${down.map(esc).join(' ')}</p>` : ''}
-      ${drawItem(e, b, names)}
+      <div class="chips seqchips">${(b.chord || b.box ? b.names : up).map((n, k) => `<span class="chip ${k === 0 ? 'root' : ''}">${esc(n)}</span>`).join('')}</div>
+      ${down && !b.box ? `<p class="small">Descending: ${down.map(esc).join(' ')}</p>` : ''}
+      ${drawItem(e, b, names, sh)}
+      ${legend()}
       <div class="tempo">
         ${target ? `<span>Exam speed ${tempoText(target)}</span>
         <div class="seg small" id="it-speed"><button data-v="0.6">Slow</button><button data-v="0.8">Steady</button><button data-v="1">Exam</button></div>` : ''}
@@ -256,10 +369,34 @@ function openItem(e, r, preset = {}) {
       <label class="tog secure"><input type="checkbox" id="it-secure" ${data.secure[e.id] ? 'checked' : ''}> Secure: I can play this fluently at exam speed</label>`;
     body.querySelectorAll('[data-sl]').forEach(x => { x.scrollLeft = +x.dataset.sl; });
     if (e.forms) segSet(body.querySelector('#it-form'), form);
-    if (e.octs) segSet(body.querySelector('#it-oct'), sh.octs);
+    if (e.octs && !b.box) segSet(body.querySelector('#it-oct'), sh.octs);
+    if (body.querySelector('#it-view')) segSet(body.querySelector('#it-view'), b.box ? 'pos' : 'exam');
+    if (body.querySelector('#it-box')) segSet(body.querySelector('#it-box'), sh.box);
+    segSet(body.querySelector('#it-lab'), e.instrument === 'piano' && sh.lab === 'fing' ? 'deg' : sh.lab);
     if (target) segSet(body.querySelector('#it-speed'), sh.bpm0 ? null : sh.speed);
     sh.b = b; sh.bpm = bpm;
   };
+  // Light the k-th note of the run: its key or dot, its tab number and its note on the stave.
+  const light = k => {
+    const it = body.querySelector('#it');
+    if (!it) return;
+    it.querySelectorAll('.lit').forEach(x => x.classList.remove('lit'));
+    if (k === undefined || k < 0) return;
+    const m = sh.b.rh[k];
+    const ms = [m, ...(sh.b.lh && e.instrument === 'piano' ? [sh.b.lh[k]] : [])];
+    if (e.instrument === 'piano') ms.forEach(x => it.querySelectorAll(`.kb [data-midi="${x}"]`).forEach(el => el.classList.add('lit')));
+    else if (sh.sfs?.[k]) it.querySelectorAll(`.fbd [data-sf="${sh.sfs[k]}"]`).forEach(el => el.classList.add('lit'));
+    it.querySelectorAll(`.tab [data-k="${k}"], .runstave [data-k="${k}"]`).forEach(el => el.classList.add('lit'));
+  };
+  // Tap a key or a dot to hear it.
+  body.addEventListener('pointerdown', ev => {
+    const k = ev.target.closest('#it .kb [data-midi], #it .fbd [data-midi]');
+    if (!k) return;
+    const m = +k.dataset.midi;
+    tone(midiToFreq(m), { voice: VOICE[e.instrument], dur: 1.2 });
+    k.classList.add('lit');
+    setTimeout(() => k.classList.remove('lit'), 350);
+  });
   const setBpm = v => { sh.bpm0 = Math.max(30, Math.min(240, Math.round(v) || 60)); render(); };
   render();
   body.addEventListener('change', ev => { if (ev.target.id === 'it-bpm') { cleanup(); setBpm(+ev.target.value); } });
@@ -274,6 +411,9 @@ function openItem(e, r, preset = {}) {
       if (sh.octs === e.octs) delete data.prefs.itemOct[e.id]; else data.prefs.itemOct[e.id] = sh.octs;
       save(); render(); return;
     }
+    if (btn.closest('#it-view')) { cleanup(); sh.view = data.prefs.neckView = btn.dataset.v; save(); render(); return; }
+    if (btn.closest('#it-box')) { cleanup(); sh.box = +btn.dataset.v; render(); return; }
+    if (btn.closest('#it-lab')) { sh.lab = data.prefs.dotLabel = btn.dataset.v; save(); render(); return; }
     if (btn.closest('#it-speed')) { cleanup(); stopPlayback(); sh.speed = +btn.dataset.v; sh.bpm0 = 0; render(); return; }
     if (btn.id === 'it-slower' || btn.id === 'it-faster') { cleanup(); setBpm(sh.bpm + (btn.id === 'it-faster' ? 2 : -2)); return; }
     if (btn.id === 'it-play') {
@@ -285,11 +425,11 @@ function openItem(e, r, preset = {}) {
       const off = ev2.length ? 1.8 : 0;
       sh.b.rh.forEach((m, k) => {
         const last = k === sh.b.rh.length - 1;
-        ev2.push({ t: off + k * step, m: both ? [m, sh.b.lh[k]] : m, d: last ? 1.2 : step * (e.instrument === 'piano' ? 1.15 : 1.6) });
+        ev2.push({ k, t: off + k * step, m: both ? [m, sh.b.lh[k]] : m, d: last ? 1.2 : step * (e.instrument === 'piano' ? 1.15 : 1.6) });
       });
       btn.dataset.on = '1';
       btn.textContent = 'Stop';
-      play(ev2, { voice: VOICE[e.instrument], clickEvery: 60 / sh.bpm, onEnd: () => { delete btn.dataset.on; btn.textContent = `Hear it at ${sh.bpm}`; } });
+      play(ev2, { voice: VOICE[e.instrument], clickEvery: 60 / sh.bpm, onNote: (ev, i) => light(ev ? ev.k : -1), onEnd: () => { delete btn.dataset.on; btn.textContent = `Hear it at ${sh.bpm}`; } });
     }
     if (btn.id === 'it-click') {
       if (sh.stopPulse) { sh.stopPulse(); sh.stopPulse = null; btn.textContent = `Click at ${sh.bpm}`; btn.classList.remove('on'); return; }
@@ -312,6 +452,7 @@ function openItem(e, r, preset = {}) {
           onNote(k, ok, heard) {
             const cell = strip.querySelector(`[data-k="${k}"]`);
             if (ok) {
+              light(k);
               cell.className = 'good';
               const nx = strip.querySelector(`[data-k="${k + 1}"]`);
               if (nx) { nx.classList.add('next'); nx.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -346,6 +487,8 @@ function openItem(e, r, preset = {}) {
     }
   });
   body.addEventListener('change', ev => {
+    if (ev.target.id === 'it-whole') { sh.whole = data.prefs.wholeNeck = ev.target.checked; save(); render(); return; }
+    if (ev.target.dataset.ps) { pianoShow()[ev.target.dataset.ps] = ev.target.checked; save(); render(); return; }
     if (ev.target.id === 'it-pos') { cleanup(); stopPlayback(); sh.pos = ev.target.value; render(); return; }
     if (ev.target.id !== 'it-secure') return;
     if (ev.target.checked) data.secure[e.id] = dayKey(); else delete data.secure[e.id];

@@ -50,7 +50,7 @@ export function initSheet() {
 // A playback is a list of {t (seconds from start), m (midi or array), d (seconds), g (gain)}.
 let playing = null;
 
-export function play(events, { voice = 'piano', onEnd, clickEvery = 0, clickBeats = 0, lead = 0.08 } = {}) {
+export function play(events, { voice = 'piano', onEnd, onNote = null, clickEvery = 0, clickBeats = 0, lead = 0.08 } = {}) {
   stopPlayback();
   const a = audio();
   const t0 = a.currentTime + lead;
@@ -66,8 +66,10 @@ export function play(events, { voice = 'piano', onEnd, clickEvery = 0, clickBeat
   }
   if (clickEvery) for (let i = 0, t = 0; t < end - 0.01; i++, t += clickEvery) click(t0 + t, clickBeats && i % clickBeats === 0 ? 1 : 0);
   collect(null);
+  // light the notes in time: a timer per note, measured against the audio clock's start
+  const timers = onNote ? events.map((e, i) => setTimeout(() => onNote(e, i), Math.max(0, (lead + e.t) * 1000 - 10))) : [];
   const id = setTimeout(() => { if (playing?.id === id) { playing = null; onEnd?.(); } }, (end + lead) * 1000 + 200);
-  playing = { id, onEnd, notes };
+  playing = { id, onEnd, notes, timers, onNote };
   return end;
 }
 
@@ -76,6 +78,8 @@ export function stopPlayback() {
   clearTimeout(playing.id);
   const f = playing.onEnd;
   silence(playing.notes);
+  playing.timers.forEach(clearTimeout);
+  if (playing.onNote) playing.onNote(null, -1);
   playing = null;
   f?.();
 }

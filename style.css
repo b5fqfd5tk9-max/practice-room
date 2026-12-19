@@ -564,3 +564,51 @@ body.sheet-open { overflow: hidden; }
 .bpmset .round { width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 20px; }
 .bpmset input { width: 72px; text-align: center; font-size: 18px; font-weight: 600; min-height: 40px; }
 .bpmset label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- Scale degrees: root, 3rd, 5th, 7th ---------- */
+:root { --d1: #b8860b; --d3: #2f6fb5; --d5: #2f8f5b; --d7: #8a4fb0; --dx: #5d6474; }
+:root[data-theme=dark] { --d1: #e0b043; --d3: #6aa7f0; --d5: #5fcf8d; --d7: #c08ae6; --dx: #8d93a3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --d1: #e0b043; --d3: #6aa7f0; --d5: #5fcf8d; --d7: #c08ae6; --dx: #8d93a3; } }
+.fbd .dot.d1 circle { fill: var(--d1); } .fbd .dot.d3 circle { fill: var(--d3); } .fbd .dot.d5 circle { fill: var(--d5); }
+.fbd .dot.d7 circle { fill: var(--d7); } .fbd .dot.dx circle { fill: #f4ede5; stroke: var(--dx); stroke-width: 1.5; }
+.fbd .dot.d1 text, .fbd .dot.d3 text, .fbd .dot.d5 text, .fbd .dot.d7 text { fill: #fff; font-weight: 700; }
+.fbd .dot.dx text { fill: #1d2433; font-weight: 600; }
+.fbd .dot.dim { opacity: 0.28; }
+.fbd .dot.lit circle { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 0 6px #ffd54a); }
+.fbd .sname { font-size: 12px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
+.wk.k-d1, .bk.k-d1 { fill: var(--d1); } .wk.k-d3, .bk.k-d3 { fill: var(--d3); } .wk.k-d5, .bk.k-d5 { fill: var(--d5); }
+.wk.k-d7, .bk.k-d7 { fill: var(--d7); } .wk.k-dx { fill: #e4dccd; } .bk.k-dx { fill: #5d6474; }
+.kl-d1, .kl-d3, .kl-d5, .kl-d7 { fill: #fff; font-weight: 700; } .kl-dx { fill: #1d2433; font-weight: 600; } .kl-b.kl-dx { fill: #fff; }
+.kf { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--ink); font-family: var(--font); }
+.wk.lit, .bk.lit { fill: #ffd54a !important; stroke: #b8860b; stroke-width: 2; }
+.tab { display: block; }
+.tabl { stroke: var(--muted); stroke-width: 1; }
+.tabs-n { font-size: 11px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
+.tabbg { fill: var(--card); }
+.tabf { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink); font-family: var(--font); }
+.tabup { font-size: 12px; font-weight: 700; text-anchor: middle; font-family: var(--font); fill: var(--dx); }
+.tabup.d1 { fill: var(--d1); } .tabup.d3 { fill: var(--d3); } .tabup.d5 { fill: var(--d5); } .tabup.d7 { fill: var(--d7); }
+.tab g.lit .tabbg { fill: #ffd54a; }
+.runstave .sl { stroke: var(--ink); stroke-width: 1.1; }
+.runstave .clef { fill: var(--ink); font-family: 'Noto Music', serif; }
+.runstave .acc { fill: var(--ink); font-family: 'Noto Music', serif; text-anchor: middle; }
+.runstave .nh { fill: var(--ink); }
+.runstave .sn.d1 .nh { fill: var(--d1); } .runstave .sn.d3 .nh { fill: var(--d3); } .runstave .sn.d5 .nh { fill: var(--d5); } .runstave .sn.d7 .nh { fill: var(--d7); }
+.runstave .sn.lit .nh { fill: #ffb300; stroke: #b8860b; stroke-width: 2; }
+.runstave .fing-n { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--ink); font-family: var(--font); }
+.legend-d { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--muted); margin: 0; }
+.legend-d .lg { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; }
+.lg.d1 { background: var(--d1); } .lg.d3 { background: var(--d3); } .lg.d5 { background: var(--d5); } .lg.d7 { background: var(--d7); }
+.lg.dx { background: #f4ede5; color: #1d2433; border: 1.5px solid var(--dx); }
+.tone.d1 { color: var(--d1); } .tone.d3 { color: var(--d3); } .tone.d5 { color: var(--d5); } .tone.d7 { color: var(--d7); }
+.chiprow { display: flex; flex-wrap: wrap; gap: 8px; }
+.chipt { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 18px; padding: 4px 12px 4px 8px; font-size: 14px; min-height: 36px; background: var(--card); cursor: pointer; }
+.chipt input { width: 18px; height: 18px; min-height: 0; accent-color: var(--brand); }
+.tog.mini { font-size: 14px; gap: 6px; }
+.tog.mini input { width: 18px; height: 18px; }
+.optrow { flex-wrap: wrap; }
+.kf-l { fill: var(--d3); }
+.staff .cc { font-size: 48px; }
+.staff .brace { fill: var(--ink); font-family: Georgia, serif; font-weight: 300; }
+.freeopts { display: grid; gap: 8px; margin: 4px 0 8px; }
+.staff .bracep { fill: var(--ink); }

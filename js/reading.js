@@ -109,26 +109,65 @@ function frettedQuestion(inst, g) {
 }
 
 // ---------- drawing ----------
-function staffSvg(q, state = '') {
-  const gap = 12, bottom = 104, x0 = 10;
-  const ref = q.clef === 'bass' ? 18 : 30;
-  const yOf = s => bottom - (s - ref) * gap / 2;
-  const sig = q.key.keyAcc;
-  const sharps = sig.filter(a => a > 0).length, flats = sig.filter(a => a < 0).length;
-  const n = sharps || flats;
-  const ksX = x0 + 44;
-  const nx = ksX + n * 11 + 46;
-  const w = nx + 50;
+// Bottom line of each stave, as a staff step (octave * 7 + letter): G2 bass, F3 alto, D3 tenor, E4 treble.
+const REF = { treble: 30, bass: 18, alto: 24, tenor: 22 };
+// Key-signature positions relative to the treble clef's (tenor sharps sit lower, as printed).
+const KS = {
+  treble: { sharp: T_SHARP, flat: T_FLAT },
+  bass: { sharp: T_SHARP.map(x => x - 14), flat: T_FLAT.map(x => x - 14) },
+  alto: { sharp: T_SHARP.map(x => x - 7), flat: T_FLAT.map(x => x - 7) },
+  tenor: { sharp: [24, 28, 25, 29, 26, 30, 27], flat: T_FLAT.map(x => x - 7) },
+};
+const CLEF_NAME = { treble: 'Treble clef', bass: 'Bass clef', alto: 'Alto clef', tenor: 'Tenor clef', grand: 'Grand stave' };
+
+function clefGlyph(clef, x0, bottom, gap) {
+  if (clef === 'bass') return `<text x="${x0 + 4}" y="${bottom - 3 * gap + 1}" class="clef cb">𝄢</text>`;
+  if (clef === 'treble') return `<text x="${x0 + 2}" y="${bottom - gap + 1}" class="clef ct">𝄞</text>`;
+  // C clef: centred on the middle line (alto) or the 4th line (tenor)
+  const line = clef === 'alto' ? 2 : 3;
+  return `<text x="${x0 + 2}" y="${bottom - line * gap + 2 * gap}" class="clef cc">𝄡</text>`;
+}
+
+// A curly brace joining the two staves of the grand stave.
+function brace(x, y1, y2) {
+  const m = (y1 + y2) / 2, h = y2 - y1;
+  return `<path class="bracep" d="M${x + 6} ${y1} C${x - 2} ${y1 + h * 0.08} ${x + 4} ${m - h * 0.12} ${x - 4} ${m} C${x + 4} ${m + h * 0.12} ${x - 2} ${y2 - h * 0.08} ${x + 6} ${y2} C${x + 1} ${y2 - h * 0.1} ${x + 8} ${m + h * 0.1} ${x - 1} ${m} C${x + 8} ${m - h * 0.1} ${x + 1} ${y1 + h * 0.1} ${x + 6} ${y1}Z"/>`;
+}
+
+function oneStave(clef, top, x0, w, gap, sig, ksX) {
+  const bottom = top + 4 * gap;
+  const ref = REF[clef];
+  const yOf = st => bottom - (st - ref) * gap / 2;
   let s = '';
   for (let i = 0; i < 5; i++) s += `<line x1="${x0}" x2="${w - 6}" y1="${bottom - i * gap}" y2="${bottom - i * gap}" class="sl"/>`;
-  s += q.clef === 'bass'
-    ? `<text x="${x0 + 4}" y="${bottom - 3 * gap + 1}" class="clef cb">𝄢</text>`
-    : `<text x="${x0 + 2}" y="${bottom - gap + 1}" class="clef ct">𝄞</text>`;
-  const shift = q.clef === 'bass' ? -14 : 0;
-  for (let i = 0; i < n; i++) {
-    const st = (sharps ? T_SHARP : T_FLAT)[i] + shift;
+  s += clefGlyph(clef, x0, bottom, gap);
+  const sharps = sig.filter(a => a > 0).length, flats = sig.filter(a => a < 0).length;
+  for (let i = 0; i < (sharps || flats); i++) {
+    const st = KS[clef][sharps ? 'sharp' : 'flat'][i];
     s += `<text x="${ksX + i * 11}" y="${yOf(st) + 7}" class="acc ks">${sharps ? '♯' : '♭'}</text>`;
   }
+  return { s, yOf, ref, bottom };
+}
+
+function staffSvg(q, state = '') {
+  const gap = 12, x0 = 10;
+  const sig = q.key.keyAcc;
+  const n = sig.filter(a => a !== 0).length;
+  const ksX = x0 + (q.clef === 'grand' ? 56 : 44);
+  const nx = ksX + n * 11 + 46;
+  const w = nx + 50;
+  let s = '', st;
+  if (q.clef === 'grand') {
+    const a = oneStave('treble', 70, x0 + 12, w, gap, sig, ksX);
+    const b = oneStave('bass', 70 + 4 * gap + 72, x0 + 12, w, gap, sig, ksX);
+    s += a.s + b.s;
+    s += `<line x1="${x0 + 12}" x2="${x0 + 12}" y1="70" y2="${b.bottom}" class="sl"/>${brace(x0 + 4, 70, b.bottom)}`;
+    st = q.staff === 'bass' ? b : a;
+  } else {
+    st = oneStave(q.clef, 56, x0, w, gap, sig, ksX);
+    s += st.s;
+  }
+  const { yOf, ref } = st;
   const y = yOf(q.step), off = q.step - ref;
   for (let k = -2; k >= off; k -= 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
   for (let k = 10; k <= off; k += 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
@@ -136,14 +175,44 @@ function staffSvg(q, state = '') {
   const up = off < 4;
   s += `<line x1="${up ? nx + 7.5 : nx - 7.5}" x2="${up ? nx + 7.5 : nx - 7.5}" y1="${y}" y2="${up ? y - 36 : y + 36}" class="stem ${state}"/>`;
   s += `<ellipse cx="${nx}" cy="${y}" rx="8.5" ry="6" transform="rotate(-20 ${nx} ${y})" class="nh ${state}"/>`;
-  const top = Math.min(18, y - 50), bot = Math.max(154, y + 50);
-  return `<svg class="staff" viewBox="0 ${top} ${w} ${bot - top}" style="max-width:${Math.round(w * 1.25)}px" role="img" aria-label="Note on the staff">${s}</svg>`;
+  const lo = q.clef === 'grand' ? 70 + 8 * gap + 72 : 56 + 4 * gap;
+  const top = Math.min(q.clef === 'grand' ? 40 : 20, y - 50), bot = Math.max(lo + 40, y + 50);
+  return `<svg class="staff" viewBox="0 ${top} ${w} ${bot - top}" style="max-width:${Math.round(w * 1.25)}px" role="img" aria-label="${CLEF_NAME[q.clef]}: a note">${s}</svg>`;
+}
+
+// ---------- free practice: any clef, ledger lines, accidentals, keys ----------
+const freePrefs = () => (data.prefs.readFree ||= { clefs: ['treble', 'bass'], ledger: 2, acc: false, keys: false, exact: false });
+const ALL_KEYS = ['C major', 'G major', 'D major', 'A major', 'E major', 'B major', 'F♯ major', 'F major', 'B♭ major', 'E♭ major', 'A♭ major', 'D♭ major', 'A minor', 'E minor', 'B minor', 'F♯ minor', 'C♯ minor', 'D minor', 'G minor', 'C minor', 'F minor'];
+function freeQuestion() {
+  const fp = freePrefs();
+  const clef = pick(fp.clefs.length ? fp.clefs : ['treble']);
+  const key = keyInfo(fp.keys ? pick(ALL_KEYS) : 'C major');
+  let staff = clef, ref, lo, hi;
+  if (clef === 'grand') {
+    // from below the bass stave to above the treble stave; middle C can sit on either
+    staff = Math.random() < 0.5 ? 'treble' : 'bass';
+    ref = REF[staff];
+    lo = staff === 'treble' ? 26 : ref - 2 * fp.ledger; // treble down to A3, bass from its ledger lines
+    hi = staff === 'treble' ? ref + 8 + 2 * fp.ledger : 30; // bass up to E4
+  } else {
+    ref = REF[clef];
+    lo = ref - 2 * fp.ledger - (fp.ledger ? 1 : 0);
+    hi = ref + 8 + 2 * fp.ledger + (fp.ledger ? 1 : 0);
+  }
+  const step = lo + Math.floor(Math.random() * (hi - lo + 1));
+  let acc = key.keyAcc[step % 7];
+  if (fp.acc && Math.random() < 0.3) acc += acc >= 1 ? -1 : acc <= -1 ? 1 : (Math.random() < 0.5 ? 1 : -1);
+  const q = noteFromStep(step, acc, clef, key);
+  q.staff = staff;
+  return q;
 }
 
 function answerArea() {
   if (S.inst === 'piano') {
     const marks = S.marks || new Map();
-    return `<div class="scroll kbwrap">${keyboard(60, 83, marks)}</div>`;
+    const exact = S.free && freePrefs().exact;
+    const [lo, hi] = exact ? [36, 95] : [48, 83];
+    return `<div class="scroll kbwrap" data-sl="${exact ? 560 : 0}">${keyboard(lo, hi, marks, { names: exact, nameFn: m => (pc(m) === 0 ? 'C' + (Math.floor(m / 12) - 1) : '') })}</div>`;
   }
   const tn = tuningOf(S.inst);
   const tuning = tn.strings;
@@ -159,11 +228,14 @@ function answerArea() {
   return `<div class="scroll">${fretboard(tuning, frets, marks, { capo: tn.capo })}</div>`;
 }
 
+const bestKey = () => (S.free ? S.inst + 'free' : S.inst + S.g);
+const gradeWord = (inst, g) => (g === 0 ? 'Initial' : 'Grade ' + g);
+
 // ---------- flow ----------
 function newQ() {
   let q;
   let tries = 0;
-  do q = S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g);
+  do q = S.free ? freeQuestion() : S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g);
   while (S.q && q.midi === S.q.midi && tries++ < 10);
   S.q = q;
   S.locked = false;
@@ -176,12 +248,13 @@ function newQ() {
 function draw(state = '') {
   const el = S.root;
   el.querySelector('#r-q').innerHTML = staffSvg(S.q, state);
-  el.querySelector('#r-key').textContent = `Key: ${S.q.key.name}`;
+  el.querySelector('#r-key').textContent = `${S.free ? CLEF_NAME[S.q.clef] + ' · ' : ''}Key: ${S.q.key.name}`;
   el.querySelector('#r-ans').innerHTML = answerArea();
+  el.querySelectorAll('#r-ans [data-sl]').forEach(x => { if (!x.dataset.done) { x.scrollLeft = +x.dataset.sl; } });
   el.querySelector('#r-right').textContent = S.right;
   el.querySelector('#r-wrong').textContent = S.wrong;
   el.querySelector('#r-streak').textContent = S.streak;
-  el.querySelector('#r-best').textContent = data.reading[S.inst + S.g] || 0;
+  el.querySelector('#r-best').textContent = data.reading[bestKey()] || 0;
 }
 
 function feedback(t, cls = '') {
@@ -191,23 +264,24 @@ function feedback(t, cls = '') {
 }
 
 function hint() {
-  if (S.mode === 'mic') feedback(S.inst === 'piano' ? 'Play the note. Any octave counts.' : 'Play the note at the written pitch. Listening…');
-  else feedback(S.inst === 'piano' ? 'Tap the key. Any octave counts.' : 'Tap where you would play it. Any string counts.');
+  if (S.mode === 'mic') feedback(S.inst === 'piano' || S.free ? 'Play the note. Any octave counts.' : 'Play the note at the written pitch. Listening…');
+  else feedback(S.inst === 'piano' ? (S.free && freePrefs().exact ? 'Tap the key at the written octave (middle C is C4).' : 'Tap the key. Any octave counts.') : S.free ? 'Tap the note anywhere on the neck. Any octave counts.' : 'Tap where you would play it. Any string counts.');
 }
 
 function answer(midi, where, fromMic) {
   if (S.locked) return;
   const q = S.q;
-  const ok = S.inst === 'piano' ? pc(midi) === pc(q.midi) : midi === q.midi;
+  const exact = S.free && freePrefs().exact && S.inst === 'piano';
+  const ok = exact ? midi === q.midi : S.inst === 'piano' || S.free ? pc(midi) === pc(q.midi) : midi === q.midi;
   const flats = q.name.includes('♭') || q.key.keyAcc.some(a => a < 0);
   const nm = m => ['C', flats ? 'D♭' : 'C♯', 'D', flats ? 'E♭' : 'D♯', 'E', 'F', flats ? 'G♭' : 'F♯', 'G', flats ? 'A♭' : 'G♯', 'A', flats ? 'B♭' : 'A♯', 'B'][pc(m)];
   const shown = q.acc === q.key.keyAcc[q.step % 7] && q.acc ? `${q.name} (from the key signature)` : q.name;
   if (ok) {
     S.locked = true;
     S.right++; S.streak++;
-    if (S.streak > (data.reading[S.inst + S.g] || 0)) { data.reading[S.inst + S.g] = S.streak; save(); }
+    if (S.streak > (data.reading[bestKey()] || 0)) { data.reading[bestKey()] = S.streak; save(); }
     feedback(`Yes, ${shown}.`, 'good');
-    if (S.inst === 'piano') S.marks = new Map([[60 + pc(midi) + (where ?? 0), { cls: 'good', label: q.name }]]);
+    if (S.inst === 'piano') S.marks = new Map([[where ?? 60 + pc(midi), { cls: 'good', label: q.name }]]);
     else if (where) S.hit = { ...where, label: q.name, cls: 'good' };
     draw('good');
     if (!fromMic) tone(midiToFreq(q.midi), { voice: S.inst, dur: 1 });
@@ -217,9 +291,9 @@ function answer(midi, where, fromMic) {
     S.cool = performance.now() + 900;
     S.wrong++; S.streak = 0;
     let t = `That was ${nm(midi)}.`;
-    if (S.inst !== 'piano' && pc(midi) === pc(q.midi)) t = `Right letter, wrong octave: it sounds ${midi > q.midi ? 'lower' : 'higher'} than that.`;
+    if ((S.inst !== 'piano' || exact) && pc(midi) === pc(q.midi)) t = `Right letter, wrong octave: it ${S.inst === 'piano' ? 'is' : 'sounds'} ${midi > q.midi ? 'lower' : 'higher'} than that.`;
     feedback(t + ' Try again.', 'bad');
-    if (S.inst === 'piano') S.marks = new Map([[60 + pc(midi) + (where ?? 0), { cls: 'bad', label: nm(midi) }]]);
+    if (S.inst === 'piano') S.marks = new Map([[where ?? 60 + pc(midi), { cls: 'bad', label: nm(midi) }]]);
     else if (where) S.hit = { ...where, label: nm(midi), cls: 'bad' };
     draw();
   }
@@ -254,13 +328,43 @@ export function renderReading(el, inst, g) {
     : `${inst === 'guitar' ? 'Treble clef, sounding an octave lower than written' : 'Bass clef, sounding an octave lower than written'}. Range: ${lv.pos}${g >= 2 && Math.min(...tuningOf(inst).open) < (lv.lo ?? 99) ? ', plus your extra low string' : ''}. Tuning: ${tuningOf(inst).label}.${lv.acc ? ' Includes accidentals.' : ''}`;
   el.innerHTML = `<div class="card drill">
     <p class="small left">${esc(what)} ${esc(keyText)} ${inst === 'piano' ? 'Keys follow the ABRSM sight-reading table.' : 'Keys follow the Trinity sight-reading tables; the ranges are this app’s own steps.'}</p>
+    <div class="seg small" id="r-kind"><button data-v="grade">${esc(gradeWord(inst, g))} reading</button><button data-v="free">Free practice</button></div>
+    <div id="r-free" class="freeopts" hidden>
+      <div class="chiprow">${['treble', 'bass', 'alto', 'tenor', 'grand'].map(c => `<label class="chipt"><input type="checkbox" data-clef="${c}"> ${CLEF_NAME[c]}</label>`).join('')}</div>
+      <div class="optrow"><span>Ledger lines</span><div class="seg small" id="r-ledger"><button data-v="0">None</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+      <div class="chiprow"><label class="chipt"><input type="checkbox" data-fo="acc"> Accidentals</label><label class="chipt"><input type="checkbox" data-fo="keys"> Key signatures</label>${inst === 'piano' ? '<label class="chipt"><input type="checkbox" data-fo="exact"> Exact octave</label>' : ''}</div>
+    </div>
     <div class="drillhead"><b id="r-key"></b><div class="seg small" id="r-mode"><button data-v="tap" aria-pressed="true">Tap</button><button data-v="mic">Listen</button></div></div>
     <div id="r-q" class="question"></div>
     <p id="r-fb" class="feedback" role="status"></p>
     <div class="score"><div><b id="r-right">0</b><span>right</span></div><div><b id="r-wrong">0</b><span>missed</span></div><div><b id="r-streak">0</b><span>in a row</span></div><div><b id="r-best">0</b><span>best run</span></div></div>
   </div>
   <div class="card kbcard"><div id="r-ans"></div></div>`;
-  S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0 };
+  S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0, free: !!data.prefs.readFreeOn };
+  const syncFree = () => {
+    const fp = freePrefs();
+    segSet(el.querySelector('#r-kind'), S.free ? 'free' : 'grade');
+    el.querySelector('#r-free').hidden = !S.free;
+    el.querySelectorAll('[data-clef]').forEach(x => { x.checked = fp.clefs.includes(x.dataset.clef); });
+    el.querySelectorAll('[data-fo]').forEach(x => { x.checked = !!fp[x.dataset.fo]; });
+    segSet(el.querySelector('#r-ledger'), fp.ledger);
+  };
+  el.querySelector('#r-kind').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.free = data.prefs.readFreeOn = b.dataset.v === 'free'; save();
+    S.right = S.wrong = S.streak = 0; syncFree(); newQ(); hint();
+  });
+  el.querySelector('#r-free').addEventListener('change', e => {
+    const fp = freePrefs();
+    if (e.target.dataset.clef) {
+      const c = e.target.dataset.clef;
+      fp.clefs = e.target.checked ? [...new Set([...fp.clefs, c])] : fp.clefs.filter(x => x !== c);
+      if (!fp.clefs.length) { fp.clefs = [c]; e.target.checked = true; }
+    } else if (e.target.dataset.fo) fp[e.target.dataset.fo] = e.target.checked;
+    save(); newQ(); hint();
+  });
+  el.querySelector('#r-ledger').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; freePrefs().ledger = +b.dataset.v; save(); syncFree(); newQ(); });
+  syncFree();
   el.querySelector('#r-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== S.mode) setMode(b.dataset.v); });
   el.querySelector('#r-ans').addEventListener('pointerdown', e => {
     const k = e.target.closest('[data-midi]');
@@ -268,7 +372,7 @@ export function renderReading(el, inst, g) {
     e.preventDefault();
     const m = +k.dataset.midi;
     if (S.mode === 'mic') { tone(midiToFreq(m), { voice: S.inst, dur: 0.8 }); return; }
-    if (S.inst === 'piano') answer(m, m - 60 - pc(m));
+    if (S.inst === 'piano') answer(m, m);
     else {
       const idx = [...k.parentNode.querySelectorAll('.dot')].indexOf(k);
       const g = S.ghosts[idx];
