@@ -392,7 +392,7 @@ body.sheet-open { overflow: hidden; }
 
 /* sight-reading and rhythm scores */
 .scorewrap { margin: 8px -6px; }
-.score { width: 100%; height: auto; display: block; }
+.score { width: 100%; height: auto; display: block; margin: 0 auto; }
 .score .sl { stroke: var(--ink); stroke-width: 1; }
 .score .bl { stroke: var(--ink); stroke-width: 1.2; }
 .score .blk, .score .pclef, .score .restbar { fill: var(--ink); }
@@ -457,3 +457,31 @@ body.sheet-open { overflow: hidden; }
 .pnotes { margin: 4px 0; font-size: 15px; white-space: pre-wrap; }
 .pform textarea, .pform input { width: 100%; }
 #g-sec button { padding-left: 2px; padding-right: 2px; }
+
+/* ---------- Desktop and large tablets: side navigation, two columns ---------- */
+@media (min-width: 1024px) {
+  :root { --side: 104px; }
+  .tabs {
+    top: 0; right: auto; width: var(--side); grid-template-columns: 1fr; grid-auto-rows: min-content; align-content: start; gap: 6px;
+    border-top: 0; border-right: 1px solid var(--line); padding: 16px 8px; background: var(--card);
+  }
+  .tabs a { font-size: 13px; min-height: 64px; align-content: center; }
+  .tabs a:hover { background: var(--paper); color: var(--ink); }
+  .top { padding-left: calc(var(--side) + 32px); padding-right: 32px; }
+  main { margin-left: var(--side); max-width: none; padding: 24px 32px 48px; }
+  main > section { max-width: 1240px; margin: 0 auto; }
+  main > section.view, #g-body, #v-metronome, #v-tuner, #v-backing, #v-record { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  main > section.view > .seg, main > section.view > .row, main > section.view > .gradecards, main > section.view > #g-body,
+  main > section.view > .view, #g-body > .seg, #g-body > #g-rbody, #g-body > #g-pieces, #g-body > .drill, #g-body > .kbcard,
+  #v-grades > .card, #a-card, #a-tests { grid-column: 1 / -1; }
+  #g-rbody, #g-pieces { display: grid; gap: 14px; }
+  #v-tools > .view { display: grid; gap: 14px; }
+  #v-tools > .view[hidden] { display: none; }
+  .toast { bottom: 28px; left: calc(50% + var(--side) / 2); }
+  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: min(820px, 92vw); max-height: 88vh; border: 1px solid var(--line); border-radius: 12px; }
+  .sheet-body { padding: 26px 28px 28px; }
+  button:not(:disabled):hover { filter: brightness(0.96); border-color: var(--muted); }
+  button.primary:not(:disabled):hover { filter: brightness(1.08); }
+  .kbd-hint { display: block; }
+}
+.kbd-hint { display: none; }

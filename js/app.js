@@ -128,6 +128,13 @@ $('s-test').addEventListener('click', async () => {
   [[60, 'piano'], [64, 'piano'], [67, 'piano'], [52, 'guitar'], [59, 'guitar'], [64, 'guitar'], [28, 'bass'], [35, 'bass'], [40, 'bass']]
     .forEach(([m, voice], i) => tone(midiToFreq(m), { voice, when: t + Math.floor(i / 3) * 1.4 + (i % 3) * 0.35, dur: 1.2 }));
 });
+// Keyboard shortcuts on a computer: 1 to 5 switch tabs, comma opens Settings.
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
+  const tabs = ['today', 'grades', 'aural', 'explore', 'tools'];
+  if (e.key >= '1' && e.key <= '5') location.hash = tabs[+e.key - 1];
+  else if (e.key === ',') location.hash = 'settings';
+});
 addEventListener('hashchange', route);
 route();
 

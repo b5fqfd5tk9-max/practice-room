@@ -424,7 +424,7 @@ export function drawPiece(p, { barsPerLine = 2, width = 340 } = {}) {
     });
     y0 += sysH;
   });
-  return `<svg class="score" viewBox="0 0 ${width} ${y0}" role="img" aria-label="Music to read">${svg}</svg>`;
+  return `<svg class="score" viewBox="0 0 ${width} ${y0}" style="max-width:${Math.round(width * 1.35)}px" role="img" aria-label="Music to read">${svg}</svg>`;
 }
 
 export { keyInfo };
