@@ -4,7 +4,7 @@ import { GRADE_NAMES, SOURCES } from './syllabus.js';
 import { spellChord, CHORD_TYPES, parseNote, atOrAbove, arpSeq, plainName, chordLabel } from './music.js';
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { pc } from './theory.js';
-import { tuningOf, placeRun, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets } from './tuning.js';
+import { tuningOf, placeRun, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets, soundChange } from './tuning.js';
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
 import { data, save, dayKey, INSTRUMENTS } from './store.js';
@@ -385,6 +385,7 @@ export function initGrades() {
   $('g-tun').addEventListener('change', ev => {
     if (ev.target.id === 'g-tuning') setTuning(inst(), ev.target.value);
     else if (ev.target.id === 'g-capo') setCapo(+ev.target.value);
+    else if (soundChange(ev, inst(), 'g')) return;
     else return;
     renderGrades();
   });

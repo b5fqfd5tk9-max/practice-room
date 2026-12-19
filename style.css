@@ -302,6 +302,7 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 .tuningrow label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .tuningrow .tun { flex: 1 1 220px; }
 .tuningrow .capo { flex: 0 1 150px; }
+.tuningrow .snd { flex: 1 1 220px; }
 .tuningrow select { flex: 1; min-height: 40px; }
 .fbd .capo { fill: light-dark(#14213d, #e8e2d2); }
 h3 { font-size: 19px; }

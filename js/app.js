@@ -8,6 +8,7 @@ import { initGrades, renderGrades, leaveGrades, allProgress } from './grades.js'
 import { initAural, renderAural, leaveAural } from './aural.js';
 import { initSheet, closeSheet, segSet, segOn } from './ui.js';
 import { data, save } from './store.js';
+import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 
 const $ = id => document.getElementById(id);
@@ -58,6 +59,7 @@ function showSub(view, v) {
     segSet('o-sub', v);
     $('v-metronome').hidden = v !== 'metronome';
     $('v-tuner').hidden = v !== 'tuner';
+    fillSounds();
     if (v !== 'tuner') stopTuner(); else refreshTuner();
   }
 }
@@ -97,6 +99,21 @@ segOn('o-sub', v => showSub('tools', v));
 $('p-grades').addEventListener('click', e => {
   const a = e.target.closest('[data-inst]');
   if (a) { data.prefs.gInst = a.dataset.inst; save(); }
+});
+// Sounds: download in the background now, decode at the first touch (audio needs a gesture on iPhone).
+for (const v of ['piano', 'guitar', 'bass']) preload(v);
+addEventListener('pointerdown', () => { for (const v of ['piano', 'guitar', 'bass']) soundReady(v); }, { once: true, capture: true });
+function fillSounds() {
+  for (const v of ['guitar', 'bass']) $('s-' + v).innerHTML = SOUNDS[v].map(x => `<option value="${x.id}" ${x.id === soundFor(v).id ? 'selected' : ''}>${x.name}</option>`).join('');
+}
+fillSounds();
+$('o-sounds').addEventListener('change', e => { const v = e.target.id.slice(2); if (SOUNDS[v]) setSound(v, e.target.value); });
+$('s-test').addEventListener('click', async () => {
+  await Promise.all(['piano', 'guitar', 'bass'].map(soundReady));
+  const { audio } = await import('./audio.js');
+  const t = audio().currentTime + 0.1;
+  [[60, 'piano'], [64, 'piano'], [67, 'piano'], [52, 'guitar'], [59, 'guitar'], [64, 'guitar'], [28, 'bass'], [35, 'bass'], [40, 'bass']]
+    .forEach(([m, voice], i) => tone(440 * 2 ** ((m - 69) / 12), { voice, when: t + Math.floor(i / 3) * 1.4 + (i % 3) * 0.35, dur: 1.2 }));
 });
 addEventListener('hashchange', route);
 route();

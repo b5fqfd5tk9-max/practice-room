@@ -2,7 +2,7 @@
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { tone, audio } from './audio.js';
 import { CHORDS, SCALES, ROOTS, midiToFreq, noteName, pc, useFlats, intervalName } from './theory.js';
-import { tuningOf, chordShapes, shapeMidis, boxFrets, tuningControls, setTuning, setCapo } from './tuning.js';
+import { tuningOf, chordShapes, shapeMidis, boxFrets, tuningControls, setTuning, setCapo, soundChange } from './tuning.js';
 import { INSTRUMENTS } from './store.js';
 
 const $ = id => document.getElementById(id);
@@ -118,6 +118,7 @@ export function initChords() {
   $('c-tun').addEventListener('change', e => {
     if (e.target.id === 'c-tuning') setTuning(S.inst, e.target.value);
     else if (e.target.id === 'c-capo') setCapo(+e.target.value);
+    else if (soundChange(e, S.inst, 'c')) return;
     else return;
     render();
   });

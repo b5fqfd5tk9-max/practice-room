@@ -3,6 +3,7 @@ import { data, save } from './store.js';
 import { guitarShapes, pc } from './theory.js';
 import { CHORD_TYPES, parseNote } from './music.js';
 import { placeOnNeck } from './neck.js';
+import { SOUNDS, soundFor, setSound } from './audio.js';
 
 export const TUNING_SETS = {
   guitar: [
@@ -56,10 +57,18 @@ export function tuningControls(inst, idPrefix) {
   const capo = inst === 'guitar'
     ? `<label class="capo"><span>Capo</span><select id="${idPrefix}-capo">${Array.from({ length: 10 }, (_, n) => `<option value="${n}" ${n === t.capo ? 'selected' : ''}>${n ? 'Fret ' + n : 'None'}</option>`).join('')}</select></label>`
     : '';
-  return `<div class="tuningrow"><label class="tun"><span>Tuning</span><select id="${idPrefix}-tuning">${opts}</select></label>${capo}</div>`;
+  const cur = soundFor(inst);
+  const sound = `<label class="snd"><span>Sound</span><select id="${idPrefix}-sound">${SOUNDS[inst].map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label>`;
+  return `<div class="tuningrow"><label class="tun"><span>Tuning</span><select id="${idPrefix}-tuning">${opts}</select></label>${capo}${sound}</div>`;
 }
 
 // Wires the controls made by tuningControls; onChange runs after a change.
+export function soundChange(e, inst, idPrefix) {
+  if (e.target.id !== `${idPrefix}-sound`) return false;
+  setSound(inst, e.target.value);
+  return true;
+}
+
 export function bindTuning(root, inst, idPrefix, onChange) {
   root.addEventListener('change', e => {
     if (e.target.id === `${idPrefix}-tuning`) { setTuning(inst, e.target.value); onChange(); }

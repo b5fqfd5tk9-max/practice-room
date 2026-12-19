@@ -38,3 +38,7 @@ Choose your tuning in Grades or Explore; the whole app follows it (fretboards, f
 - If you hear no sound on iPhone, check the silent switch and the volume.
 
 No build step: the plain HTML, CSS and JavaScript files are served as they are.
+
+## Sounds
+
+The piano, guitar and bass sounds are recorded samples from the FluidR3 GM SoundFont by Frank Wen (CC BY 3.0), as prepared by the midi-js-soundfonts project by Benjamin Gleitzman (MIT). They are kept in `sounds/`, one sample every three semitones, and are re-pitched in between. Choose the guitar and bass sound in Tools, or next to Tuning in Grades and Explore.

@@ -1,4 +1,5 @@
-// Shared Web Audio context, simple instrument voices and the microphone.
+// Shared Web Audio context, instrument sounds (recorded samples, with a synth fallback) and the microphone.
+import { data, save } from './store.js';
 
 let ctx = null;
 
@@ -12,9 +13,118 @@ export function audio() {
   return ctx;
 }
 
+// ---------- Recorded instrument samples ----------
+// FluidR3 GM soundfont (Frank Wen, CC BY 3.0), as rendered by midi-js-soundfonts (Benjamin Gleitzman).
+// One recording every three semitones; notes in between are re-pitched by up to a semitone and a half.
+export const SOUNDS = {
+  piano: [{ id: 'grand', name: 'Grand piano', dir: 'acoustic_grand_piano', lo: 21, hi: 108 }],
+  guitar: [
+    { id: 'steel', name: 'Steel acoustic', dir: 'acoustic_guitar_steel', lo: 33, hi: 90 },
+    { id: 'nylon', name: 'Nylon classical', dir: 'acoustic_guitar_nylon', lo: 33, hi: 90 },
+    { id: 'clean', name: 'Clean electric', dir: 'electric_guitar_clean', lo: 33, hi: 90 },
+    { id: 'drive', name: 'Overdriven rock', dir: 'overdriven_guitar', lo: 33, hi: 90 },
+  ],
+  bass: [
+    { id: 'finger', name: 'Fingerstyle', dir: 'electric_bass_finger', lo: 21, hi: 69 },
+    { id: 'pick', name: 'Picked', dir: 'electric_bass_pick', lo: 21, hi: 69 },
+  ],
+};
+const DEFAULT_SOUND = { piano: 'grand', guitar: 'steel', bass: 'finger' };
+const banks = {}; // dir -> {raw: Promise<Map>, buffers: Map|null, decoding: Promise|null}
+
+export function soundFor(voice) {
+  const list = SOUNDS[voice];
+  if (!list) return null;
+  const id = data.prefs.sound?.[voice] || DEFAULT_SOUND[voice];
+  return list.find(x => x.id === id) || list[0];
+}
+
+export function setSound(voice, id) {
+  data.prefs.sound = { ...(data.prefs.sound || {}), [voice]: id };
+  save();
+  preload(voice);
+}
+
+function fetchRaw(s) {
+  if (!banks[s.dir]) {
+    const raw = (async () => {
+      const map = new Map();
+      const notes = [];
+      for (let m = s.lo; m <= s.hi; m += 3) notes.push(m);
+      await Promise.all(notes.map(async m => {
+        try {
+          const r = await fetch(`sounds/${s.dir}/${m}.mp3`);
+          if (r.ok) map.set(m, await r.arrayBuffer());
+        } catch (e) { /* offline and not cached yet */ }
+      }));
+      return map;
+    })();
+    banks[s.dir] = { raw, buffers: null, decoding: null };
+  }
+  return banks[s.dir];
+}
+
+function decode(s) {
+  const b = fetchRaw(s);
+  if (b.buffers || b.decoding) return b;
+  b.decoding = (async () => {
+    const raw = await b.raw;
+    const a = audio();
+    const out = new Map();
+    await Promise.all([...raw].map(async ([m, buf]) => {
+      try { out.set(m, await a.decodeAudioData(buf.slice(0))); } catch (e) { /* skip a bad file */ }
+    }));
+    if (out.size) b.buffers = out;
+    b.decoding = null;
+  })();
+  return b;
+}
+
+// Starts downloading a voice's recordings without waking the audio system.
+export function preload(voice) { const s = soundFor(voice); if (s) fetchRaw(s); }
+// Resolves when a voice's recordings are ready to play.
+export async function soundReady(voice) { const s = soundFor(voice); if (!s) return false; const b = decode(s); await b.decoding; return !!b.buffers; }
+
+let master = null;
+function out() {
+  const a = audio();
+  if (!master) {
+    master = a.createDynamicsCompressor();
+    master.threshold.value = -10; master.knee.value = 8; master.ratio.value = 6;
+    master.attack.value = 0.003; master.release.value = 0.2;
+    master.connect(a.destination);
+  }
+  return master;
+}
+
+function playSample(buffers, freq, t, dur, gain, voice) {
+  const a = audio();
+  const midi = 69 + 12 * Math.log2(freq / 440);
+  let best = null;
+  for (const m of buffers.keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m;
+  const src = a.createBufferSource();
+  src.buffer = buffers.get(best);
+  src.playbackRate.value = 2 ** ((midi - best) / 12);
+  const g = a.createGain();
+  const level = Math.min(1, gain * 2.2);
+  const release = voice === 'piano' ? 0.35 : 0.18;
+  const end = t + Math.max(0.15, dur);
+  g.gain.setValueAtTime(level, t);
+  g.gain.setValueAtTime(level, end);
+  g.gain.exponentialRampToValueAtTime(0.0001, end + release);
+  src.connect(g).connect(out());
+  src.start(t);
+  src.stop(end + release + 0.05);
+}
+
 // A short tone. voice: 'piano' | 'guitar' | 'bass' | 'click'
 export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35 } = {}) {
   const a = audio();
+  const s = soundFor(voice);
+  if (s) {
+    const b = decode(s);
+    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice); return; }
+  }
   const t = Math.max(a.currentTime, when || a.currentTime);
   const out = a.createGain();
   out.connect(a.destination);
