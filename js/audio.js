@@ -3,10 +3,16 @@ import { data, save } from './store.js';
 
 let ctx = null;
 
+// iOS 17+: 'playback' plays through the speaker even with the silent switch on,
+// but blocks the microphone, so switch to 'play-and-record' while it is listening.
+function setSession(type) {
+  try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* older iOS */ }
+}
+
 export function audio() {
   if (!ctx) {
     // iOS 17+: play through the speaker even when the ring/silent switch is on.
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older iOS */ }
+    setSession(mic ? 'play-and-record' : 'playback');
     ctx = new (window.AudioContext || window.webkitAudioContext)();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -174,10 +180,17 @@ let mic = null;
 export async function startMic() {
   if (mic) return mic;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser has no microphone access. Open the app in Safari.');
+  setSession('play-and-record');
   const a = audio();
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-  });
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (e) {
+    setSession('playback');
+    throw e;
+  }
   const src = a.createMediaStreamSource(stream);
   const an = a.createAnalyser();
   an.fftSize = 4096;
@@ -190,6 +203,7 @@ export function stopMic() {
   if (!mic) return;
   mic.stream.getTracks().forEach(t => t.stop());
   mic = null;
+  setSession('playback');
 }
 
 export const micOn = () => !!mic;
