@@ -1,0 +1,259 @@
+// Practice tab: timer, routine checklist, weekly chart, log, backup.
+import { data, save, replaceAll, dayKey, parseDay, newId, INSTRUMENTS, FOCUS } from './store.js';
+import { esc } from './draw.js';
+
+const $ = id => document.getElementById(id);
+let tick = null;
+let toastFn = () => {};
+
+const instName = id => INSTRUMENTS.find(i => i.id === id)?.name ?? id;
+const fmt = s => {
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = Math.floor(s % 60);
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+};
+
+function elapsed() {
+  const t = data.timer;
+  if (!t) return 0;
+  return t.acc + (t.running ? (Date.now() - t.start) / 1000 : 0);
+}
+
+function renderInst() {
+  $('p-inst').innerHTML = INSTRUMENTS.map(i => `<button data-v="${i.id}" aria-pressed="${data.prefs.instrument === i.id}">${i.name}</button>`).join('');
+}
+
+function renderTimer() {
+  const t = data.timer;
+  $('p-clock').textContent = fmt(elapsed());
+  $('p-start').textContent = t?.running ? 'Pause' : t ? 'Resume' : 'Start';
+  $('p-finish').disabled = !t;
+  $('p-clock').classList.toggle('running', !!t?.running);
+  clearInterval(tick);
+  if (t?.running) tick = setInterval(() => { $('p-clock').textContent = fmt(elapsed()); }, 250);
+}
+
+function renderRoutine() {
+  const inst = data.prefs.instrument;
+  const items = data.routines[inst] || [];
+  const ticks = data.ticks[dayKey()] || {};
+  $('p-routine').innerHTML = items.length
+    ? items.map(it => `<li><label><input type="checkbox" data-id="${it.id}" ${ticks[it.id] ? 'checked' : ''}><span>${esc(it.t)}</span></label><button class="x" data-del="${it.id}" aria-label="Remove step">×</button></li>`).join('')
+    : '<li class="small">No steps yet. Add one below.</li>';
+  const doneAll = items.length && items.every(it => ticks[it.id]);
+  const prev = $('p-routine').nextElementSibling;
+  if (prev?.classList.contains('done-all')) prev.remove();
+  if (doneAll) $('p-routine').insertAdjacentHTML('afterend', `<p class="done-all">Routine done for today.</p>`);
+}
+
+function streak() {
+  const days = new Set(data.sessions.map(s => s.day));
+  let n = 0;
+  const d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1); // today not done yet: count up to yesterday
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function renderWeek() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  const per = days.map(d => {
+    const k = dayKey(d), by = {};
+    for (const s of data.sessions) if (s.day === k) by[s.inst] = (by[s.inst] || 0) + s.min;
+    return { d, k, by, total: Object.values(by).reduce((a, b) => a + b, 0) };
+  });
+  const max = Math.max(30, ...per.map(p => p.total));
+  const today = dayKey();
+  $('p-week').innerHTML = per.map(p => `<div class="day ${p.k === today ? 'today' : ''}">
+      <div class="stack" title="${p.total} minutes">${INSTRUMENTS.map(i => p.by[i.id] ? `<i class="c-${i.id}" style="height:${(p.by[i.id] / max) * 100}%"></i>` : '').join('')}</div>
+      <em>${p.total || ''}</em>
+      <small>${p.d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</small>
+    </div>`).join('');
+  const weekMin = per.reduce((a, p) => a + p.total, 0);
+  const byInst = {};
+  per.forEach(p => { for (const [k, v] of Object.entries(p.by)) byInst[k] = (byInst[k] || 0) + v; });
+  $('p-stats').innerHTML = `<div><b>${weekMin}</b><span>minutes this week</span></div>
+    <div><b>${per.filter(p => p.total).length}</b><span>days practised</span></div>
+    <div><b>${streak()}</b><span>day streak</span></div>`;
+  $('p-legend').innerHTML = INSTRUMENTS.map(i => `<span><i class="c-${i.id}"></i>${i.name} ${byInst[i.id] || 0} min</span>`).join('');
+  const s = streak();
+  $('subtitle').textContent = s ? `${s} day streak` : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function renderLog() {
+  const list = [...data.sessions].sort((a, b) => (b.day + b.at).localeCompare(a.day + a.at)).slice(0, 60);
+  $('p-log').innerHTML = list.length ? list.map(s => {
+    const d = parseDay(s.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    return `<li><span class="sw c-${esc(s.inst)}"></span><span class="t">${esc(instName(s.inst))}: ${s.min} min, ${esc(s.focus)}</span>
+      <button class="x" data-del="${esc(s.id)}" aria-label="Delete session">×</button>
+      <span class="d">${esc(d)}${s.note ? ' · ' + esc(s.note) : ''}</span></li>`;
+  }).join('') : '<li class="empty">No sessions yet. Start the timer, or add a past session below.</li>';
+}
+
+export function renderPractice() {
+  renderInst();
+  $('p-focus').value = data.prefs.focus;
+  renderTimer();
+  renderRoutine();
+  renderWeek();
+  renderLog();
+}
+
+function addSession(s) {
+  data.sessions.push({ id: newId(), ...s });
+  save();
+  renderWeek();
+  renderLog();
+}
+
+function csv() {
+  const rows = [['Date', 'Instrument', 'Minutes', 'Focus', 'Note']];
+  for (const s of [...data.sessions].sort((a, b) => a.day.localeCompare(b.day))) rows.push([s.day, instName(s.inst), s.min, s.focus, s.note || '']);
+  return rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+}
+
+export function initPractice(toast) {
+  toastFn = toast;
+  const opts = FOCUS.map(f => `<option>${f}</option>`).join('');
+  $('p-focus').innerHTML = opts;
+  $('pp-focus').innerHTML = opts;
+  $('pp-inst').innerHTML = INSTRUMENTS.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+  $('pp-date').value = dayKey();
+  $('pp-date').max = dayKey();
+
+  $('p-inst').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    data.prefs.instrument = b.dataset.v;
+    if (data.timer) data.timer.inst = b.dataset.v;
+    save();
+    renderInst();
+    renderRoutine();
+  });
+  $('p-focus').addEventListener('change', e => {
+    data.prefs.focus = e.target.value;
+    if (data.timer) data.timer.focus = e.target.value;
+    save();
+  });
+
+  $('p-start').addEventListener('click', () => {
+    const t = data.timer;
+    if (!t) data.timer = { running: true, start: Date.now(), acc: 0, began: Date.now() };
+    else if (t.running) { t.acc = elapsed(); t.running = false; }
+    else { t.start = Date.now(); t.running = true; }
+    $('p-savebox').hidden = true;
+    save();
+    renderTimer();
+  });
+  $('p-finish').addEventListener('click', () => {
+    const t = data.timer;
+    if (!t) return;
+    if (t.running) { t.acc = elapsed(); t.running = false; save(); }
+    renderTimer();
+    $('p-savebox').hidden = false;
+    $('p-note').focus();
+  });
+  $('p-save').addEventListener('click', () => {
+    const t = data.timer;
+    if (!t) return;
+    const min = Math.max(1, Math.round(t.acc / 60));
+    const began = new Date(t.began || Date.now());
+    addSession({ day: dayKey(began), at: began.toTimeString().slice(0, 5), inst: data.prefs.instrument, focus: data.prefs.focus, min, note: $('p-note').value.trim() });
+    data.timer = null;
+    save();
+    $('p-note').value = '';
+    $('p-savebox').hidden = true;
+    renderTimer();
+    toastFn(`Saved ${min} minute${min === 1 ? '' : 's'} of ${instName(data.prefs.instrument).toLowerCase()}`);
+  });
+  $('p-discard').addEventListener('click', () => {
+    data.timer = null;
+    save();
+    $('p-savebox').hidden = true;
+    renderTimer();
+  });
+
+  $('p-routine').addEventListener('change', e => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    const k = dayKey();
+    data.ticks[k] = data.ticks[k] || {};
+    if (e.target.checked) data.ticks[k][id] = true; else delete data.ticks[k][id];
+    // keep only the last 60 days of ticks
+    for (const day of Object.keys(data.ticks)) if ((Date.now() - parseDay(day)) / 864e5 > 60) delete data.ticks[day];
+    save();
+    renderRoutine();
+  });
+  $('p-routine').addEventListener('click', e => {
+    const id = e.target.closest('[data-del]')?.dataset.del;
+    if (!id) return;
+    const list = data.routines[data.prefs.instrument];
+    const i = list.findIndex(x => x.id === id);
+    if (i < 0) return;
+    const [gone] = list.splice(i, 1);
+    save();
+    renderRoutine();
+    toastFn('Step removed', () => { list.splice(i, 0, gone); save(); renderRoutine(); });
+  });
+  $('p-addform').addEventListener('submit', e => {
+    e.preventDefault();
+    const t = $('p-additem').value.trim();
+    if (!t) return;
+    (data.routines[data.prefs.instrument] ||= []).push({ id: newId(), t });
+    $('p-additem').value = '';
+    save();
+    renderRoutine();
+  });
+
+  $('p-log').addEventListener('click', e => {
+    const id = e.target.closest('[data-del]')?.dataset.del;
+    if (!id) return;
+    const i = data.sessions.findIndex(s => s.id === id);
+    if (i < 0) return;
+    const [gone] = data.sessions.splice(i, 1);
+    save();
+    renderWeek();
+    renderLog();
+    toastFn('Session deleted', () => { data.sessions.push(gone); save(); renderWeek(); renderLog(); });
+  });
+  $('p-pastform').addEventListener('submit', e => {
+    e.preventDefault();
+    const day = $('pp-date').value;
+    if (!day) return;
+    addSession({ day, at: '12:00', inst: $('pp-inst').value, focus: $('pp-focus').value, min: Math.max(1, Math.round(+$('pp-min').value || 0)), note: $('pp-note').value.trim() });
+    $('pp-note').value = '';
+    toastFn('Added to log');
+  });
+
+  $('p-backup').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `practice-backup-${dayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('p-backmsg').textContent = 'Backup file created. On iPhone, choose Save to Files.';
+  });
+  $('p-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(csv()); $('p-backmsg').textContent = 'Log copied. Paste it into Notes or a spreadsheet.'; }
+    catch (err) { $('p-backmsg').textContent = 'Copying was blocked by the browser.'; }
+  });
+  $('p-restore').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      if (!Array.isArray(obj.sessions)) throw new Error('not a backup');
+      replaceAll(obj);
+      $('p-backmsg').textContent = `Restored ${obj.sessions.length} sessions.`;
+      renderPractice();
+    } catch (err) {
+      $('p-backmsg').textContent = 'That file is not a practice backup.';
+    }
+    e.target.value = '';
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTimer(); });
+}

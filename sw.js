@@ -1,0 +1,30 @@
+// Offline support: keeps a copy of the app so it opens without a connection.
+const CACHE = 'practice-room-v1';
+const FILES = [
+  './', 'index.html', 'style.css', 'manifest.webmanifest',
+  'js/app.js', 'js/audio.js', 'js/chords.js', 'js/draw.js', 'js/listen.js', 'js/metronome.js',
+  'js/piano.js', 'js/pitch.js', 'js/practice.js', 'js/store.js', 'js/theory.js', 'js/tuner.js',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// Network first, so updates arrive when online; the cache is the fallback offline.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res.ok || res.type === 'opaque') {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});

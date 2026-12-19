@@ -1,0 +1,130 @@
+// Chords and scales tab, for piano, guitar and bass.
+import { keyboard, fretboard, chordBox, esc } from './draw.js';
+import { tone, audio } from './audio.js';
+import { CHORDS, SCALES, ROOTS, TUNINGS, midiToFreq, noteName, pc, useFlats, intervalName, guitarShapes, shapeNotes } from './theory.js';
+import { INSTRUMENTS } from './store.js';
+
+const $ = id => document.getElementById(id);
+const S = { inst: 'piano', kind: 'chord', root: 0, type: 'maj', label: 'name' };
+
+function seg(id, v) {
+  for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === String(v));
+}
+
+function current() {
+  const list = S.kind === 'chord' ? CHORDS : SCALES;
+  return list.find(x => x.id === S.type) || list[0];
+}
+
+function fillTypes() {
+  const list = S.kind === 'chord' ? CHORDS : SCALES;
+  if (!list.some(x => x.id === S.type)) S.type = list[0].id;
+  $('c-type').innerHTML = list.map(x => `<option value="${x.id}" ${x.id === S.type ? 'selected' : ''}>${x.name}</option>`).join('');
+}
+
+// Notes to play, as MIDI numbers, low to high.
+function voicing() {
+  const it = current();
+  const ivs = S.kind === 'chord' ? [...it.iv].sort((a, b) => a - b) : it.iv;
+  const base = (S.inst === 'bass' ? 36 : S.inst === 'guitar' ? 48 : 60) + S.root - (S.root > 6 ? 12 : 0);
+  let notes = ivs.map(i => base + i);
+  if (S.kind === 'chord' && S.type === 'add9') notes = [base, base + 4, base + 7, base + 14];
+  if (S.kind === 'scale') notes.push(base + 12);
+  return notes;
+}
+
+function render() {
+  const it = current();
+  const flats = useFlats(S.root, !!it.minor || /^(min|m7|m6|dim)$/.test(it.id));
+  const nm = m => noteName(m, flats);
+  const rootName = nm(S.root);
+  const label = (semi, m) => (S.label === 'iv' ? intervalName(semi, S.kind === 'chord' ? it.id : '') : nm(m));
+  const ivs = it.iv;
+  const pcs = new Map(ivs.map(i => [pc(S.root + i), i]));
+
+  $('c-name').textContent = S.kind === 'chord' ? `${rootName}${it.sym}` + (it.sym ? '' : ' major') : `${rootName} ${it.name.toLowerCase()}`;
+  if (S.kind === 'chord' && it.id === 'min') $('c-name').textContent = `${rootName} minor (${rootName}m)`;
+  $('c-notes').innerHTML = ivs.map((i, n) => `<span class="chip ${n === 0 ? 'root' : ''}">${esc(nm(S.root + i))}<small>${esc(intervalName(i, S.kind === 'chord' ? it.id : ''))}</small></span>`).join('');
+
+  let shapes = '', view = '', tip = '';
+  if (S.inst === 'piano') {
+    const notes = voicing();
+    const lo = notes[0] - pc(notes[0]);
+    const hi = Math.max(lo + 23, notes[notes.length - 1] + (11 - pc(notes[notes.length - 1])));
+    const marks = new Map(notes.map(m => [m, { cls: m === notes[0] ? 'root' : 'on', label: label(m - notes[0], m) }]));
+    view = keyboard(lo, hi, marks);
+    tip = S.kind === 'chord'
+      ? 'Root position shown. Try the inversions too: move the lowest note up an octave.'
+      : 'Play hands separately first, slowly and evenly, then build speed with the metronome.';
+  } else {
+    const tuning = TUNINGS[S.inst].strings;
+    const frets = 12;
+    const marks = [];
+    tuning.forEach((open, s) => {
+      for (let f = 0; f <= frets; f++) {
+        const m = open + f, iv = pcs.get(pc(m));
+        if (iv !== undefined) marks.push({ s, f, label: label(iv, m), cls: iv === 0 ? 'root' : '' });
+      }
+    });
+    view = fretboard(tuning, frets, marks) + '<p class="swipe">Swipe sideways for frets up to 12.</p>';
+    if (S.inst === 'guitar' && S.kind === 'chord') {
+      const list = guitarShapes(S.root, it.id);
+      shapes = list.map((sh, i) => {
+        const labs = shapeNotes(sh.frets).map(m => (m === null ? '' : label(pc(m - S.root), m)));
+        return `<button class="shape" data-shape="${i}" aria-label="Play ${esc(sh.label)} shape">${chordBox(sh.frets, labs)}<span>${esc(sh.label)}</span></button>`;
+      }).join('');
+      S.shapes = list;
+      tip = 'Tap a chord box to hear it strummed. The fretboard shows every place the chord tones fall.';
+    } else if (S.inst === 'bass' && S.kind === 'chord') {
+      tip = 'For a bass line, start with the root, then add the fifth and octave. Tap a dot to hear it.';
+    } else {
+      tip = 'Tap any dot to hear it. Learn one position first, then join positions along the neck.';
+    }
+  }
+  $('c-shapes').innerHTML = shapes;
+  $('c-view').innerHTML = view;
+  $('c-tip').textContent = tip;
+}
+
+function play() {
+  const a = audio();
+  const voice = S.inst;
+  const t0 = a.currentTime + 0.05;
+  const notes = voicing();
+  if (S.kind === 'chord') {
+    notes.forEach((m, i) => tone(midiToFreq(m), { voice, when: t0 + i * 0.09, dur: 2.2, gain: 0.25 }));
+    notes.forEach(m => tone(midiToFreq(m), { voice, when: t0 + notes.length * 0.09 + 0.5, dur: 2.2, gain: 0.2 }));
+  } else {
+    const run = [...notes, ...notes.slice(0, -1).reverse()];
+    run.forEach((m, i) => tone(midiToFreq(m), { voice, when: t0 + i * 0.32, dur: 0.5, gain: 0.3 }));
+  }
+}
+
+export function initChords() {
+  $('c-inst').innerHTML = INSTRUMENTS.map(i => `<button data-v="${i.id}" aria-pressed="${i.id === S.inst}">${i.name}</button>`).join('');
+  $('c-root').innerHTML = ROOTS.map((r, i) => `<button data-v="${i}" aria-pressed="${i === S.root}">${r}</button>`).join('');
+  fillTypes();
+
+  $('c-inst').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.inst = b.dataset.v; seg('c-inst', S.inst); render(); });
+  $('c-kind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.v; seg('c-kind', S.kind); fillTypes(); render(); });
+  $('c-root').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.root = +b.dataset.v; seg('c-root', S.root); render(); });
+  $('c-type').addEventListener('change', e => { S.type = e.target.value; render(); });
+  $('c-label').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.label = b.dataset.v; seg('c-label', S.label); render(); });
+  $('c-play').addEventListener('click', play);
+
+  $('c-shapes').addEventListener('click', e => {
+    const b = e.target.closest('[data-shape]');
+    if (!b) return;
+    const notes = shapeNotes(S.shapes[+b.dataset.shape].frets).filter(m => m !== null);
+    const t0 = audio().currentTime + 0.03;
+    notes.forEach((m, i) => tone(midiToFreq(m), { voice: 'guitar', when: t0 + i * 0.035, dur: 2.4, gain: 0.2 }));
+  });
+  $('c-view').addEventListener('pointerdown', e => {
+    const k = e.target.closest('[data-midi]');
+    if (!k) return;
+    tone(midiToFreq(+k.dataset.midi), { voice: S.inst, dur: 1.4 });
+    k.classList.add('lit');
+    setTimeout(() => k.classList.remove('lit'), 250);
+  });
+  render();
+}

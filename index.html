@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Practice room</title>
+<meta name="description" content="A practice app for piano, guitar and bass: practice timer and log, daily routine, note reading drills, chord and scale diagrams, metronome and tuner.">
+<meta name="theme-color" content="#7a1f2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Practice">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <h1 id="title">Practice</h1>
+  <p id="subtitle"></p>
+</header>
+
+<main>
+
+<!-- PRACTICE -->
+<section id="v-practice" class="view">
+  <div class="card timer">
+    <div class="seg" id="p-inst" role="radiogroup" aria-label="Instrument"></div>
+    <div id="p-clock" class="clock" aria-live="off">00:00</div>
+    <label class="row">
+      <span>Focus</span>
+      <select id="p-focus"></select>
+    </label>
+    <div class="btns">
+      <button id="p-start" class="primary big">Start</button>
+      <button id="p-finish" class="big" disabled>Finish and save</button>
+    </div>
+    <div id="p-savebox" class="savebox" hidden>
+      <label for="p-note">What did you work on? (optional)</label>
+      <textarea id="p-note" rows="2" placeholder="Bars 1 to 16 hands together, 70 bpm"></textarea>
+      <div class="btns">
+        <button id="p-save" class="primary">Save session</button>
+        <button id="p-discard">Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Today's routine</h2>
+    <ul id="p-routine" class="checks"></ul>
+    <form id="p-addform" class="addrow">
+      <input id="p-additem" placeholder="Add a step" aria-label="Add a routine step" autocomplete="off">
+      <button type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>This week</h2>
+    <div id="p-stats" class="stats"></div>
+    <div id="p-week" class="week"></div>
+    <div id="p-legend" class="legend"></div>
+  </div>
+
+  <div class="card">
+    <h2>Practice log</h2>
+    <ul id="p-log" class="log"></ul>
+    <details class="more">
+      <summary>Add a past session</summary>
+      <form id="p-pastform" class="grid2">
+        <label>Date <input type="date" id="pp-date" required></label>
+        <label>Minutes <input type="number" id="pp-min" min="1" max="600" value="20" required></label>
+        <label>Instrument <select id="pp-inst"></select></label>
+        <label>Focus <select id="pp-focus"></select></label>
+        <label class="full">Note <input id="pp-note" autocomplete="off"></label>
+        <button class="primary full" type="submit">Add to log</button>
+      </form>
+    </details>
+    <details class="more">
+      <summary>Back up or restore</summary>
+      <p class="small">Your log is kept on this phone only. Save a backup now and then, for example to iCloud Drive.</p>
+      <div class="btns">
+        <button id="p-backup">Save backup file</button>
+        <button id="p-copy">Copy log as text</button>
+        <label class="filebtn">Restore from file<input type="file" id="p-restore" accept="application/json,.json"></label>
+      </div>
+      <p id="p-backmsg" class="small" role="status"></p>
+    </details>
+  </div>
+</section>
+
+<!-- PIANO -->
+<section id="v-piano" class="view" hidden>
+  <div class="seg" id="k-mode" role="radiogroup" aria-label="Exercise">
+    <button data-v="read" aria-pressed="true">Read notes</button>
+    <button data-v="find">Find keys</button>
+    <button data-v="free">Free play</button>
+  </div>
+
+  <div class="card drill" id="k-drill">
+    <div class="drillhead">
+      <select id="k-level" aria-label="Level"></select>
+      <div class="seg small" id="k-answer" role="radiogroup" aria-label="Answer by">
+        <button data-v="tap" aria-pressed="true">Tap</button>
+        <button data-v="mic">Listen</button>
+      </div>
+    </div>
+    <div id="k-question" class="question"></div>
+    <p id="k-feedback" class="feedback" role="status">Tap the matching key. Any octave counts.</p>
+    <div class="score">
+      <div><b id="k-right">0</b><span>right</span></div>
+      <div><b id="k-wrong">0</b><span>missed</span></div>
+      <div><b id="k-streak">0</b><span>in a row</span></div>
+      <div><b id="k-time">–</b><span>avg secs</span></div>
+    </div>
+  </div>
+
+  <div class="card kbcard">
+    <div class="kbtools" id="k-tools">
+      <button id="k-down" aria-label="Octave down">‹ Octave</button>
+      <label class="tog"><input type="checkbox" id="k-names"> Note names</label>
+      <button id="k-up" aria-label="Octave up">Octave ›</button>
+    </div>
+    <div id="k-kb" class="scroll kbwrap"></div>
+  </div>
+</section>
+
+<!-- CHORDS -->
+<section id="v-chords" class="view" hidden>
+  <div class="seg" id="c-inst" role="radiogroup" aria-label="Instrument"></div>
+  <div class="seg" id="c-kind" role="radiogroup" aria-label="Chords or scales">
+    <button data-v="chord" aria-pressed="true">Chords</button>
+    <button data-v="scale">Scales</button>
+  </div>
+  <div class="roots" id="c-root" role="radiogroup" aria-label="Root note"></div>
+  <div class="row2">
+    <select id="c-type" aria-label="Chord or scale type"></select>
+    <div class="seg small" id="c-label" role="radiogroup" aria-label="Labels">
+      <button data-v="name" aria-pressed="true">Notes</button>
+      <button data-v="iv">Intervals</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chordhead">
+      <h2 id="c-name">C major</h2>
+      <button id="c-play" class="primary">Play</button>
+    </div>
+    <div id="c-notes" class="chips"></div>
+    <div id="c-shapes" class="shapes"></div>
+    <div id="c-view" class="scroll"></div>
+    <p id="c-tip" class="small"></p>
+  </div>
+</section>
+
+<!-- METRONOME -->
+<section id="v-metronome" class="view" hidden>
+  <div class="card metro">
+    <div id="m-dots" class="dots"></div>
+    <div class="bpmrow">
+      <button id="m-minus" class="round" aria-label="Slower">−</button>
+      <div class="bpm"><b id="m-bpm">80</b><span id="m-mark">Andante</span></div>
+      <button id="m-plus" class="round" aria-label="Faster">+</button>
+    </div>
+    <input type="range" id="m-slider" min="30" max="240" value="80" aria-label="Tempo">
+    <div class="btns">
+      <button id="m-start" class="primary big">Start</button>
+      <button id="m-tap" class="big">Tap tempo</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <label>Beats in a bar
+        <select id="m-beats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>9</option><option>12</option></select>
+      </label>
+      <label>Clicks per beat
+        <select id="m-sub"><option value="1">1 (crotchets)</option><option value="2">2 (quavers)</option><option value="3">3 (triplets)</option><option value="4">4 (semiquavers)</option></select>
+      </label>
+      <label class="tog full"><input type="checkbox" id="m-accent" checked> Accent the first beat</label>
+      <label class="tog full"><input type="checkbox" id="m-backbeat"> Clicks on 2 and 4 only (for bass and guitar grooves)</label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Speed builder</h2>
+    <p class="small">Raises the tempo by a few beats every so many bars, up to your target.</p>
+    <div class="grid2">
+      <label class="tog full"><input type="checkbox" id="m-trainer"> Turn on</label>
+      <label>Add bpm <input type="number" id="m-step" value="4" min="1" max="20"></label>
+      <label>Every bars <input type="number" id="m-every" value="4" min="1" max="32"></label>
+      <label class="full">Stop at bpm <input type="number" id="m-target" value="120" min="30" max="240"></label>
+    </div>
+  </div>
+</section>
+
+<!-- TUNER -->
+<section id="v-tuner" class="view" hidden>
+  <div class="card tunercard">
+    <select id="t-inst" aria-label="Instrument">
+      <option value="chromatic">Chromatic (any note)</option>
+      <option value="guitar">Guitar, standard E A D G B E</option>
+      <option value="bass">Bass, E A D G</option>
+      <option value="bass5">Bass, 5 string B E A D G</option>
+    </select>
+    <div class="meter">
+      <svg id="t-svg" viewBox="0 0 300 170" role="img" aria-label="Tuning meter"></svg>
+      <div class="tnote"><b id="t-note">–</b><span id="t-freq">Tap Start, then play a note</span></div>
+    </div>
+    <div id="t-strings" class="strings"></div>
+    <button id="t-start" class="primary big">Start listening</button>
+    <p id="t-msg" class="small" role="status"></p>
+    <div class="a4">
+      <span>A =</span>
+      <button id="t-a4m" aria-label="Lower reference">−</button>
+      <b id="t-a4">440</b>
+      <button id="t-a4p" aria-label="Raise reference">+</button>
+      <span>Hz</span>
+    </div>
+  </div>
+  <p class="small center">Tap a string name to hear its note.</p>
+</section>
+
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#practice" data-t="practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Practice</a>
+  <a href="#piano" data-t="piano"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/><path d="M5.5 5h3v8h-3zM15.5 5h3v8h-3z" class="fill"/></svg>Piano</a>
+  <a href="#chords" data-t="chords"><svg viewBox="0 0 24 24"><path d="M5 3v18M10 3v18M15 3v18M20 3v18M5 7h15M5 11h15M5 15h15"/><circle cx="10" cy="9" r="2" class="fill"/><circle cx="15" cy="13" r="2" class="fill"/></svg>Chords</a>
+  <a href="#metronome" data-t="metronome"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 18H4z"/><path d="M12 17l5-11"/></svg>Metronome</a>
+  <a href="#tuner" data-t="tuner"><svg viewBox="0 0 24 24"><path d="M3 17a9 9 0 0 1 18 0"/><path d="M12 17l4-7"/></svg>Tuner</a>
+</nav>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
