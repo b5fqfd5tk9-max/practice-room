@@ -14,6 +14,7 @@ import { initSettings, renderSettings } from './settings.js';
 import { initBacking, stopBacking, refreshBacking, setJam } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
+import { initSide, syncSide } from './side.js';
 
 const $ = id => document.getElementById(id);
 const VIEWS = { today: 'Today', grades: 'Grades', aural: 'Aural', explore: 'Explore', tools: 'Tools', settings: 'Settings' };
@@ -94,9 +95,11 @@ function route() {
   if (name === 'settings') { renderSettings(); fillSounds(); }
   if (name === 'settings') $('gear').setAttribute('aria-current', 'page'); else $('gear').removeAttribute('aria-current');
   window.scrollTo(0, 0);
+  syncSide();
 }
 
 initSheet();
+initSide();
 initPractice(toast);
 initPiano();
 initChords();
