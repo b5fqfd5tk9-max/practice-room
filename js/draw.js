@@ -50,7 +50,7 @@ export function staff(note, state = '') {
 }
 
 // tuning: low string first. marks: array of {s, f, label, cls}
-export function fretboard(tuning, frets, marks) {
+export function fretboard(tuning, frets, marks, { capo = 0 } = {}) {
   const n = tuning.length, sp = 26, top = 24, fw = 56, nut = 40;
   const H = top * 2 + sp * (n - 1), W = nut + fw * frets + 12;
   const xF = f => (f === 0 ? nut / 2 : nut + fw * (f - 0.5));
@@ -59,8 +59,9 @@ export function fretboard(tuning, frets, marks) {
   for (const f of [3, 5, 7, 9, 15, 17]) if (f <= frets) g += `<circle cx="${nut + fw * (f - 0.5)}" cy="${top + sp * (n - 1) / 2}" r="5" class="inlay"/>`;
   if (frets >= 12) for (const d of [-1, 1]) g += `<circle cx="${nut + fw * 11.5}" cy="${top + sp * (n - 1) / 2 + d * sp}" r="5" class="inlay"/>`;
   for (let f = 0; f <= frets; f++) g += `<line x1="${nut + fw * f}" x2="${nut + fw * f}" y1="${top - 6}" y2="${top + sp * (n - 1) + 6}" class="${f === 0 ? 'nut' : 'fret'}"/>`;
-  for (let s = 0; s < n; s++) g += `<line x1="${nut}" x2="${W - 12}" y1="${yS(s)}" y2="${yS(s)}" class="str" stroke-width="${1 + (n - 1 - s) * 0.35 + (n === 4 ? 0.6 : 0)}"/>`;
+  for (let s = 0; s < n; s++) g += `<line x1="${nut}" x2="${W - 12}" y1="${yS(s)}" y2="${yS(s)}" class="str" stroke-width="${1 + (n - 1 - s) * (n > 6 ? 0.3 : 0.35) + (n <= 6 && tuning[0] < 36 ? 0.6 : 0)}"/>`;
   for (let f = 1; f <= frets; f++) if ([3, 5, 7, 9, 12, 15].includes(f)) g += `<text x="${xF(f)}" y="${H - 2}" class="fnum">${f}</text>`;
+  if (capo > 0) g += `<rect x="${nut + fw * (capo - 1) + fw * 0.68}" y="${top - 10}" width="9" height="${sp * (n - 1) + 20}" rx="4" class="capo"/>`;
   for (const m of marks) {
     g += `<g class="dot ${m.cls}" data-midi="${tuning[m.s] + m.f}"><circle cx="${xF(m.f)}" cy="${yS(m.s)}" r="11"/><text x="${xF(m.f)}" y="${yS(m.s) + 4.5}">${esc(m.label)}</text></g>`;
   }

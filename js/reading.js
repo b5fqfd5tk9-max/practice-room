@@ -3,7 +3,8 @@
 import { READING } from './syllabus.js';
 import { spellScale, parseNote, LETTERS } from './music.js';
 import { keyboard, fretboard, esc } from './draw.js';
-import { TUNINGS, midiToFreq, freqToMidi, pc } from './theory.js';
+import { midiToFreq, freqToMidi, pc } from './theory.js';
+import { tuningOf, listenFloor } from './tuning.js';
 import { tone } from './audio.js';
 import { listen, stopListening, micError } from './listen.js';
 import { makeStabiliser } from './pitch.js';
@@ -79,9 +80,16 @@ function frettedQuestion(inst, g) {
   const lv = READING[inst][g];
   const key = keyInfo(pick(cumulativeKeys(READING[inst], g)));
   const scale = spellScale(key.tonic, key.minor ? 'harmonic' : 'major').concat(key.minor ? spellScale(key.tonic, 'natural') : []);
+  const low = Math.min(...tuningOf(inst).open);
   let pool;
-  if (lv.notes) pool = lv.notes;
-  else { pool = []; for (let m = lv.lo; m <= lv.hi; m++) pool.push(m); }
+  if (lv.notes) pool = lv.notes.filter(m => m >= low);
+  else {
+    // extra low strings (5- and 6-string bass, 7-string guitar) join in from Grade 2
+    const lo = g >= 2 ? Math.min(lv.lo, low) : lv.lo;
+    pool = [];
+    for (let m = Math.max(lo, low); m <= lv.hi; m++) pool.push(m);
+  }
+  if (!pool.length) pool = [low + 7];
   const fits = pool.filter(m => scale.some(n => parseNote(n).pc === pc(m)));
   let midi = pick(fits.length ? fits : pool);
   let name = scale.find(n => parseNote(n).pc === pc(midi)) || 'C';
@@ -137,16 +145,18 @@ function answerArea() {
     const marks = S.marks || new Map();
     return `<div class="scroll kbwrap">${keyboard(60, 83, marks)}</div>`;
   }
-  const tuning = TUNINGS[S.inst === 'bass' ? 'bass' : 'guitar'].strings;
+  const tn = tuningOf(S.inst);
+  const tuning = tn.strings;
   const lv = READING[S.inst][S.g];
   const hi = lv.notes ? Math.max(...lv.notes) : lv.hi;
-  const frets = Math.max(5, Math.min(20, hi - tuning[tuning.length - 1]));
+  const frets = Math.max(5 + tn.capo, Math.min(22, hi - tuning[tuning.length - 1]));
   const marks = [];
-  for (let s = 0; s < tuning.length; s++) for (let f = 0; f <= frets; f++) {
+  for (let s = 0; s < tuning.length; s++) for (let f = tn.capo; f <= frets; f++) {
     const hit = S.hit && S.hit.s === s && S.hit.f === f;
     marks.push({ s, f, label: hit ? S.hit.label : '', cls: hit ? S.hit.cls : 'ghost' });
   }
-  return `<div class="scroll">${fretboard(tuning, frets, marks)}</div>`;
+  S.ghosts = marks;
+  return `<div class="scroll">${fretboard(tuning, frets, marks, { capo: tn.capo })}</div>`;
 }
 
 // ---------- flow ----------
@@ -224,7 +234,7 @@ async function setMode(v) {
       await listen(r => {
         const n = stab(r && r.clarity > 0.85 ? freqToMidi(r.freq) : null);
         if (n !== null) answer(n, null, true);
-      }, { minF: 35, maxF: 2000 });
+      }, { minF: listenFloor(S.inst), maxF: 2000 });
       hint();
     } catch (err) {
       feedback(micError(err), 'bad');
@@ -241,7 +251,7 @@ export function renderReading(el, inst, g) {
   const keyText = fresh.length && g > 0 ? `New keys: ${fresh.join(', ')}, plus ${keys.length - fresh.length} from earlier grades.` : `Keys: ${keys.join(', ')}.`;
   const what = inst === 'piano'
     ? (lv.range === 'five' ? 'Five-finger positions in treble and bass clefs.' : lv.range === 'octave' ? 'One octave from the key note, both clefs.' : 'Both clefs, across the range of this grade.') + (lv.acc === 'chromatic' ? ' Includes accidentals.' : lv.acc === 'minor' ? ' Includes raised 6ths and 7ths in minor keys.' : '')
-    : `${inst === 'guitar' ? 'Treble clef, sounding an octave lower than written' : 'Bass clef, sounding an octave lower than written'}. Range: ${lv.pos}.${lv.acc ? ' Includes accidentals.' : ''}`;
+    : `${inst === 'guitar' ? 'Treble clef, sounding an octave lower than written' : 'Bass clef, sounding an octave lower than written'}. Range: ${lv.pos}${g >= 2 && Math.min(...tuningOf(inst).open) < (lv.lo ?? 99) ? ', plus your extra low string' : ''}. Tuning: ${tuningOf(inst).label}.${lv.acc ? ' Includes accidentals.' : ''}`;
   el.innerHTML = `<div class="card drill">
     <p class="small left">${esc(what)} ${esc(keyText)} ${inst === 'piano' ? 'Keys follow the ABRSM sight-reading table.' : 'Keys follow the Trinity sight-reading tables; the ranges are this app’s own steps.'}</p>
     <div class="drillhead"><b id="r-key"></b><div class="seg small" id="r-mode"><button data-v="tap" aria-pressed="true">Tap</button><button data-v="mic">Listen</button></div></div>
@@ -260,12 +270,9 @@ export function renderReading(el, inst, g) {
     if (S.mode === 'mic') { tone(midiToFreq(m), { voice: S.inst, dur: 0.8 }); return; }
     if (S.inst === 'piano') answer(m, m - 60 - pc(m));
     else {
-      const tuning = TUNINGS[S.inst === 'bass' ? 'bass' : 'guitar'].strings;
-      const dots = [...k.parentNode.querySelectorAll('.dot')];
-      const idx = dots.indexOf(k);
-      const nfrets = dots.length / tuning.length - 1;
-      const s = Math.floor(idx / (nfrets + 1)), f = idx % (nfrets + 1);
-      answer(m, { s, f });
+      const idx = [...k.parentNode.querySelectorAll('.dot')].indexOf(k);
+      const g = S.ghosts[idx];
+      answer(m, { s: g.s, f: g.f });
     }
   });
   newQ();

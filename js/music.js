@@ -71,6 +71,7 @@ export const CHORD_TYPES = {
   '7#5': { sym: '7♯5', name: 'dominant 7th sharp 5', iv: [0, 4, 8, 10], steps: [0, 2, 4, 6] },
   '7sus4': { sym: '7sus4', name: 'dominant 7th sus 4', iv: [0, 5, 7, 10], steps: [0, 3, 4, 6] },
   m7sus4: { sym: 'm7sus4', name: 'minor 7th sus 4', iv: [0, 5, 7, 10], steps: [0, 3, 4, 6] },
+  add9: { sym: 'add9', name: 'added 9th', iv: [0, 4, 7, 14], steps: [0, 2, 4, 1] },
   9: { sym: '9', name: 'dominant 9th', iv: [0, 4, 7, 10, 14], steps: [0, 2, 4, 6, 1] },
   maj9: { sym: 'maj9', name: 'major 9th', iv: [0, 4, 7, 11, 14], steps: [0, 2, 4, 6, 1] },
   m9: { sym: 'm9', name: 'minor 9th', iv: [0, 3, 7, 10, 14], steps: [0, 2, 4, 6, 1] },

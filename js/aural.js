@@ -5,6 +5,7 @@ import { spellScale, parseNote, plainName } from './music.js';
 import { pc } from './theory.js';
 import { checkSequence } from './seqcheck.js';
 import { audio, click } from './audio.js';
+import { listenFloor } from './tuning.js';
 import { micError } from './listen.js';
 import { esc } from './draw.js';
 import { data, save, INSTRUMENTS } from './store.js';
@@ -399,7 +400,7 @@ export function initAural() {
       const nm = names();
       try {
         S.check = await checkSequence(q.seq, {
-          minF: inst() === 'bass' ? 35 : 70,
+          minF: Math.min(70, listenFloor(inst())),
           onNote(k, ok, heard) {
             const cell = strip.querySelector(`[data-k="${k}"]`);
             if (ok) { cell.className = 'good'; cell.textContent = nm[k]; strip.querySelector(`[data-k="${k + 1}"]`)?.classList.add('next'); }

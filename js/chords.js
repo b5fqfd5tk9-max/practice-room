@@ -1,7 +1,8 @@
 // Chords and scales tab, for piano, guitar and bass.
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { tone, audio } from './audio.js';
-import { CHORDS, SCALES, ROOTS, TUNINGS, midiToFreq, noteName, pc, useFlats, intervalName, guitarShapes, shapeNotes } from './theory.js';
+import { CHORDS, SCALES, ROOTS, midiToFreq, noteName, pc, useFlats, intervalName } from './theory.js';
+import { tuningOf, chordShapes, shapeMidis, boxFrets, tuningControls, setTuning, setCapo } from './tuning.js';
 import { INSTRUMENTS } from './store.js';
 
 const $ = id => document.getElementById(id);
@@ -57,21 +58,22 @@ function render() {
       ? 'Root position shown. Try the inversions too: move the lowest note up an octave.'
       : 'Play hands separately first, slowly and evenly, then build speed with the metronome.';
   } else {
-    const tuning = TUNINGS[S.inst].strings;
-    const frets = 12;
+    const tn = tuningOf(S.inst);
+    const tuning = tn.strings;
+    const frets = 12 + tn.capo;
     const marks = [];
     tuning.forEach((open, s) => {
-      for (let f = 0; f <= frets; f++) {
+      for (let f = tn.capo; f <= frets; f++) {
         const m = open + f, iv = pcs.get(pc(m));
         if (iv !== undefined) marks.push({ s, f, label: label(iv, m), cls: iv === 0 ? 'root' : '' });
       }
     });
-    view = fretboard(tuning, frets, marks) + '<p class="swipe">Swipe sideways for frets up to 12.</p>';
+    view = fretboard(tuning, frets, marks, { capo: tn.capo }) + `<p class="swipe">Swipe sideways for frets up to ${frets}. ${esc(tn.label)}.</p>`;
     if (S.inst === 'guitar' && S.kind === 'chord') {
-      const list = guitarShapes(S.root, it.id);
+      const list = chordShapes(ROOTS[S.root], it.id);
       shapes = list.map((sh, i) => {
-        const labs = shapeNotes(sh.frets).map(m => (m === null ? '' : label(pc(m - S.root), m)));
-        return `<button class="shape" data-shape="${i}" aria-label="Play ${esc(sh.label)} shape">${chordBox(sh.frets, labs)}<span>${esc(sh.label)}</span></button>`;
+        const labs = shapeMidis(sh.frets).map(m => (m === null ? '' : label(pc(m - S.root), m)));
+        return `<button class="shape" data-shape="${i}" aria-label="Play ${esc(sh.label)} shape">${chordBox(boxFrets(sh.frets), labs)}<span>${esc(sh.label)}</span></button>`;
       }).join('');
       S.shapes = list;
       tip = 'Tap a chord box to hear it strummed. The fretboard shows every place the chord tones fall.';
@@ -81,6 +83,8 @@ function render() {
       tip = 'Tap any dot to hear it. Learn one position first, then join positions along the neck.';
     }
   }
+  $('c-tun').innerHTML = tuningControls(S.inst, 'c');
+  if (S.inst === 'guitar' && S.kind === 'chord' && !shapes) tip = 'No chord box found for this chord in this tuning. The fretboard shows where its notes fall.';
   $('c-shapes').innerHTML = shapes;
   $('c-view').innerHTML = view;
   $('c-tip').textContent = tip;
@@ -111,11 +115,17 @@ export function initChords() {
   $('c-type').addEventListener('change', e => { S.type = e.target.value; render(); });
   $('c-label').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.label = b.dataset.v; seg('c-label', S.label); render(); });
   $('c-play').addEventListener('click', play);
+  $('c-tun').addEventListener('change', e => {
+    if (e.target.id === 'c-tuning') setTuning(S.inst, e.target.value);
+    else if (e.target.id === 'c-capo') setCapo(+e.target.value);
+    else return;
+    render();
+  });
 
   $('c-shapes').addEventListener('click', e => {
     const b = e.target.closest('[data-shape]');
     if (!b) return;
-    const notes = shapeNotes(S.shapes[+b.dataset.shape].frets).filter(m => m !== null);
+    const notes = shapeMidis(S.shapes[+b.dataset.shape].frets).filter(m => m !== null);
     const t0 = audio().currentTime + 0.03;
     notes.forEach((m, i) => tone(midiToFreq(m), { voice: 'guitar', when: t0 + i * 0.035, dur: 2.4, gain: 0.2 }));
   });

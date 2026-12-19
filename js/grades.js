@@ -3,8 +3,8 @@ import { techRows, chordRows, keysFor } from './bank.js';
 import { GRADE_NAMES, SOURCES } from './syllabus.js';
 import { spellChord, CHORD_TYPES, parseNote, atOrAbove, arpSeq, plainName, chordLabel } from './music.js';
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
-import { TUNINGS, guitarShapes, shapeNotes, pc } from './theory.js';
-import { placeOnNeck } from './neck.js';
+import { pc } from './theory.js';
+import { tuningOf, placeRun, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets } from './tuning.js';
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
 import { data, save, dayKey, INSTRUMENTS } from './store.js';
@@ -60,6 +60,7 @@ export function renderGrades() {
   const p = progress();
   $('g-bar').style.width = p.total ? `${(100 * p.done) / p.total}%` : '0';
   $('g-count').textContent = `${p.done} of ${p.total} scales and arpeggios marked secure`;
+  $('g-tun').innerHTML = tuningControls(i, 'g');
   segSet('g-sec', S.sec);
   $('subtitle').textContent = `${INSTRUMENTS.find(x => x.id === i).name} · ${GRADE_NAMES[i][g]}`;
   leaveReading();
@@ -149,8 +150,9 @@ function drawItem(e, b, names) {
     if (b.chord) b.chord.forEach(m => { if (m >= lo && m <= hi) marks.set(m, { cls: 'on', label: '' }); });
     return `<div class="scroll kbwrap item-kb">${keyboard(lo, hi, marks)}</div>`;
   }
-  const tuning = TUNINGS[e.instrument === 'bass' ? 'bass' : 'guitar'].strings;
-  const placed = placeOnNeck(seq, tuning);
+  const tn = tuningOf(e.instrument);
+  const tuning = tn.strings;
+  const placed = placeRun(seq, e.instrument);
   const maxF = Math.max(5, ...placed.map(p => p.f)) + 1;
   const tonicPc = b.names?.length ? parseNote(b.names[0]).pc : pc(seq[0]);
   const seen = new Set();
@@ -162,7 +164,7 @@ function drawItem(e, b, names) {
     marks.push({ s: p.s, f: p.f, label: names[k], cls: pc(p.m) === tonicPc ? 'root' : '' });
   });
   const minF = Math.min(...placed.map(p => p.f));
-  return `<div class="scroll" data-sl="${Math.max(0, 40 + 56 * (minF - 1.5))}">${fretboard(tuning, Math.min(maxF, 22), marks)}</div><p class="small">One possible fingering. Your teacher or the syllabus book may use another.</p>`;
+  return `<div class="scroll" data-sl="${Math.max(0, 40 + 56 * (minF - 1.5))}">${fretboard(tuning, Math.min(maxF, 24), marks, { capo: placed.capoOff ? 0 : tn.capo })}</div><p class="small">${placed.capoOff ? 'This goes below your lowest string with the capo on, so it is shown without the capo. ' : ''}One possible fingering in ${esc(tn.label)}. Your teacher or the syllabus book may use another.</p>`;
 }
 
 function openItem(e, r) {
@@ -245,7 +247,7 @@ function openItem(e, r) {
       msg.textContent = 'Listening. Start when you are ready.';
       try {
         sh.check = await checkSequence(sh.b.rh, {
-          minF: e.instrument === 'bass' ? 35 : 60,
+          minF: listenFloor(e.instrument),
           onNote(k, ok, heard) {
             const cell = strip.querySelector(`[data-k="${k}"]`);
             if (ok) {
@@ -310,21 +312,22 @@ function chordView(inst, c, small = false) {
     return { html: `<div class="scroll kbwrap">${keyboard(lo, hi, marks)}</div>`, notes };
   }
   if (inst === 'guitar') {
-    const shapes = guitarShapes(parseNote(c.root).pc, c.type);
+    const shapes = chordShapes(c.root, c.type, c.bass);
     if (shapes.length) {
       const sh = shapes.slice(0, small ? 1 : 3);
       return {
-        html: `<div class="shapes">${sh.map((s, k) => `<button class="shape" data-shape="${k}">${chordBox(s.frets, small ? [] : shapeNotes(s.frets).map(m => (m === null ? '' : names.find(n => parseNote(n).pc === pc(m)) || '')))}<span>${esc(s.label)}</span></button>`).join('')}</div>`,
-        notes: shapeNotes(sh[0].frets).filter(m => m !== null), shapes: sh,
+        html: `<div class="shapes">${sh.map((s, k) => `<button class="shape" data-shape="${k}">${chordBox(boxFrets(s.frets), small ? [] : shapeMidis(s.frets).map(m => (m === null ? '' : names.find(n => parseNote(n).pc === pc(m)) || (c.bass && parseNote(c.bass).pc === pc(m) ? c.bass : ''))))}<span>${esc(s.label)}</span></button>`).join('')}</div>`,
+        notes: shapeMidis(sh[0].frets).filter(m => m !== null), shapes: sh,
       };
     }
   }
-  const tuning = TUNINGS[inst === 'bass' ? 'bass' : 'guitar'].strings;
-  const seq = arpSeq(atOrAbove(parseNote(c.root).pc, inst === 'bass' ? 28 : 40), c.type, 1).slice(0, CHORD_TYPES[c.type].iv.length + 1);
-  const placed = placeOnNeck(seq, tuning);
+  const tn = tuningOf(inst);
+  const tuning = tn.strings;
+  const seq = arpSeq(atOrAbove(parseNote(c.root).pc, Math.max(inst === 'bass' ? 28 : 40, Math.min(...tn.open))), c.type, 1).slice(0, CHORD_TYPES[c.type].iv.length + 1);
+  const placed = placeRun(seq, inst);
   const marks = placed.map(p => ({ s: p.s, f: p.f, label: names.find(n => parseNote(n).pc === pc(p.m)) || '', cls: pc(p.m) === parseNote(c.root).pc ? 'root' : '' }));
   const maxF = Math.max(5, ...placed.map(p => p.f)) + 1;
-  return { html: `<div class="scroll">${fretboard(tuning, maxF, marks)}</div>${inst === 'guitar' ? '<p class="small">No chord box for this one yet: the chord tones are shown on the neck.</p>' : ''}`, notes: seq, arp: true };
+  return { html: `<div class="scroll">${fretboard(tuning, maxF, marks, { capo: tn.capo })}</div>${inst === 'guitar' ? '<p class="small">No chord box for this one yet: the chord tones are shown on the neck.</p>' : ''}`, notes: seq, arp: true };
 }
 
 function chordEvents(inst, notes, t, arp) {
@@ -346,7 +349,7 @@ function openChord(e, r) {
     <label class="tog secure"><input type="checkbox" id="it-secure" ${data.secure[e.id] ? 'checked' : ''}> Secure: I know this chord</label>`);
   body.addEventListener('click', ev => {
     const s = ev.target.closest('[data-shape]');
-    if (s && v.shapes) { play(chordEvents(i, shapeNotes(v.shapes[+s.dataset.shape].frets).filter(m => m !== null), 0), { voice: VOICE[i] }); return; }
+    if (s && v.shapes) { play(chordEvents(i, shapeMidis(v.shapes[+s.dataset.shape].frets).filter(m => m !== null), 0), { voice: VOICE[i] }); return; }
     if (ev.target.closest('#ch-play')) play(chordEvents(i, v.notes, 0, v.arp), { voice: VOICE[i] });
   });
   body.addEventListener('change', ev => {
@@ -379,6 +382,12 @@ export function initGrades() {
   $('g-grade').addEventListener('change', ev => { data.grades[inst()] = +ev.target.value; save(); renderGrades(); });
   $('g-prev').addEventListener('click', () => { data.grades[inst()] = Math.max(0, grade() - 1); save(); renderGrades(); });
   $('g-next').addEventListener('click', () => { data.grades[inst()] = Math.min(8, grade() + 1); save(); renderGrades(); });
+  $('g-tun').addEventListener('change', ev => {
+    if (ev.target.id === 'g-tuning') setTuning(inst(), ev.target.value);
+    else if (ev.target.id === 'g-capo') setCapo(+ev.target.value);
+    else return;
+    renderGrades();
+  });
   $('g-body').addEventListener('change', ev => { if (ev.target.id === 'g-key') { S.key[inst()] = ev.target.value; renderGrades(); } });
   $('g-body').addEventListener('click', ev => {
     const b = ev.target.closest('button');

@@ -7,8 +7,9 @@ export function placeOnNeck(seq, tuning, maxFret = 17) {
   const peak = seq.indexOf(Math.max(...seq));
   const up = seq.slice(0, peak + 1);
   const placed = new Map();
-  // first note: lowest string that holds it at fret 0 to 12
-  let s = tuning.findIndex(o => seq[0] - o >= 0 && seq[0] - o <= 12);
+  // first note: the string that holds it lowest on the neck (the lower string on a tie)
+  let s = -1;
+  tuning.forEach((o, k) => { const ff = seq[0] - o; if (ff >= 0 && (s < 0 || ff < seq[0] - tuning[s])) s = k; });
   if (s < 0) s = 0;
   let f = seq[0] - tuning[s];
   let pos = Math.max(0, f - 1);

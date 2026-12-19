@@ -3,7 +3,7 @@ import { initPractice, renderPractice } from './practice.js';
 import { initPiano, leavePiano } from './piano.js';
 import { initChords } from './chords.js';
 import { initMetronome } from './metronome.js';
-import { initTuner, stopTuner } from './tuner.js';
+import { initTuner, stopTuner, refreshTuner } from './tuner.js';
 import { initGrades, renderGrades, leaveGrades, allProgress } from './grades.js';
 import { initAural, renderAural, leaveAural } from './aural.js';
 import { initSheet, closeSheet, segSet, segOn } from './ui.js';
@@ -58,7 +58,7 @@ function showSub(view, v) {
     segSet('o-sub', v);
     $('v-metronome').hidden = v !== 'metronome';
     $('v-tuner').hidden = v !== 'tuner';
-    if (v !== 'tuner') stopTuner();
+    if (v !== 'tuner') stopTuner(); else refreshTuner();
   }
 }
 

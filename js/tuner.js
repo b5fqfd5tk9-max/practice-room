@@ -1,10 +1,11 @@
 // Tuner tab: chromatic, guitar and bass, with a cents meter.
 import { tone } from './audio.js';
 import { listen, stopListening, listening, micError } from './listen.js';
-import { TUNINGS, noteName } from './theory.js';
+import { noteName } from './theory.js';
+import { TUNING_SETS, tuningOf, setTuning } from './tuning.js';
 
 const $ = id => document.getElementById(id);
-const S = { inst: 'chromatic', a4: 440, hist: [], inSince: 0, last: 0 };
+const S = { inst: 'bass', a4: 440, hist: [], inSince: 0, last: 0 };
 
 function drawMeter() {
   let g = '<path class="zone" d="M 136.4 31.7 A 130 130 0 0 1 163.6 31.7"/>';
@@ -18,8 +19,22 @@ function drawMeter() {
   $('t-svg').innerHTML = g;
 }
 
+// The tuner follows the tuning chosen for guitar or bass; capo is ignored here.
+function cur() {
+  if (S.inst === 'chromatic') return null;
+  return { strings: tuningOf(S.inst).strings };
+}
+
+function fillSelect() {
+  const g = tuningOf('guitar'), b = tuningOf('bass');
+  $('t-inst').innerHTML = `<option value="chromatic">Chromatic (any note)</option>`
+    + `<optgroup label="Bass">${TUNING_SETS.bass.map(x => `<option value="bass:${x.id}" ${S.inst === 'bass' && x.id === b.id ? 'selected' : ''}>${x.name}: ${x.notes}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Guitar">${TUNING_SETS.guitar.map(x => `<option value="guitar:${x.id}" ${S.inst === 'guitar' && x.id === g.id ? 'selected' : ''}>${x.name}: ${x.notes}</option>`).join('')}</optgroup>`;
+  if (S.inst === 'chromatic') $('t-inst').value = 'chromatic';
+}
+
 function drawStrings(near = -1, ok = false) {
-  const t = TUNINGS[S.inst];
+  const t = cur();
   $('t-strings').innerHTML = t ? t.strings.map((m, i) =>
     `<button data-m="${m}" class="${i === near ? (ok ? 'ok' : 'near') : ''}" aria-label="Play ${noteName(m)} string">${noteName(m)}</button>`).join('') : '';
 }
@@ -43,7 +58,7 @@ function show(r) {
   const f = [...S.hist].sort((a, b) => a - b)[Math.floor(S.hist.length / 2)];
   const exact = 69 + 12 * Math.log2(f / S.a4);
   let target = Math.round(exact), near = -1;
-  const t = TUNINGS[S.inst];
+  const t = cur();
   if (t) {
     let best = 1e9;
     t.strings.forEach((m, i) => { const d = Math.abs(exact - m); if (d < best) { best = d; near = i; } });
@@ -67,7 +82,7 @@ async function toggle() {
   if (listening()) { stopTuner(); return; }
   try {
     S.hist = []; S.last = 0;
-    const low = S.inst === 'bass5' ? 26 : S.inst.startsWith('bass') ? 36 : 60;
+    const low = S.inst === 'chromatic' ? 26 : 0.85 * S.a4 * 2 ** ((Math.min(...cur().strings) - 69) / 12);
     await listen(show, { minF: S.inst === 'chromatic' ? 26 : low, maxF: S.inst === 'chromatic' ? 2100 : 1000, minRms: 0.006 });
     $('t-start').textContent = 'Stop listening';
     $('t-msg').textContent = '';
@@ -76,6 +91,8 @@ async function toggle() {
     $('t-msg').textContent = micError(err);
   }
 }
+
+export function refreshTuner() { fillSelect(); drawStrings(); }
 
 export function stopTuner() {
   stopListening();
@@ -90,10 +107,13 @@ export function stopTuner() {
 
 export function initTuner() {
   drawMeter();
+  fillSelect();
   drawStrings();
   $('t-start').addEventListener('click', toggle);
   $('t-inst').addEventListener('change', e => {
-    S.inst = e.target.value;
+    const [inst, id] = e.target.value.split(':');
+    S.inst = inst;
+    if (id) setTuning(inst, id);
     const was = listening();
     drawStrings();
     if (was) { stopListening(); toggle(); }

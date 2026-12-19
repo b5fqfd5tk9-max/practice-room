@@ -10,6 +10,14 @@ A graded practice app for piano, guitar and bass. It runs in Safari on iPhone an
 
 Every item is labelled with its source. Items marked "Suggested" are this app's own additions, not exam requirements.
 
+## Tunings
+
+Choose your tuning in Grades or Explore; the whole app follows it (fretboards, fingerings, chord boxes, note reading and the tuner).
+
+- Bass: 4-string (standard, drop D, half-step down), 5-string (B E A D G, half-step down, high C) and 6-string. 5-string B E A D G is the default.
+- Guitar: standard, drop D, half-step down, open G, open D, DADGAD and 7-string, with a capo from fret 1 to 9. Chord boxes are drawn from the capo.
+- Exam items keep the same notes in any tuning; only where you play them changes. Extra low strings join the note reading from Grade 2.
+
 ## Tabs
 
 - **Today**: your grade and progress on each instrument, practice timer, daily routine, weekly chart, log, backup and restore.
