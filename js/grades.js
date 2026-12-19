@@ -4,7 +4,7 @@ import { GRADE_NAMES, SOURCES } from './syllabus.js';
 import { spellChord, CHORD_TYPES, parseNote, atOrAbove, arpSeq, plainName, chordLabel } from './music.js';
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { pc } from './theory.js';
-import { tuningOf, placeRun, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets, soundChange } from './tuning.js';
+import { tuningOf, placeRun, runPositions, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets, soundChange } from './tuning.js';
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
 import { data, save, dayKey, INSTRUMENTS } from './store.js';
@@ -152,7 +152,7 @@ function drawItem(e, b, names) {
   }
   const tn = tuningOf(e.instrument);
   const tuning = tn.strings;
-  const placed = placeRun(seq, e.instrument);
+  const placed = placeRun(seq, e.instrument, b.firstString ?? null);
   const maxF = Math.max(5, ...placed.map(p => p.f)) + 1;
   const tonicPc = b.names?.length ? parseNote(b.names[0]).pc : pc(seq[0]);
   const seen = new Set();
@@ -170,12 +170,44 @@ function drawItem(e, b, names) {
 function openItem(e, r) {
   let form = e.forms ? e.forms[0] : undefined;
   const target = e.tempo || r.tempo;
-  const sh = { speed: 1, check: null, stopPulse: null };
+  const sh = { speed: 1, check: null, stopPulse: null, octs: (data.prefs.itemOct || {})[e.id] || e.octs, pos: null };
   const cleanup = () => { sh.check?.cancel(); sh.stopPulse?.(); };
   const body = openSheet('<div id="it"></div>', cleanup);
 
+  // Where on the neck this can go, for a given number of octaves.
+  const positionsFor = n => {
+    const ov = e.octs ? { octs: n } : {};
+    const first = e.build(form, ov).rh[0];
+    return runPositions(m => e.build(form, { ...ov, start: m }).rh, e.instrument, pc(first));
+  };
+
+  const build = () => {
+    const ov = e.octs ? { octs: sh.octs } : {};
+    if (!e.movable) return { b: e.build(form, ov) };
+    const list = positionsFor(sh.octs);
+    const def = e.build(form, ov);
+    const defString = placeRun(def.rh, e.instrument)[0].s;
+    let pos = list.find(p => p.sig === sh.pos) || list.find(p => p.start === def.rh[0] && p.string === defString);
+    if (!pos) return { b: def, list };
+    sh.pos = pos.sig;
+    const b = e.build(form, { ...ov, start: pos.start });
+    b.firstString = pos.string;
+    return { b, list, pos };
+  };
+
+  const octaveRow = () => {
+    if (!e.octs) return '';
+    const ok = n => !e.movable || positionsFor(n).length > 0;
+    const btns = Array.from({ length: e.maxOcts }, (_, i) => i + 1)
+      .map(n => `<button data-v="${n}" ${ok(n) ? '' : 'disabled title="Does not fit on your neck in this tuning"'}>${n}</button>`).join('');
+    return `<div class="optrow"><span>Octaves</span><div class="seg small" id="it-oct">${btns}</div>${sh.octs !== e.octs ? `<span class="small">exam asks for ${e.octs}</span>` : ''}</div>`;
+  };
+  const positionRow = (list, pos) => (list && list.length > 1
+    ? `<label class="optrow"><span>Position</span><select id="it-pos">${list.map((p, i) => `<option value="${p.sig}" ${pos && p.sig === pos.sig ? 'selected' : ''}>${i + 1}. ${esc(p.label)}</option>`).join('')}</select></label>`
+    : '');
+
   const render = () => {
-    const b = e.build(form);
+    const { b, list, pos } = build();
     const names = seqNames(b);
     const peak = b.rh.indexOf(Math.max(...b.rh));
     const oct = b.rh.findIndex(m => m >= b.rh[0] + 12);
@@ -183,9 +215,12 @@ function openItem(e, r) {
     const down = b.namesDown ? names.slice(peak) : null;
     const bpm = target ? Math.round(target.bpm * sh.speed) : 60;
     const t = requestText(e, r);
+    if (e.octs && sh.octs !== e.octs) t.detail = t.detail.replace(/\b\d octaves?\b/, sh.octs === 1 ? '1 octave' : `${sh.octs} octaves`);
     body.querySelector('#it').innerHTML = `
       <div class="trow-h"><h2>${esc(t.main)}</h2>${srcTag(r.src)}</div>
       <p class="small">${esc(t.detail)}</p>
+      ${octaveRow()}
+      ${positionRow(list, pos)}
       ${e.forms ? `<div class="seg small" id="it-form">${e.forms.map(f => `<button data-v="${f}">${f}</button>`).join('')}</div>` : ''}
       <div class="chips seqchips">${(b.chord ? b.names : up).map((n, k) => `<span class="chip ${k === 0 ? 'root' : ''}">${esc(n)}</span>`).join('')}</div>
       ${down ? `<p class="small">Descending: ${down.map(esc).join(' ')}</p>` : ''}
@@ -205,6 +240,7 @@ function openItem(e, r) {
       <label class="tog secure"><input type="checkbox" id="it-secure" ${data.secure[e.id] ? 'checked' : ''}> Secure: I can play this fluently at exam speed</label>`;
     body.querySelectorAll('[data-sl]').forEach(x => { x.scrollLeft = +x.dataset.sl; });
     if (e.forms) segSet(body.querySelector('#it-form'), form);
+    if (e.octs) segSet(body.querySelector('#it-oct'), sh.octs);
     if (target) segSet(body.querySelector('#it-speed'), sh.speed);
     sh.b = b; sh.bpm = bpm;
   };
@@ -214,6 +250,12 @@ function openItem(e, r) {
     const btn = ev.target.closest('button');
     if (!btn) return;
     if (btn.closest('#it-form')) { cleanup(); form = btn.dataset.v; render(); return; }
+    if (btn.closest('#it-oct')) {
+      cleanup(); stopPlayback(); sh.octs = +btn.dataset.v; sh.pos = null;
+      data.prefs.itemOct = data.prefs.itemOct || {};
+      if (sh.octs === e.octs) delete data.prefs.itemOct[e.id]; else data.prefs.itemOct[e.id] = sh.octs;
+      save(); render(); return;
+    }
     if (btn.closest('#it-speed')) { cleanup(); stopPlayback(); sh.speed = +btn.dataset.v; render(); return; }
     if (btn.id === 'it-play') {
       if (btn.dataset.on) { stopPlayback(); return; }
@@ -285,6 +327,7 @@ function openItem(e, r) {
     }
   });
   body.addEventListener('change', ev => {
+    if (ev.target.id === 'it-pos') { cleanup(); stopPlayback(); sh.pos = ev.target.value; render(); return; }
     if (ev.target.id !== 'it-secure') return;
     if (ev.target.checked) data.secure[e.id] = dayKey(); else delete data.secure[e.id];
     save();

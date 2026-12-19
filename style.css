@@ -378,3 +378,7 @@ body.sheet-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   #t-svg .needle { transition: none; }
 }
+.optrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; color: var(--muted); font-size: 14px; }
+.optrow > span:first-child { min-width: 62px; }
+.optrow select { flex: 1; min-width: 0; min-height: 40px; }
+.seg button:disabled { opacity: 0.35; }

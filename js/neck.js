@@ -2,7 +2,7 @@
 
 // tuning: open-string MIDI numbers, low string first.
 // Returns [{s, f, m}] for each note of seq (same order).
-export function placeOnNeck(seq, tuning, maxFret = 17) {
+export function placeOnNeck(seq, tuning, maxFret = 17, firstString = null) {
   if (!seq.length) return [];
   const peak = seq.indexOf(Math.max(...seq));
   const up = seq.slice(0, peak + 1);
@@ -11,6 +11,7 @@ export function placeOnNeck(seq, tuning, maxFret = 17) {
   let s = -1;
   tuning.forEach((o, k) => { const ff = seq[0] - o; if (ff >= 0 && (s < 0 || ff < seq[0] - tuning[s])) s = k; });
   if (s < 0) s = 0;
+  if (firstString !== null && seq[0] - tuning[firstString] >= 0) s = firstString;
   let f = seq[0] - tuning[s];
   let pos = Math.max(0, f - 1);
   placed.set(seq[0], { s, f });

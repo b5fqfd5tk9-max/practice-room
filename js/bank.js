@@ -57,12 +57,14 @@ function pianoRows(g) {
   return rows;
 }
 
-function pianoEntry(kind, k, form, o, oct, base, g) {
+function pianoEntry(kind, k, form, o, octD, baseD, g) {
   const id = `piano:${g}:${kind}:${slug(Array.isArray(k) ? k.join('-') : k)}${typeof form === 'string' ? ':' + form : ''}${o.art === 'staccato' ? ':st' : ''}`;
   const e = { id, kind, hands: o.hands || (kind === 'contrary' || kind.startsWith('chrom') && kind !== 'chromatic' ? 'contrary' : 'HT'), art: o.art || 'legato', instrument: 'piano' };
   const forms = Array.isArray(form) ? form : null;
   e.forms = forms;
-  const build = f => {
+  const build = (f, ov = {}) => {
+    const oct = ov.octs || octD;
+    const base = ov.octs ? (oct >= 3 ? 48 : 60) : baseD;
     if (Array.isArray(k)) { // chromatic contrary / sixth: [lh, rh]
       const lh = atOrAbove(parseNote(k[0]).pc, kind === 'chromsixth' ? 48 : 55);
       const rh = k[0] === k[1] ? lh : atOrAbove(parseNote(k[1]).pc, lh + 1);
@@ -101,6 +103,8 @@ function pianoEntry(kind, k, form, o, oct, base, g) {
     return { rh, lh: rh.map(m => m - 12), names: spellScale(key.tonic, type), namesDown: type === 'melodic' ? spellScale(key.tonic, 'natural') : null };
   };
   e.build = build;
+  if (!o.fifth) e.octs = octD;
+  e.maxOcts = 4;
   const kname = Array.isArray(k) ? (k[0] === k[1] ? `starting on ${pretty(k[0])}` : `LH ${pretty(k[0])}, RH ${pretty(k[1])}`) : k;
   e.label = kind === 'dom7' ? `in the key of ${pretty(k)}` : ['chromatic', 'wholetone', 'dim7'].includes(kind) ? `starting on ${pretty(k)}` : kname + (typeof form === 'string' ? ` (${form})` : '');
   e.short = e.label;
@@ -140,10 +144,13 @@ function guitarRows(g) {
     const opts = { fifth: range === 'fifth', toTwelfth: range === '12th' };
     const start = atOrAbove(parseNote(tonic).pc, 40);
     const e = { id, kind, instrument: 'guitar', hands: 'one', tempo: { bpm: kind === 'scale' ? T.scale : T.arp, unit: 'crotchet', per } };
+    if (typeof range === 'number') e.octs = octs;
+    e.maxOcts = 3;
+    e.movable = true;
     const rangeText = range === 'fifth' ? 'to the 5th' : range === '12th' ? 'to the 12th' : OCT(octs);
     if (kind === 'scale') {
       const type = scaleWord(rest);
-      e.build = () => ({ rh: scaleSeq(start, type, octs, opts), names: spellScale(tonic, type), namesDown: type === 'melodic' ? spellScale(tonic, 'natural') : null });
+      e.build = (f, ov = {}) => ({ rh: scaleSeq(ov.start ?? start, type, ov.octs || octs, opts), names: spellScale(tonic, type), namesDown: type === 'melodic' ? spellScale(tonic, 'natural') : null });
       e.label = `${tonic} ${SCALE_TYPES[type].name}${extra ? ' (' + extra + ')' : ''}`;
       e.sub = rangeText;
       e.request = { what: SCALE_TYPES[type].name + ' scale' };
@@ -155,9 +162,10 @@ function guitarRows(g) {
       if (kind === 'dom7on') { type = '7'; name = `${tonic}7 (${extra})`; }
       if (kind === 'dim7') { type = 'dim7'; name = `diminished 7th starting and finishing on ${tonic}`; }
       const s2 = atOrAbove(parseNote(root).pc, 40);
-      e.build = () => {
-        let rh = arpSeq(s2, type, octs, opts);
-        if (kind === 'broken') rh = brokenChord(s2, type, octs, opts.toTwelfth);
+      e.build = (f, ov = {}) => {
+        const st = ov.start ?? s2, n = ov.octs || octs;
+        let rh = arpSeq(st, type, n, opts);
+        if (kind === 'broken') rh = brokenChord(st, type, n, opts.toTwelfth);
         return { rh, names: spellChord(root, type) };
       };
       e.label = (kind === 'broken' ? 'Broken chord: ' : kind === 'dim7' || kind === 'dom7on' ? '' : 'Arpeggio: ') + name;
@@ -206,13 +214,15 @@ function bassRows(g) {
           const high = title.startsWith('High');
           const s = high ? atOrAbove(parseNote(root).pc, 43) : start;
           e.chord = code.startsWith('chord:');
-          e.build = () => (e.chord ? { chord: CHORD_TYPES[type].iv.map(i => s + i), rh: arpSeq(s, type, 1), names: spellChord(root, type) }
-            : { rh: arpSeq(s, type, 1), names: spellChord(root, type) });
+          e.build = (f, ov = {}) => (e.chord ? { chord: CHORD_TYPES[type].iv.map(i => s + i), rh: arpSeq(s, type, 1), names: spellChord(root, type) }
+            : { rh: arpSeq(ov.start ?? s, type, ov.octs || 1), names: spellChord(root, type) });
+          if (!e.chord) { e.octs = 1; e.maxOcts = 3; e.movable = true; }
           e.label = `${root} ${tname}`;
           e.request = { what: e.chord ? 'chord' : 'arpeggio' };
         } else {
           const type = code === 'major2' ? 'major' : code;
-          e.build = () => ({ rh: scaleSeq(start, type, octs), names: spellScale(root, type) });
+          e.build = (f, ov = {}) => ({ rh: scaleSeq(ov.start ?? start, type, ov.octs || octs), names: spellScale(root, type) });
+          e.octs = octs; e.maxOcts = 3; e.movable = true;
           e.label = `${root} ${tname}`;
           e.request = { what: 'scale' };
         }

@@ -77,13 +77,42 @@ export function bindTuning(root, inst, idPrefix, onChange) {
 }
 
 // Places a run of notes on the player's neck. Frets are counted from the nut.
-export function placeRun(seq, inst) {
+export function placeRun(seq, inst, firstString = null) {
   const t = tuningOf(inst);
   // a run that goes below the capo is shown without it
   const capo = Math.min(...seq) < Math.min(...t.open) ? 0 : t.capo;
-  const out = placeOnNeck(seq, t.strings.map(m => m + capo)).map(p => ({ ...p, f: p.f + capo }));
+  const out = placeOnNeck(seq, t.strings.map(m => m + capo), firstString === null ? 17 : 22, firstString).map(p => ({ ...p, f: p.f + capo }));
   out.capoOff = capo !== t.capo;
   return out;
+}
+
+// Places on the neck where a run can be played: makeSeq(startMidi) gives the notes.
+// Returns [{start, string, fret, label, sig}] ordered up the neck.
+const STRING_WORD = n => ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][n - 1];
+export function runPositions(makeSeq, inst, tonicPc) {
+  const t = tuningOf(inst);
+  const open = t.open, low = Math.min(...open);
+  const names = t.notes.split(' ');
+  const out = [], seen = new Set();
+  for (let m = low; m <= low + 30; m++) {
+    if (pc(m) !== tonicPc) continue;
+    const seq = makeSeq(m);
+    if (Math.min(...seq) < low) continue;
+    for (let k = 0; k < open.length; k++) {
+      const f0 = m - open[k];
+      if (f0 < 0 || f0 > 14) continue;
+      const placed = placeOnNeck(seq, open, 22, k);
+      if (placed[0].s !== k || placed.some(p => p.f < 0 || p.f > 21 || open[p.s] + p.f !== p.m)) continue;
+      const sig = placed.map(p => p.s + ':' + p.f).join(',');
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const fret = f0 + t.capo;
+      const top = Math.max(...placed.map(p => p.f)) + t.capo;
+      out.push({ start: m, string: k, fret, sig,
+        label: `${names[k]} string (${STRING_WORD(open.length - k)}), ${f0 === 0 ? (t.capo ? 'at the capo' : 'open') : 'fret ' + fret}, to fret ${top}` });
+    }
+  }
+  return out.sort((a, b) => a.fret - b.fret || a.string - b.string);
 }
 
 // Chord shapes for the current guitar tuning: [{frets (from the nut, null = muted), label}].
