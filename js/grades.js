@@ -10,8 +10,11 @@ import { micError } from './listen.js';
 import { data, save, dayKey, INSTRUMENTS } from './store.js';
 import { $, segSet, segOn, openSheet, play, stopPlayback, pulse, pick } from './ui.js';
 import { renderReading, leaveReading } from './reading.js';
+import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 
-const S = { sec: 'tech', key: {}, quiz: null };
+const leaveAllReading = () => { leaveReading(); leaveSight(); leaveRhythm(); };
+
+const S = { sec: 'tech', key: {}, quiz: null, rsub: 'notes' };
 const inst = () => data.prefs.gInst || 'piano';
 const grade = () => data.grades[inst()] ?? 1;
 const VOICE = { piano: 'piano', guitar: 'guitar', bass: 'bass' };
@@ -63,12 +66,20 @@ export function renderGrades() {
   $('g-tun').innerHTML = tuningControls(i, 'g');
   segSet('g-sec', S.sec);
   $('subtitle').textContent = `${INSTRUMENTS.find(x => x.id === i).name} · ${GRADE_NAMES[i][g]}`;
-  leaveReading();
+  leaveAllReading();
   const body = $('g-body');
   if (S.sec === 'tech') body.innerHTML = techHtml(i, g);
   else if (S.sec === 'chords') body.innerHTML = chordsHtml(i, g);
   else if (S.sec === 'quiz') { body.innerHTML = quizHtml(); newQuiz(); }
-  else renderReading(body, i, g);
+  else {
+    body.innerHTML = `<div class="seg" id="g-rsub" role="radiogroup" aria-label="Reading"><button data-v="notes">Notes</button><button data-v="sight">Sight-reading</button><button data-v="rhythm">Rhythm</button></div><div id="g-rbody"></div>`;
+    segSet('g-rsub', S.rsub);
+    segOn('g-rsub', v => { if (v === S.rsub) return; S.rsub = v; renderGrades(); });
+    const rb = $('g-rbody');
+    if (S.rsub === 'sight') renderSight(rb, i, g);
+    else if (S.rsub === 'rhythm') renderRhythm(rb, i, g);
+    else renderReading(rb, i, g);
+  }
 }
 
 function techHtml(i, g) {
@@ -448,7 +459,7 @@ export function initGrades() {
   });
 }
 
-export function leaveGrades() { leaveReading(); }
+export function leaveGrades() { leaveAllReading(); }
 
 // Progress for every instrument at its chosen grade (for the Today page).
 export function allProgress() {
