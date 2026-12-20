@@ -56,7 +56,7 @@ function toast(msg, undo) {
 }
 
 // The picture at the top of Today, for the chosen instrument.
-const PICS = { guitar: 'guitar', bass: 'bass' };
+const PICS = { piano: 'piano', guitar: 'guitar', bass: 'bass' };
 const BOARD = { piano: 'ABRSM', guitar: 'Trinity Acoustic and Rock & Pop', bass: 'RSL and Trinity Rock & Pop' };
 function renderBanner() {
   const i = data.prefs.instrument, name = INSTRUMENTS.find(x => x.id === i).name;
