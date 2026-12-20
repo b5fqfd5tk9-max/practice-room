@@ -690,3 +690,7 @@ body.sheet-open { overflow: hidden; }
 .plpic img { width: 100%; height: 100%; object-fit: cover; object-position: right 40%; display: block; }
 .plpic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 14 30 / 0.5), transparent 60%); }
 @media (min-width: 1024px) { .plpic { margin: -20px -22px 2px; height: 120px; } }
+/* Plan cards: the card's own gap does the spacing, not paragraph margins */
+#g-plan .card > p, #g-plan .card > .pltime, .plancard > p { margin: 0; }
+#g-plan .card > h2 + p.small, .plancard > h2 + p.small { margin-top: -6px; }
+#g-plan .card > .pltime { margin-block: 4px; }
