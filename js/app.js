@@ -3,7 +3,7 @@ import { initPractice, renderPractice } from './practice.js';
 import { initPiano, leavePiano } from './piano.js';
 import { initChords, gotoExplore } from './chords.js';
 import { initMetronome, setMetronome } from './metronome.js';
-import { initTuner, stopTuner, refreshTuner } from './tuner.js';
+import { initTuner, stopTuner, refreshTuner, tunerFor } from './tuner.js';
 import { initGrades, renderGrades, leaveGrades, allProgress, gotoGrades, showSec, gradesSec } from './grades.js';
 import { initAural, renderAural, leaveAural } from './aural.js';
 import { initSheet, closeSheet, segSet, segOn } from './ui.js';
@@ -123,6 +123,8 @@ function setInstrument(v) {
   data.prefs.instrument = data.prefs.gInst = v;
   save();
   gotoExplore({ inst: v });
+  if (current === 'tools' && sub.tools === 'tuner') stopTuner();
+  tunerFor(v);
   renderInstSwitch();
   if (current === 'today') { renderPractice(); renderGradeCards(); }
   if (current === 'grades') renderGrades();
@@ -162,6 +164,7 @@ function route() {
   ts.hidden = !TABS[tab].pages;
   ts.innerHTML = (TABS[tab].pages || []).map(x => `<button data-v="${tab}/${x[0]}" aria-pressed="${x[0] === page}">${x[1]}</button>`).join('');
   $('inst-sw').hidden = tab === 'settings';
+  document.body.dataset.tab = tab;
   renderInstSwitch();
   $('title').textContent = TABS[tab].name;
   $('subtitle').textContent = '';
@@ -196,6 +199,7 @@ $('p-grades').addEventListener('click', e => {
 segOn('inst-sw', setInstrument);
 segOn('t-sub', v => { location.hash = v; });
 if (data.prefs.gInst !== data.prefs.instrument) { data.prefs.gInst = data.prefs.instrument; save(); }
+tunerFor(data.prefs.instrument);
 // Sounds: download in the background now, decode at the first touch (audio needs a gesture on iPhone).
 for (const v of ['piano', 'guitar', 'bass']) preload(v);
 addEventListener('pointerdown', () => { for (const v of ['piano', 'guitar', 'bass']) soundReady(v); }, { once: true, capture: true });

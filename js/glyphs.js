@@ -41,3 +41,16 @@ export function acc(a, cx, cy, g, cls = '') {
   else d = `M${P(-0.45, -0.45)} L${P(-0.2, -0.45)} L${P(0, -0.2)} L${P(0.2, -0.45)} L${P(0.45, -0.45)} L${P(0.45, -0.2)} L${P(0.2, 0)} L${P(0.45, 0.2)} L${P(0.45, 0.45)} L${P(0.2, 0.45)} L${P(0, 0.2)} L${P(-0.2, 0.45)} L${P(-0.45, 0.45)} L${P(-0.45, 0.2)} L${P(-0.2, 0)} L${P(-0.45, -0.2)} Z`;
   return `<path d="${d}" class="gacc ${cls}"/>`;
 }
+
+// rest(dur, cx, y, g): crotchet (12), quaver (6) and semiquaver (3) rests, centred on the middle line y.
+export function rest(dur, cx, y, g) {
+  const P = (dx, dy) => `${f(cx + dx * g)},${f(y + dy * g)}`;
+  const sw = f(0.2 * g);
+  if (dur >= 12) {
+    const d = `M${P(-0.3, -1.5)} L${P(0.3, -0.75)} C${P(-0.1, -0.4)} ${P(-0.25, -0.2)} ${P(-0.2, -0.05)} L${P(0.35, 0.6)} C${P(-0.25, 0.35)} ${P(-0.45, 0.85)} ${P(-0.05, 1.25)}`;
+    return `<g class="grest"><path d="${d}" class="gs" style="stroke-width:${f(0.28 * g)}px"/></g>`;
+  }
+  const hook = dy => `<circle cx="${f(cx - 0.3 * g)}" cy="${f(y + (dy - 0.05) * g)}" r="${f(0.24 * g)}"/><path d="M${P(-0.35, dy + 0.1)} C${P(-0.05, dy + 0.25)} ${P(0.25, dy + 0.05)} ${P(0.4, dy - 0.25)}" class="gs" style="stroke-width:${sw}px"/>`;
+  if (dur >= 6) return `<g class="grest">${hook(-0.5)}<path d="M${P(0.4, -0.75)} L${P(-0.05, 1.0)}" class="gs" style="stroke-width:${sw}px"/></g>`;
+  return `<g class="grest">${hook(-0.5)}${hook(0.5)}<path d="M${P(0.45, -0.75)} L${P(-0.15, 1.5)}" class="gs" style="stroke-width:${sw}px"/></g>`;
+}

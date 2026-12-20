@@ -699,3 +699,14 @@ body.sheet-open { overflow: hidden; }
 .gclef .gs { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .gacc { fill: var(--ink); }
 .gacc.good { fill: var(--good); } .gacc.bad { fill: var(--bad); }
+.grest { fill: var(--ink); }
+.grest .gs { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+/* The grade card shows only what each tab needs: Exam just the grade; Musicianship the grade and tuning */
+body[data-tab=exam] .ghead .bar, body[data-tab=exam] #g-count, body[data-tab=exam] #g-tun, body[data-tab=exam] #g-src,
+body[data-tab=mus] .ghead .bar, body[data-tab=mus] #g-count, body[data-tab=mus] #g-src { display: none; }
+#g-rsub button { white-space: nowrap; }
+.pagesw:has(> button:nth-child(4)) button { font-size: 14px; }
+.bantext { text-shadow: 0 1px 8px rgb(0 0 0 / 0.7); }
+.timer .btns button { white-space: nowrap; }
+@media (min-width: 1024px) { #k-kb svg { max-height: 240px; width: auto; max-width: 100%; display: block; margin: 0 auto; } }
+body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: minmax(260px, 420px); }

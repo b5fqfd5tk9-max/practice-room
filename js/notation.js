@@ -1,6 +1,6 @@
 // Graded sight-reading pieces and rhythms, and drawing them as notation.
 // Durations are in ticks: crotchet = 12, quaver = 6, semiquaver = 3, triplet quaver = 4.
-import { clef as clefG, acc as accG } from './glyphs.js';
+import { clef as clefG, acc as accG, rest as restG } from './glyphs.js';
 import { spellScale, parseNote, LETTERS } from './music.js';
 import { pick } from './ui.js';
 
@@ -347,9 +347,7 @@ export function drawPiece(p, { barsPerLine = 2, width = 340 } = {}) {
         for (const q of placed) {
           const { e, x } = q;
           if (e.rest) {
-            const glyph = { 3: '𝄿', 6: '𝄾', 12: '𝄽', 18: '𝄽', 24: '𝄼', 36: '𝄼', 48: '𝄻' }[e.dur] || '𝄽';
-            const ry = top + 2 * GAP + (e.dur === 6 ? 12 : e.dur === 3 ? 16 : 14);
-            const bar = e.dur >= 24 ? `<rect x="${x - 6}" y="${e.dur === 48 ? top + GAP : top + 2 * GAP - 5}" width="12" height="5" class="restbar"/>` : `<text x="${x}" y="${ry}" class="rest">${glyph}</text>`;
+            const bar = e.dur >= 24 ? `<rect x="${x - 6}" y="${e.dur === 48 ? top + GAP : top + 2 * GAP - 5}" width="12" height="5" class="restbar"/>` : restG(e.dur, x, top + 2 * GAP, GAP);
             out += bar;
             if ([18, 36].includes(e.dur)) out += `<circle cx="${x + 10}" cy="${top + 1.5 * GAP}" r="1.8" class="dot"/>`;
             continue;

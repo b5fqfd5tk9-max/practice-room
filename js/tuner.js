@@ -96,6 +96,11 @@ async function toggle() {
 }
 
 export function refreshTuner() { fillSelect(); drawStrings(); }
+// The instrument switch: guitar and bass use their tuning, piano the chromatic tuner.
+export function tunerFor(inst) {
+  S.inst = inst === 'piano' ? 'chromatic' : inst;
+  refreshTuner();
+}
 
 export function stopTuner() {
   stopListening();
