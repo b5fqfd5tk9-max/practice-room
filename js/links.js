@@ -8,7 +8,7 @@ export const TARGETS = [
   { id: 'sight', label: 'Musicianship: sight-reading', t: { v: 'grades', sec: 'reading', rsub: 'sight' } },
   { id: 'rhythm', label: 'Musicianship: rhythm reading', t: { v: 'grades', sec: 'reading', rsub: 'rhythm' } },
   { id: 'pieces', label: 'Exam: pieces and songs', t: { v: 'grades', sec: 'pieces' } },
-  { id: 'quiz', label: 'Exam: mock exam (scales on request)', t: { v: 'grades', sec: 'quiz' } },
+  { id: 'quiz', label: 'Exam: mock exam and scales trainer', t: { v: 'grades', sec: 'quiz' } },
   { id: 'plan', label: 'Exam: plan', t: { v: 'grades', sec: 'plan' } },
   { id: 'aural', label: 'Musicianship: aural tests', t: { v: 'aural' } },
   { id: 'explore', label: 'Technique: chord and scale reference', t: { v: 'explore', sub: 'chords' } },

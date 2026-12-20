@@ -719,3 +719,30 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .parts .tog.off { opacity: 0.45; }
 .jamlink { margin-left: 6px; }
 .chbtns { display: flex; gap: 8px; flex: none; }
+
+/* Mock exam and scales trainer */
+#g-body > #g-mock { grid-column: 1 / -1; }
+#g-mock { display: grid; gap: 12px; }
+.qstate { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 15px; }
+.count { font-size: 32px; color: var(--ink, inherit); font-family: var(--serif); }
+.count.go { color: var(--accent, #9a6f08); }
+.qmark button { min-width: 0; }
+.linkish { background: none; border: 0; text-decoration: underline; color: var(--muted); min-height: 44px; }
+.weak { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.bands { display: grid; gap: 6px; }
+.band { text-align: left; display: grid; gap: 2px; padding: 10px 12px; }
+.band span { font-size: 14px; color: var(--muted); }
+.band.on { outline: 2px solid var(--accent, #9a6f08); }
+.marksel button { min-width: 40px; }
+.mkprog { display: flex; gap: 4px; margin-bottom: 8px; }
+.mkprog i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.mkprog i.done { background: var(--accent, #9a6f08); opacity: .5; }
+.mkprog i.on { background: var(--accent, #9a6f08); }
+.mkres { font-size: 18px; }
+.mktable { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.mktable td, .mktable th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.mktable td:last-child, .mktable th:last-child { text-align: right; }
+.mkhist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.mkhist li { display: grid; grid-template-columns: 7em 3em 1fr; align-items: center; gap: 8px; position: relative; padding-bottom: 6px; }
+.mkhist li i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent, #9a6f08); border-radius: 2px; }
+.btns.center { justify-content: center; }

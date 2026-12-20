@@ -15,6 +15,7 @@ import { renderReading, leaveReading } from './reading.js';
 import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
 import { renderPlan } from './plan.js';
+import { renderMock, leaveMock } from './mock.js';
 import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
 import { parseNote as pn, LETTERS } from './music.js';
 
@@ -73,10 +74,11 @@ export function renderGrades() {
   segSet('g-sec', S.sec);
   $('subtitle').textContent = `${INSTRUMENTS.find(x => x.id === i).name} · ${GRADE_NAMES[i][g]}`;
   leaveAllReading();
+  leaveMock();
   const body = $('g-body');
   if (S.sec === 'tech') body.innerHTML = techHtml(i, g);
   else if (S.sec === 'chords') body.innerHTML = chordsHtml(i, g);
-  else if (S.sec === 'quiz') { body.innerHTML = quizHtml(); newQuiz(); }
+  else if (S.sec === 'quiz') { body.innerHTML = '<div id="g-mock"></div>'; renderMock($('g-mock'), i, g, { items: allTech, requestText, openItem, renderSight, leaveSight }); }
   else if (S.sec === 'plan') { body.innerHTML = '<div id="g-plan"></div>'; renderPlan($('g-plan'), i); }
   else if (S.sec === 'pieces') { body.innerHTML = '<div id="g-pieces"></div>'; renderPieces($('g-pieces'), i); }
   else {
@@ -118,16 +120,7 @@ function chordsHtml(i, g) {
   </div>`).join('')}`;
 }
 
-// ---------- quiz ----------
-function quizHtml() {
-  return `<div class="card quiz">
-    <p class="small">Like the examiner, the app asks for something from this grade at random. Play it from memory, then open it to check.</p>
-    <div id="q-ask" class="ask"></div>
-    <div class="btns"><button id="q-open" class="primary big">Check it</button><button id="q-next" class="big">Next request</button></div>
-    <p id="q-tally" class="small"></p>
-  </div>`;
-}
-
+// ---------- requests worded as the examiner would ----------
 function requestText(e, r) {
   const what = e.request?.what || '';
   let main;
@@ -137,18 +130,6 @@ function requestText(e, r) {
   let form = '';
   if (e.forms) form = e.forms.length === 3 ? 'natural, harmonic or melodic, at your choice' : 'harmonic or melodic, at your choice';
   return { main, detail: [e.sub, r.spec, form].filter(Boolean).join(' · ') };
-}
-
-function newQuiz() {
-  const items = allTech(inst(), grade());
-  if (!items.length) { $('q-ask').textContent = 'Nothing to ask at this grade.'; return; }
-  let x;
-  do x = pick(items); while (items.length > 1 && S.quiz && x.e.id === S.quiz.e.id);
-  S.quiz = x;
-  const t = requestText(x.e, x.r);
-  $('q-ask').innerHTML = `<b>${esc(t.main)}</b><span>${esc(t.detail)}</span>`;
-  S.quizCount = (S.quizCount || 0) + 1;
-  $('q-tally').textContent = `Request ${S.quizCount} this session.`;
 }
 
 // ---------- item sheet: scales and arpeggios ----------
@@ -614,8 +595,7 @@ export function initGrades() {
       const r = S.chordRows[+b.dataset.cr];
       const e = r.entries[+b.dataset.e];
       if (e.isSeq) openSeq(e, r); else if (e.build) openItem(e, r); else openChord(e, r);
-    } else if (b.id === 'q-next') newQuiz();
-    else if (b.id === 'q-open' && S.quiz) openItem(S.quiz.e, S.quiz.r);
+    }
   });
 }
 
