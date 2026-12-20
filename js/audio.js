@@ -20,29 +20,45 @@ export function audio() {
 }
 
 // ---------- Recorded instrument samples ----------
-// Piano: Salamander Grand Piano (Alexander Holm, CC BY 3.0), one recording every three semitones.
-// Guitar and bass: Musyng Kite soundfont (CC BY-SA 3.0) as rendered by midi-js-soundfonts, one every two semitones.
-// Notes in between are re-pitched by a semitone or less.
+// Real recordings (sounds/real), see sounds/CREDITS.md:
+//   piano: Salamander Grand Piano (Alexander Holm, CC BY 3.0), one recording every three semitones.
+//   steel guitar: University of Iowa; nylon guitar: Freesound (quartertone); electric guitar: Karoryfer;
+//     all as edited by tonejs-instruments (Nicholas Brosowsky, CC BY 3.0).
+//   electric basses: Karoryfer Black And Blue Basses (CC0), soft and loud layers.
+//   Rhodes: jRhodes3d (Jeff Learman, CC BY 4.0). Strings and plucked double bass: VSCO 2 CE (Versilian, CC0).
+//   drums: Virtuosity Drums (CC0), close, overhead and room microphones mixed.
+// The older Musyng Kite soundfont sounds stay as choices, and fill in notes beyond a real recording's range.
+// notes: the MIDI notes recorded; layers: loudness layers, files named note_layer.mp3; split: the gain from
+// which the loud layer is used; fx: 'amp' sends the guitar through an amp and speaker simulation.
+const MK = dir => ({ dir: 'mk/' + dir, lo: dir.includes('bass') ? 22 : 34, hi: dir.includes('bass') ? 70 : 90, step: 2 });
 export const SOUNDS = {
   piano: [{ id: 'grand', name: 'Grand piano', dir: 'salamander', lo: 21, hi: 108, step: 3 }],
   guitar: [
-    { id: 'steel', name: 'Steel acoustic', dir: 'mk/acoustic_guitar_steel', lo: 34, hi: 90, step: 2 },
-    { id: 'nylon', name: 'Nylon classical', dir: 'mk/acoustic_guitar_nylon', lo: 34, hi: 90, step: 2 },
-    { id: 'clean', name: 'Clean electric', dir: 'mk/electric_guitar_clean', lo: 34, hi: 90, step: 2 },
-    { id: 'drive', name: 'Overdriven rock', dir: 'mk/overdriven_guitar', lo: 34, hi: 90, step: 2 },
+    { id: 'steel', name: 'Steel acoustic', dir: 'real/guitar_steel', notes: [38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74], fill: 'sf-steel' },
+    { id: 'nylon', name: 'Nylon classical', dir: 'real/guitar_nylon', notes: [35, 38, 40, 42, 44, 45, 47, 49, 50, 52, 54, 55, 57, 59, 61, 63, 64, 66, 68, 69, 71, 73, 76, 78, 79, 80, 81, 82], fill: 'sf-nylon' },
+    { id: 'clean', name: 'Clean electric', dir: 'real/guitar_electric', notes: [37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84], fill: 'sf-clean' },
+    { id: 'drive', name: 'Overdriven rock', dir: 'real/guitar_electric', notes: [37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84], fx: 'amp', fill: 'sf-clean' },
+    { id: 'sf-steel', name: 'Steel acoustic (soundfont)', ...MK('acoustic_guitar_steel') },
+    { id: 'sf-nylon', name: 'Nylon classical (soundfont)', ...MK('acoustic_guitar_nylon') },
+    { id: 'sf-clean', name: 'Clean electric (soundfont)', ...MK('electric_guitar_clean') },
+    { id: 'sf-drive', name: 'Overdriven rock (soundfont)', ...MK('overdriven_guitar') },
   ],
   bass: [
-    { id: 'finger', name: 'Fingerstyle', dir: 'mk/electric_bass_finger', lo: 22, hi: 70, step: 2 },
-    { id: 'pick', name: 'Picked', dir: 'mk/electric_bass_pick', lo: 22, hi: 70, step: 2 },
+    { id: 'finger', name: 'Fingerstyle', dir: 'real/bass_finger', keys: ['23_0', '23_1', '24_0', '24_1', '25_0', '25_1', '26_0', '26_1', '27_0', '27_1', '28_0', '28_1', '29_0', '29_1', '30_0', '30_1', '31_0', '31_1', '32_0', '32_1', '33_0', '33_1', '34_0', '34_1', '35_0', '35_1', '36_0', '36_1', '37_0', '37_1', '38_0', '38_1', '39_0', '39_1', '40_0', '40_1', '41_0', '41_1', '42_0', '42_1', '43_0', '43_1', '44_0', '44_1', '45_0', '45_1', '46_0', '46_1', '47_0', '47_1', '48_0', '48_1', '49_0', '49_1', '50_0', '50_1', '51_0', '51_1', '52_0', '52_1', '53_0', '53_1', '54_0', '54_1', '55_0', '55_1', '56_0', '56_1', '57_0', '57_1', '58_0', '58_1', '59_0', '59_1', '60_0', '60_1', '61_0', '61_1', '62_0', '62_1', '63_0', '63_1', '64_0', '64_1'], split: 0.43, fill: 'sf-finger' },
+    { id: 'pick', name: 'Picked', dir: 'real/bass_pick', keys: ['23_0', '23_1', '24_0', '24_1', '25_0', '25_1', '26_0', '26_1', '27_0', '27_1', '28_0', '28_1', '29_0', '29_1', '30_0', '30_1', '31_0', '31_1', '32_0', '32_1', '33_0', '33_1', '34_0', '34_1', '35_0', '35_1', '36_0', '36_1', '37_0', '37_1', '38_0', '38_1', '39_0', '39_1', '40_0', '40_1', '41_0', '41_1', '42_0', '42_1', '43_0', '43_1', '44_0', '44_1', '45_0', '45_1', '46_0', '46_1', '47_0', '47_1', '48_0', '48_1', '49_0', '49_1', '50_0', '50_1', '51_0', '51_1', '52_0', '52_1', '53_0', '53_1', '54_0', '54_1', '55_0', '55_1', '56_0', '56_1', '57_0', '57_1', '58_0', '58_1', '59_0', '59_1', '60_0', '60_1', '61_0', '61_1', '62_0', '62_1', '63_0', '63_1'], split: 0.43, fill: 'sf-pick' },
+    { id: 'sf-finger', name: 'Fingerstyle (soundfont)', ...MK('electric_bass_finger') },
+    { id: 'sf-pick', name: 'Picked (soundfont)', ...MK('electric_bass_pick') },
   ],
-  drums: [{ id: 'kit', name: 'Drum kit', dir: 'drums', files: ['kick', 'snare1', 'snare2', 'snare3', 'ghost', 'stick', 'hat1', 'hat2', 'hat3', 'open', 'crash', 'ride1', 'ride2', 'bell', 'shaker1', 'shaker2', 'tamb1', 'tamb2', 'clave', 'clap1', 'clap2', 'cowbell'] }],
-  // Jam only: more Musyng Kite instruments, fetched the first time a genre uses them
-  epiano: [{ id: 'ep', name: 'Electric piano', dir: 'mk/electric_piano_1', lo: 36, hi: 88, step: 2 }],
+  drums: [{ id: 'kit', name: 'Drum kit', dir: 'real/kit', files: ["kick_0a", "kick_0b", "kick_1a", "kick_1b", "kick_2a", "kick_2b", "snare_0a", "snare_0b", "snare_1a", "snare_1b", "snare_2a", "snare_2b", "ghost_0a", "ghost_0b", "xstick_0a", "xstick_0b", "xstick_1a", "xstick_1b", "hat_0a", "hat_0b", "hat_1a", "hat_1b", "hat_2a", "hat_2b", "open_0a", "open_0b", "open_1a", "open_1b", "pedal_0a", "pedal_1a", "ride_0a", "ride_0b", "ride_1a", "ride_1b", "ride_2a", "ride_2b", "bell_0a", "bell_1a", "crash_0a", "crash_1a", "shaker_0a", "shaker_0b", "shaker_0c", "shaker_0d", "tamb_0a", "tamb_0b", "tamb_0c", "clave_0a", "clave_0b", "cowbell_0a", "cowbell_0b", "stick_0a", "clap_0a", "clap_0b"] }],
+  // Jam only, fetched the first time a genre uses them
+  epiano: [{ id: 'ep', name: 'Electric piano', dir: 'real/epiano', keys: ['29_0', '29_1', '35_0', '35_1', '40_0', '40_1', '45_0', '45_1', '50_0', '50_1', '55_0', '55_1', '59_0', '59_1', '62_0', '62_1', '65_0', '65_1', '71_0', '71_1', '76_0', '76_1', '81_0', '81_1', '86_0', '86_1', '91_0', '91_1', '96_0', '96_1'], split: 0.17 }],
   organ: [{ id: 'organ', name: 'Organ', dir: 'mk/drawbar_organ', lo: 36, hi: 88, step: 2 }],
-  strings: [{ id: 'strings', name: 'Strings', dir: 'mk/string_ensemble_1', lo: 36, hi: 88, step: 2 }],
-  upright: [{ id: 'upright', name: 'Upright bass', dir: 'mk/acoustic_bass', lo: 24, hi: 60, step: 2 }],
+  strings: [{ id: 'strings', name: 'Strings', dir: 'real/strings', keys: ['36_0', '36_1', '40_0', '40_1', '43_0', '43_1', '47_0', '47_1', '48_0', '48_1', '50_0', '50_1', '52_0', '52_1', '53_0', '53_1', '55_0', '55_1', '57_0', '57_1', '59_0', '59_1', '60_0', '60_1', '62_0', '62_1', '64_0', '64_1', '65_0', '65_1', '66_0', '66_1', '67_0', '67_1', '69_0', '69_1', '71_0', '71_1', '72_0', '72_1', '74_0', '74_1', '76_0', '76_1', '77_0', '77_1', '79_0', '79_1', '83_0', '83_1', '86_0', '86_1'], split: 0.15 }],
+  upright: [{ id: 'upright', name: 'Upright bass', dir: 'real/upright', keys: ['28_0', '28_1', '30_0', '30_1', '31_0', '31_1', '34_0', '34_1', '36_0', '36_1', '38_0', '40_0', '40_1', '42_0', '44_0', '45_0', '49_0', '52_0', '56_0', '59_0'], split: 0.43 }],
   synthbass: [{ id: 'synth', name: 'Synth bass', dir: 'mk/synth_bass_1', lo: 24, hi: 60, step: 2 }],
 };
+// Drum pieces and their loudness layers, each a list of alternate takes.
+const KIT_LAYERS = {"kick": [["kick_0a", "kick_0b"], ["kick_1a", "kick_1b"], ["kick_2a", "kick_2b"]], "snare": [["snare_0a", "snare_0b"], ["snare_1a", "snare_1b"], ["snare_2a", "snare_2b"]], "ghost": [["ghost_0a", "ghost_0b"]], "xstick": [["xstick_0a", "xstick_0b"], ["xstick_1a", "xstick_1b"]], "hat": [["hat_0a", "hat_0b"], ["hat_1a", "hat_1b"], ["hat_2a", "hat_2b"]], "open": [["open_0a", "open_0b"], ["open_1a", "open_1b"]], "pedal": [["pedal_0a"], ["pedal_1a"]], "ride": [["ride_0a", "ride_0b"], ["ride_1a", "ride_1b"], ["ride_2a", "ride_2b"]], "bell": [["bell_0a"], ["bell_1a"]], "crash": [["crash_0a"], ["crash_1a"]], "shaker": [["shaker_0a", "shaker_0b", "shaker_0c", "shaker_0d"]], "tamb": [["tamb_0a", "tamb_0b", "tamb_0c"]], "clave": [["clave_0a", "clave_0b"]], "cowbell": [["cowbell_0a", "cowbell_0b"]], "stick": [["stick_0a"]], "clap": [["clap_0a", "clap_0b"]]};
 const DEFAULT_SOUND = { piano: 'grand', guitar: 'steel', bass: 'finger', drums: 'kit' };
 const banks = {}; // dir -> {raw: Promise<Map>, buffers: Map|null, decoding: Promise|null}
 
@@ -59,22 +75,32 @@ export function setSound(voice, id) {
   preload(voice);
 }
 
+// The files a sound is made of: [key, file name]. Notes are keyed note_layer.
+function filesOf(s) {
+  if (s.files) return s.files.map(f => [f, f]);
+  if (s.keys) return s.keys.map(k => [k, k]); // note_layer, where not every note has every layer
+  const notes = s.notes || Array.from({ length: Math.floor((s.hi - s.lo) / (s.step || 3)) + 1 }, (_, i) => s.lo + i * (s.step || 3));
+  const out = [];
+  for (const m of notes) {
+    if (s.layers) for (let l = 0; l < s.layers; l++) out.push([`${m}_${l}`, `${m}_${l}`]);
+    else out.push([`${m}_0`, `${m}`]);
+  }
+  return out;
+}
+
 function fetchRaw(s) {
   if (!banks[s.dir]) {
     const raw = (async () => {
       const map = new Map();
-      const notes = [];
-      if (s.files) notes.push(...s.files);
-      else for (let m = s.lo; m <= s.hi; m += s.step || 3) notes.push(m);
-      await Promise.all(notes.map(async m => {
+      await Promise.all(filesOf(s).map(async ([key, f]) => {
         try {
-          const r = await fetch(`sounds/${s.dir}/${m}.mp3`);
-          if (r.ok) map.set(m, await r.arrayBuffer());
+          const r = await fetch(`sounds/${s.dir}/${f}.mp3`);
+          if (r.ok) map.set(key, await r.arrayBuffer());
         } catch (e) { /* offline and not cached yet */ }
       }));
       return map;
     })();
-    banks[s.dir] = { raw, buffers: null, decoding: null };
+    banks[s.dir] = { raw, buffers: null, layers: null, decoding: null };
   }
   return banks[s.dir];
 }
@@ -86,10 +112,17 @@ function decode(s) {
     const raw = await b.raw;
     const a = audio();
     const out = new Map();
-    await Promise.all([...raw].map(async ([m, buf]) => {
-      try { out.set(m, await a.decodeAudioData(buf.slice(0))); } catch (e) { /* skip a bad file */ }
+    await Promise.all([...raw].map(async ([k, buf]) => {
+      try { out.set(k, await a.decodeAudioData(buf.slice(0))); } catch (e) { /* skip a bad file */ }
     }));
-    if (out.size) b.buffers = out;
+    if (out.size) {
+      if (!s.files) { // per layer: note -> recording
+        const layers = [];
+        for (const [k, buf] of out) { const [m, l] = k.split('_').map(Number); (layers[l] ||= new Map()).set(m, buf); }
+        b.layers = layers.filter(Boolean);
+      }
+      b.buffers = out;
+    }
     b.decoding = null;
   })();
   return b;
@@ -99,6 +132,42 @@ function decode(s) {
 export function preload(voice) { const s = soundFor(voice); if (s) fetchRaw(s); }
 // Resolves when a voice's recordings are ready to play.
 export async function soundReady(voice, pick) { const s = soundFor(voice, pick); if (!s) return false; const b = decode(s); await b.decoding; return !!b.buffers; }
+
+// The recording nearest a note, from the right loudness layer; notes far outside a real recording's range
+// come from its soundfont stand-in.
+function pickSample(s, b, midi, gain) {
+  const L = b.layers.length > 1 && s.split && gain >= s.split ? 1 : 0;
+  const near = map => { let best = null; for (const m of map.keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m; return best; };
+  let map = b.layers[L] || b.layers[0];
+  let best = near(map);
+  if (Math.abs(best - midi) > 3 && s.fill) {
+    const fs = SOUNDS[s.voiceOf]?.find(x => x.id === s.fill);
+    const fb = fs && decode(fs);
+    if (fb?.layers) { const m2 = near(fb.layers[0]); if (Math.abs(m2 - midi) < Math.abs(best - midi)) { map = fb.layers[0]; best = m2; } }
+  }
+  return { buf: map.get(best), shift: midi - best };
+}
+for (const [v, list] of Object.entries(SOUNDS)) for (const x of list) x.voiceOf = v;
+
+// Overdrive: an amp (gain into soft clipping) and a speaker cabinet (band-limited), shared by all its notes.
+let ampIn = null;
+function amp() {
+  if (ampIn) return ampIn;
+  const a = audio();
+  ampIn = a.createGain(); ampIn.gain.value = 1;
+  const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
+  const pre = a.createGain(); pre.gain.value = 14;
+  const sh = a.createWaveShaper();
+  const curve = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = (i / 2047) * 2 - 1; curve[i] = Math.tanh(2.2 * x + 0.15 * x * x) / Math.tanh(2.2); }
+  sh.curve = curve; sh.oversample = '4x';
+  const mid = a.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 750; mid.Q.value = 0.8; mid.gain.value = 4;
+  const lo = a.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 4200; lo.Q.value = 0.9;
+  const lo2 = a.createBiquadFilter(); lo2.type = 'lowpass'; lo2.frequency.value = 6500;
+  const post = a.createGain(); post.gain.value = 0.16;
+  ampIn.connect(hp).connect(pre).connect(sh).connect(mid).connect(lo).connect(lo2).connect(post).connect(out('guitar'));
+  return ampIn;
+}
 
 // Output: each voice has its own tone shaping and a send to a small-room reverb, then a gentle limiter.
 let master = null, verb = null;
@@ -191,14 +260,13 @@ function choke(key, node, t) {
   lines[key] = node;
 }
 
-function playSample(buffers, freq, t, dur, gain, voice, line, pan) {
+function playSample(s, b, freq, t, dur, gain, voice, line, pan) {
   const a = audio();
   const midi = 69 + 12 * Math.log2(freq / 440);
-  let best = null;
-  for (const m of buffers.keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m;
+  const { buf, shift } = pickSample(s, b, midi, gain);
   const src = a.createBufferSource();
-  src.buffer = buffers.get(best);
-  src.playbackRate.value = 2 ** ((midi - best) / 12);
+  src.buffer = buf;
+  src.playbackRate.value = 2 ** (shift / 12);
   const g = a.createGain();
   const level = Math.min(1, gain * 2.2);
   const release = RELEASE[voice] ?? 0.14;
@@ -206,8 +274,9 @@ function playSample(buffers, freq, t, dur, gain, voice, line, pan) {
   g.gain.setValueAtTime(level, t);
   g.gain.setValueAtTime(level, end);
   g.gain.exponentialRampToValueAtTime(0.0001, end + release);
-  if (pan && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = pan; src.connect(g).connect(pn).connect(out(voice)); }
-  else src.connect(g).connect(out(voice));
+  const dest = s.fx === 'amp' ? amp() : out(voice);
+  if (pan && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = pan; src.connect(g).connect(pn).connect(dest); }
+  else src.connect(g).connect(dest);
   src.start(t);
   src.stop(end + release + 0.05);
   collecting?.push({ g, srcs: [src] });
@@ -222,7 +291,7 @@ export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35, 
   const s = soundFor(voice, sound);
   if (s) {
     const b = decode(s);
-    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice, line, pan); return; }
+    if (b.layers) { playSample(s, b, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice, line, pan); return; }
   }
   if (!['piano', 'guitar', 'bass'].includes(voice)) voice = /bass|upright/.test(voice) ? 'bass' : 'piano'; // still loading: a synth stand-in
   const t = Math.max(a.currentTime, when || a.currentTime);
@@ -322,38 +391,40 @@ function noise() {
 
 // Recorded kit from the Versilian Community Sample Library (CC0), with the synthesised kit as a fallback.
 // type: 'k' kick, 's' snare, 'g' ghost note, 'h' closed hi-hat, 'o' open hi-hat, 'r' cross-stick, 'c' crash, 'd' ride, 'x' shaker (the last two synthesised)
-const KIT = { k: ['kick'], s: ['snare1', 'snare2', 'snare3'], g: ['ghost'], r: ['stick'], h: ['hat1', 'hat2', 'hat3'], o: ['open'], c: ['crash'],
-  d: ['ride1', 'ride2'], b: ['bell'], x: ['shaker1', 'shaker2'], t: ['tamb1', 'tamb2'], v: ['clave'], p: ['clap1', 'clap2'], w: ['cowbell'] };
-const LEVEL = { k: 0.95, s: 0.62, g: 0.3, r: 0.5, h: 0.32, o: 0.3, c: 0.4, d: 0.34, b: 0.3, x: 0.3, t: 0.3, v: 0.32, p: 0.38, w: 0.26 };
+// Groove letters -> recorded kit pieces (Virtuosity Drums, plus Versilian claps).
+const KIT = { k: 'kick', s: 'snare', g: 'ghost', r: 'xstick', h: 'hat', o: 'open', f: 'pedal', c: 'crash', d: 'ride', b: 'bell', x: 'shaker', t: 'tamb', v: 'clave', p: 'clap', w: 'cowbell' };
+const LEVEL = { k: 0.9, s: 0.62, g: 0.24, r: 0.42, h: 0.3, o: 0.27, f: 0.3, c: 0.34, d: 0.3, b: 0.27, x: 0.24, t: 0.27, v: 0.3, p: 0.34, w: 0.22 };
 // as heard from the drummer's stool, a little narrowed
-const DRUM_PAN = { h: 0.3, o: 0.3, d: -0.35, b: -0.35, c: -0.25, x: 0.45, t: 0.4, v: -0.4, w: -0.3, p: 0.1 };
-let rr = 0;
+const DRUM_PAN = { h: 0.3, o: 0.3, f: 0.3, d: -0.35, b: -0.35, c: -0.25, x: 0.45, t: 0.4, v: -0.4, w: -0.3, p: 0.1 };
+const rr = {};
+// gain picks the loudness layer (soft, medium, hard), and the take changes each hit.
 export function drum(type, when, gain = 1) {
   const a = audio();
   const t = Math.max(a.currentTime, when);
   const bank = decode(soundFor('drums'));
-  const names = KIT[type];
-  if (bank.buffers && names) {
-    const buf = bank.buffers.get(names[rr++ % names.length]);
+  const layers = KIT_LAYERS[KIT[type]];
+  if (bank.buffers && layers) {
+    const n = layers.length;
+    const li = n === 1 ? 0 : n === 2 ? (gain >= 0.8 ? 1 : 0) : gain < 0.62 ? 0 : gain < 0.92 ? 1 : 2;
+    const takes = layers[li];
+    rr[type] = ((rr[type] ?? Math.floor(Math.random() * 4)) + 1) % takes.length;
+    const buf = bank.buffers.get(takes[rr[type]]);
     if (buf) {
       const src = a.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.02;
+      src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.012;
       const g = a.createGain();
-      const level = LEVEL[type] * gain * (0.92 + Math.random() * 0.08);
+      const level = LEVEL[type] * (0.55 + 0.45 * Math.min(1.2, gain)) * (0.94 + Math.random() * 0.06);
       g.gain.setValueAtTime(level, t);
       if (DRUM_PAN[type] && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = DRUM_PAN[type]; src.connect(g).connect(pn).connect(out('drums')); }
       else src.connect(g).connect(out('drums'));
       src.start(t);
-      const end = t + buf.duration;
-      // a closed hi-hat stops an open one ringing
-      if (type === 'h' || type === 'o') choke('hihat', { g, src, end }, t);
-      // the recorded bass drum is orchestral, so add the punch of the synthesised kick
-      if (type === 'k') synthDrum('k', t, gain * 0.55);
+      // a closed hi-hat or the pedal stops an open one ringing
+      if (type === 'h' || type === 'o' || type === 'f') choke('hihat', { g, src, end: t + buf.duration }, t);
       return;
     }
   }
-  const alias = { g: 's', b: 'd', t: 'x', v: 'r', p: 's', w: 'r' };
+  const alias = { g: 's', b: 'd', t: 'x', v: 'r', p: 's', w: 'r', f: 'h' };
   synthDrum(alias[type] || type, t, type === 'g' ? gain * 0.3 : gain);
 }
 

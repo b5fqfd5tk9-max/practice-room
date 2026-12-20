@@ -492,11 +492,12 @@ function schedule() {
         const strong = pos.o === 0;
         for (const h of P.drums[k] || '') {
           if (h === 'h') drum('h', t + jit(4), (strong ? 0.9 : 0.6) * (0.88 + Math.random() * 0.2));
-          else if (h === 'f') drum('h', t, 0.4);
-          else if (h === 'q') drum('k', t, 0.5);
+          else if (h === 'f') drum('f', t, 0.7);
+          else if (h === 'q') drum('k', t, 0.45);
           else if (h === 'd') drum('d', t, strong ? 0.9 : 0.65);
           else if (h === 'x') drum('x', t + jit(4), strong ? 0.9 : 0.55);
           else if (h === 'k') drum('k', t, p.style === 'metal' && !strong ? 0.7 : 1);
+          else if (h === 's') drum('s', t + jit(3), strong && pos.i % 2 ? 1 : 0.82 + Math.random() * 0.18);
           else drum(h, t, 1);
         }
         if (k === 0 && bar % (n === 1 ? 4 : n) === 0 && !G.nodrums) drum('c', t, 0.6);
