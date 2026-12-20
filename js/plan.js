@@ -252,6 +252,9 @@ function piecesFields(g, p) {
   return LISTS.map(l => `<label>List ${l} <small>${LIST_FEEL[l]}</small><select name="p${l}">${pieceOptions(g, l, same ? p.pieces?.[l] : null)}</select></label>`).join('');
 }
 
+// A strip of the instrument's picture across the top of a plan card.
+const pic = inst => `<div class="plpic" aria-hidden="true"><img src="img/${inst}-s.webp" srcset="img/${inst}-s.webp 800w, img/${inst}.webp 1600w" sizes="(min-width: 1024px) 60vw, 100vw" alt=""></div>`;
+
 function formHtml(inst) {
   const p = plan(inst);
   const g = p ? p.grade : data.grades[inst] ?? 1;
@@ -262,7 +265,7 @@ function formHtml(inst) {
   const what = inst === 'piano'
     ? 'your three pieces, the scales and arpeggios for the grade, sight-reading and aural'
     : 'your three songs (with extra time for the technical focus song), technique in the session skills keys, and playback, improvising or filmed performance';
-  return `<div class="card">
+  return `<div class="card">${pic(inst)}
     <h2>${p ? 'Change your plan' : `Make a ${INST_NAME[inst]} exam plan`}</h2>
     <p class="small">Answer a few questions and the app sets out a schedule from the ${SYLL[inst]} syllabus: ${what}, with mock exams near the end.</p>
     <form id="pl-form" class="plform" data-inst="${inst}">
@@ -384,7 +387,7 @@ function viewHtml(p) {
   const share = p.inst === 'piano'
     ? 'The three pieces carry 90 of the 150 marks (30 each), so they get about half of each session. Scales and arpeggios (21 marks), sight-reading (21) and aural (18) share the rest, and the balance moves towards sight-reading and aural as the exam gets closer. Pass is 100, merit 120 and distinction 130. The hours are ABRSM’s own estimates and are guidance only.'
     : rockShare(p);
-  return `<div class="card">
+  return `<div class="card">${pic(p.inst)}
       <h2>${GRADE_NAMES[p.inst][p.grade]} ${INST_NAME[p.inst]} exam plan</h2>
       <p class="small">${SYLL[p.inst]}</p>
       <p>${left > 0 ? `Exam on <b>${fmtDate(p.exam, true)}</b>, ${plural(left, 'day')} away.` : left === 0 ? '<b>Exam day today.</b>' : `The exam date (${fmtDate(p.exam, true)}) has passed. Make a new plan for the next grade when you are ready.`}</p>
@@ -526,13 +529,13 @@ export function renderPlanToday(el, inst) {
   const p = live.find(x => x.inst === inst);
   if (!p) {
     el.hidden = !live.length;
-    el.innerHTML = live.length ? `<h2>Exam plan</h2><p class="small">No plan for ${INST_NAME[inst]} yet. ${live.map(x => `<button class="golink" data-plopen="${x.inst}">${GRADE_NAMES[x.inst][x.grade]} ${INST_NAME[x.inst]} plan ›</button>`).join(' ')} <button class="golink" data-plopen="${inst}">Make one for ${INST_NAME[inst]} ›</button></p>` : '';
+    el.innerHTML = live.length ? `${pic(inst)}<h2>Exam plan</h2><p class="small">No plan for ${INST_NAME[inst]} yet. ${live.map(x => `<button class="golink" data-plopen="${x.inst}">${GRADE_NAMES[x.inst][x.grade]} ${INST_NAME[x.inst]} plan ›</button>`).join(' ')} <button class="golink" data-plopen="${inst}">Make one for ${INST_NAME[inst]} ›</button></p>` : '';
   } else {
     el.hidden = false;
     const s = sessionFor(p, today);
     const ns = s ? null : nextSession(p);
     const left = daysBetween(today, p.exam);
-    el.innerHTML = `<h2>Exam plan <span class="small">${GRADE_NAMES[inst][p.grade]} ${INST_NAME[inst]} · ${left > 0 ? plural(left, 'day') + ' to go' : left === 0 ? 'exam today' : 'exam done'}</span></h2>
+    el.innerHTML = `${pic(inst)}<h2>Exam plan <span class="small">${GRADE_NAMES[inst][p.grade]} ${INST_NAME[inst]} · ${left > 0 ? plural(left, 'day') + ' to go' : left === 0 ? 'exam today' : 'exam done'}</span></h2>
       ${s && !s.exam ? `<p class="small">${s.phase.name} phase${s.mock ? ', mock exam day' : ''}: ${plural(s.blocks.reduce((a, b) => a + b.min, 0), 'minute')}.</p>` : ''}
       ${s ? blocksHtml(p, today, s) : ns ? `<p class="small">No practice planned today. Next session: ${fmtDate(ns.k)}.</p>` : ''}
       <div class="btns"><button data-plopen="${inst}">Open the whole plan</button></div>`;

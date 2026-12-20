@@ -685,3 +685,8 @@ body.sheet-open { overflow: hidden; }
   .bantext { left: 28px; bottom: 24px; }
   .bantext b { font-size: 36px; }
 }
+/* Plan cards: a strip of the instrument picture */
+.plpic { margin: -16px -16px 2px; height: 92px; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; position: relative; background: #14213d; }
+.plpic img { width: 100%; height: 100%; object-fit: cover; object-position: right 40%; display: block; }
+.plpic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 14 30 / 0.5), transparent 60%); }
+@media (min-width: 1024px) { .plpic { margin: -20px -22px 2px; height: 120px; } }
