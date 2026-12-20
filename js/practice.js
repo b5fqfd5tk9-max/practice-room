@@ -84,6 +84,7 @@ function renderWeek() {
       <small>${p.d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</small>
     </div>`).join('');
   const weekMin = per.reduce((a, p) => a + p.total, 0);
+  $('p-week').classList.toggle('empty', !weekMin);
   const byInst = {};
   per.forEach(p => { for (const [k, v] of Object.entries(p.by)) byInst[k] = (byInst[k] || 0) + v; });
   $('p-stats').innerHTML = `<div><b>${weekMin}</b><span>minutes this week</span></div>

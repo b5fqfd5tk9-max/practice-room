@@ -746,3 +746,35 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .mkhist li { display: grid; grid-template-columns: 7em 3em 1fr; align-items: center; gap: 8px; position: relative; padding-bottom: 6px; }
 .mkhist li i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent, #9a6f08); border-radius: 2px; }
 .btns.center { justify-content: center; }
+
+/* ---------- Desktop Today: routine first, wider page, quieter controls ---------- */
+.banprog { display: none; }
+@media (min-width: 1024px) {
+  main > section { max-width: 1600px; }
+  #p-grades { display: none; }
+  .banner { height: 148px; }
+  .bantext { bottom: 20px; right: 30%; gap: 1px; }
+  .bantext b { font-size: 30px; }
+  .bantext small { font-size: 14px; opacity: 0.9; }
+  .banprog { display: flex; align-items: center; gap: 10px; font-style: normal; font-size: 14px; opacity: 0.9; margin-top: 4px; }
+  .banprog i { display: block; width: 120px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #e0b043 var(--w), rgb(255 255 255 / 0.25) var(--w)); }
+  #v-today, #v-today:has(#p-plancard) { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); grid-template-areas: "b b" "x x" "r t" "r w" "r l"; }
+  #p-routcard { align-self: stretch; }
+  .timer { padding: 16px 20px; display: grid; gap: 10px; }
+  .timer .clock { font-size: 60px; padding: 2px 0; }
+  .timer .btns .big { min-height: 46px; font-size: 16px; }
+  #p-weekcard { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  #p-logcard { margin-top: -15px; border-top: 1px dashed var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
+  #p-logcard h2 { font-size: 17px; }
+  #p-logcard .log { max-height: 40vh; }
+  .stats b { font-size: 28px; }
+  .week { height: 96px; }
+  .week.empty { height: 44px; }
+  .week.empty .stack { border-radius: 4px; opacity: 0.7; }
+  .day small, .day em, .gcard span, .gcard small, .legend-d { font-size: 14px; }
+  .small, .stats span, .legend, .day small { color: light-dark(#3f4a60, #b9c1d3); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+  .checks .chg, .checks .x { opacity: 0; transition: opacity 0.15s; }
+  .checks li:hover .chg, .checks li:hover .x, .checks li:focus-within .chg, .checks li:focus-within .x { opacity: 1; }
+}

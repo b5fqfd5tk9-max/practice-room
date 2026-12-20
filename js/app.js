@@ -69,8 +69,10 @@ function renderBanner() {
     line = d > 0 ? `Exam on ${when}: ${d > 13 ? Math.round(d / 7) + ' weeks' : d + (d === 1 ? ' day' : ' days')} to go` : d === 0 ? 'Exam day. Good luck!' : line;
   }
   const pic = PICS[i];
+  const pr = allProgress().find(x => x.inst === i);
+  const prog = pr && pr.total ? `<em class="banprog">${pr.done ? `<i style="--w:${(100 * pr.done) / pr.total}%"></i>` : ''}${pr.done} of ${pr.total} scales and arpeggios secure</em>` : '';
   $('p-banner').innerHTML = (pic ? `<img src="img/${pic}.webp" srcset="img/${pic}-s.webp 800w, img/${pic}.webp 1600w" sizes="(min-width: 1024px) 70vw, 100vw" alt="">` : '')
-    + `<div class="bantext"><b>${name}</b><span>${g}</span><small>${line}</small></div>`;
+    + `<div class="bantext"><b>${name}</b><span>${g}</span><small>${line}</small>${prog}</div>`;
   $('p-banner').classList.toggle('nopic', !pic);
 }
 
