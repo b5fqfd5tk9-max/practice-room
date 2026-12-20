@@ -55,8 +55,28 @@ function toast(msg, undo) {
   toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 5000 : 2500);
 }
 
+// The picture at the top of Today, for the chosen instrument.
+const PICS = { guitar: 'guitar', bass: 'bass' };
+const BOARD = { piano: 'ABRSM', guitar: 'Trinity Acoustic and Rock & Pop', bass: 'RSL and Trinity Rock & Pop' };
+function renderBanner() {
+  const i = data.prefs.instrument, name = INSTRUMENTS.find(x => x.id === i).name;
+  const g = GRADE_NAMES[i][data.grades[i] ?? 1];
+  const p = data.plans?.[i];
+  let line = BOARD[i];
+  if (p?.exam) {
+    const d = Math.round((new Date(p.exam + 'T12:00') - new Date(new Date().toDateString() + ' 12:00')) / 864e5);
+    const when = new Date(p.exam + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    line = d > 0 ? `Exam on ${when}: ${d > 13 ? Math.round(d / 7) + ' weeks' : d + (d === 1 ? ' day' : ' days')} to go` : d === 0 ? 'Exam day. Good luck!' : line;
+  }
+  const pic = PICS[i];
+  $('p-banner').innerHTML = (pic ? `<img src="img/${pic}.webp" srcset="img/${pic}-s.webp 800w, img/${pic}.webp 1600w" sizes="(min-width: 1024px) 70vw, 100vw" alt="">` : '')
+    + `<div class="bantext"><b>${name}</b><span>${g}</span><small>${line}</small></div>`;
+  $('p-banner').classList.toggle('nopic', !pic);
+}
+
 // The three instruments' grades and progress, at the top of Today.
 function renderGradeCards() {
+  renderBanner();
   $('p-grades').innerHTML = allProgress().map(p => `<a class="gcard${p.inst === data.prefs.instrument ? ' on' : ''}" href="#tech/scales" data-inst="${p.inst}">
     <b>${p.name}</b><span>${GRADE_NAMES[p.inst][p.grade]}</span>
     <div class="bar"><i style="width:${p.total ? (100 * p.done) / p.total : 0}%"></i></div>
