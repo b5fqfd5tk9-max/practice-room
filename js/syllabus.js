@@ -201,26 +201,26 @@ export const BASS_TECH = [
 const ANY = 'any';
 export const TRP = {
   guitar: {
-    playback: [['D major', 'E minor'], ['G major', 'A minor'], ['C major', 'D minor'], ['F major', 'B minor'], ['A major', 'C minor'], ['E major', 'G minor'], ['up to 4 sharps or flats'], ['B major', 'up to 5 sharps or flats'], [ANY]],
+    playback: [['D major', 'E minor'], ['G major', 'A minor'], ['C major', 'D minor'], ['F major', 'B minor'], ['A major', 'C minor'], ['E major', 'G minor'], ['B major', 'up to 4 sharps or flats'], ['up to 5 sharps or flats'], [ANY]],
     improv: [['D major', 'A minor'], ['C major', 'E minor'], ['A major', 'D minor'], ['F major', 'G major'], ['E major', 'C minor'], ['B major', 'F minor'], [ANY], [ANY], [ANY]],
   },
   bass: {
-    playback: [['A minor', 'E minor'], ['C major', 'G major'], ['F major', 'D minor'], ['D major', 'B minor'], ['A major', 'C minor'], ['E major', 'G minor'], ['up to 4 sharps or flats'], ['B major', 'up to 5 sharps or flats'], [ANY]],
+    playback: [['A minor', 'E minor'], ['C major', 'G major'], ['F major', 'D minor'], ['D major', 'B minor'], ['A major', 'C minor'], ['E major', 'G minor'], ['B major', 'up to 4 sharps or flats'], ['up to 5 sharps or flats'], [ANY]],
     improv: [['D major', 'E minor'], ['C major', 'G major'], ['F major', 'D minor'], ['B minor', 'G minor'], ['E major', 'C minor'], ['B major', 'F minor'], [ANY], [ANY], [ANY]],
   },
   // Chord types introduced at each grade (Improvising tables, both instruments).
   chords: [
-    { text: 'Simple major and minor chords', types: ['maj', 'min'] },
-    { text: 'I, IV and V chords', degrees: ['I', 'IV', 'V'] },
+    { text: 'I, IV and V chords (simple major and minor)', degrees: ['I', 'IV', 'V'] },
+    { text: 'Diatonic chords on any degree (not diminished or augmented)', degrees: ['I', 'ii', 'iii', 'IV', 'V', 'vi'] },
+    { text: 'No new chord types', degrees: [] },
     { text: '7th chords', degrees: ['V7'], types: ['7'] },
     { text: 'Major 7th and minor 7th chords', degrees: ['Imaj7', 'IVmaj7', 'iim7', 'iiim7', 'vim7'], types: ['maj7', 'm7'] },
-    { text: 'Diatonic chords on any degree (not diminished or augmented)', degrees: ['I', 'ii', 'iii', 'IV', 'V', 'vi'] },
-    { text: 'Power chords and sus4 chords', types: ['5', 'sus4'] },
-    { text: 'Added 6th chords (major and minor) and slash chords', types: ['6', 'm6'], slash: true },
+    { text: 'sus4 chords', types: ['sus4'] },
+    { text: 'Power chords, added 6th chords (major and minor) and slash chords', types: ['5', '6', 'm6'], slash: true },
     { text: 'Major and minor 9ths, diminished and augmented chords', types: ['maj9', 'm9', 'dim', 'aug', 'dim7'] },
     { text: 'Any common chords', types: ['9', '13', '7b9', '7#9', 'm7b5', '7sus4'] },
   ],
-  styles: ['Simple rock, pop', 'Country', 'Ballad, heavy rock', 'Reggae, R’n’B', 'Blues', 'Funk, shuffle, disco', 'Latin, metal', 'Jazz, boogie-woogie, boogie-style rock', 'Any common style'],
+  styles: ['Simple rock, pop', 'Ballad, heavy rock', 'Country', 'Blues', 'Reggae, R’n’B', 'Funk, shuffle, disco', 'Latin, metal', 'Jazz, boogie-woogie, boogie-style rock', 'Any common style'],
 };
 
 // ---------- Note reading levels ----------

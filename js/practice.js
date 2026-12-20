@@ -109,7 +109,7 @@ export function renderPractice() {
   $('p-focus').value = data.prefs.focus;
   renderTimer();
   renderRoutine();
-  renderPlanToday($('p-plancard'));
+  renderPlanToday($('p-plancard'), data.prefs.instrument);
   renderWeek();
   renderLog();
 }
@@ -144,6 +144,7 @@ export function initPractice(toast) {
     save();
     renderInst();
     renderRoutine();
+    renderPlanToday($('p-plancard'), data.prefs.instrument);
   });
   $('p-focus').addEventListener('change', e => {
     data.prefs.focus = e.target.value;

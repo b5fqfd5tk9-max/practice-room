@@ -311,6 +311,7 @@ export function chordRows(inst, g, key) {
     }
     const seen = new Set();
     const uniq = list.filter(e => !seen.has(e.label) && seen.add(e.label));
+    if (!uniq.length) continue;
     rows.push({ title: (i === g ? 'New at this grade: ' : `From ${i === 0 ? 'Initial' : 'Grade ' + i}: `) + lvl.text, spec: `in ${key}`, src: 'Trinity Rock & Pop', entries: uniq });
   }
   return rows;

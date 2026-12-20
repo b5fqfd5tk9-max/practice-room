@@ -168,6 +168,7 @@ addEventListener('practice-go', ({ detail: t }) => {
     sub.explore = t.sub;
     goTo('explore');
     showSub('explore', t.sub);
+    if (t.ex) gotoExplore({ inst, ...t.ex });
     return;
   }
   goTo(t.v);
