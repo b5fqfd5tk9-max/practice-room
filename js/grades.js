@@ -636,7 +636,7 @@ const keyOf = e => (e.label.replace(/^Arpeggio: |^Broken chord: /, '').match(/^[
 
 // Opens a part of the Grades tab. Returns false if a scale is not in this grade.
 export function gotoGrades(t, instId, navigate) {
-  if (instId) { data.prefs.gInst = instId; save(); }
+  if (instId) { data.prefs.gInst = data.prefs.instrument = instId; save(); }
   const i = inst(), g = grade();
   if (t.item) {
     const it = t.item;
@@ -665,6 +665,9 @@ export function gotoGrades(t, instId, navigate) {
 }
 
 export function leaveGrades() { leaveAllReading(); }
+// The new tabs choose the section from the page address.
+export function showSec(sec) { if (S.sec === 'reading' && sec !== 'reading') leaveAllReading(); S.sec = sec; renderGrades(); }
+export const gradesSec = () => S.sec;
 
 // Progress for every instrument at its chosen grade (for the Today page).
 export function allProgress() {

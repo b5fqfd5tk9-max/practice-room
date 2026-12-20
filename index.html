@@ -23,10 +23,12 @@
 <header class="top">
   <h1 id="title">Practice</h1>
   <p id="subtitle"></p>
+  <div class="seg instsw" id="inst-sw" role="radiogroup" aria-label="Instrument"></div>
   <a id="gear" class="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></a>
 </header>
 
 <main>
+<div class="seg pagesw" id="t-sub" role="radiogroup" aria-label="Page" hidden></div>
 
 <!-- PRACTICE -->
 <section id="v-today" class="view">
@@ -348,9 +350,9 @@
 <nav class="tabs" aria-label="Sections">
   <div class="brand"><img src="icons/icon-192.png" alt="">Practice room</div>
   <a href="#today" data-t="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Today</a>
-  <a href="#grades" data-t="grades"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><ellipse cx="9" cy="16" rx="2.6" ry="2" class="fill"/><path d="M11.4 16V5"/></svg>Grades</a>
-  <a href="#aural" data-t="aural"><svg viewBox="0 0 24 24"><path d="M7 11a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 1"/><path d="M10 11a2 2 0 0 1 4 0"/></svg>Aural</a>
-  <a href="#explore" data-t="explore"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/><path d="M5.5 5h3v8h-3zM15.5 5h3v8h-3z" class="fill"/></svg>Explore</a>
+  <a href="#exam" data-t="exam"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>Exam</a>
+  <a href="#tech" data-t="tech"><svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Technique</a>
+  <a href="#mus" data-t="mus"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" class="fill"/><circle cx="17.5" cy="16" r="2.5" class="fill"/></svg>Musicianship</a>
   <a href="#tools" data-t="tools"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 18H4z"/><path d="M12 17l5-11"/></svg>Tools</a>
   <div id="side-ctx" class="side-ctx"></div>
   <a href="#settings" class="side-set" data-t="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</a>

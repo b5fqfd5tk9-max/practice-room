@@ -4,10 +4,10 @@ import { initPiano, leavePiano } from './piano.js';
 import { initChords, gotoExplore } from './chords.js';
 import { initMetronome, setMetronome } from './metronome.js';
 import { initTuner, stopTuner, refreshTuner } from './tuner.js';
-import { initGrades, renderGrades, leaveGrades, allProgress, gotoGrades } from './grades.js';
+import { initGrades, renderGrades, leaveGrades, allProgress, gotoGrades, showSec, gradesSec } from './grades.js';
 import { initAural, renderAural, leaveAural } from './aural.js';
 import { initSheet, closeSheet, segSet, segOn } from './ui.js';
-import { data, save } from './store.js';
+import { data, save, INSTRUMENTS } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings } from './settings.js';
@@ -17,9 +17,26 @@ import { midiToFreq } from './theory.js';
 import { initSide, syncSide } from './side.js';
 
 const $ = id => document.getElementById(id);
-const VIEWS = { today: 'Today', grades: 'Grades', aural: 'Aural', explore: 'Explore', tools: 'Tools', settings: 'Settings' };
+const VIEWS = ['today', 'grades', 'aural', 'explore', 'tools', 'settings'];
+// The five tabs. Each page is [id, label, view, section]: the views underneath are unchanged.
+const TABS = {
+  today: { name: 'Today' },
+  exam: { name: 'Exam', pages: [['plan', 'Plan', 'grades', 'plan'], ['pieces', 'Pieces', 'grades', 'pieces'], ['mock', 'Mock exam', 'grades', 'quiz']] },
+  tech: { name: 'Technique', pages: [['scales', 'Scales', 'grades', 'tech'], ['chords', 'Chords', 'grades', 'chords'], ['ref', 'Reference', 'explore', 'chords']] },
+  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano']] },
+  tools: { name: 'Tools', pages: [['metronome', 'Metronome', 'tools', 'metronome'], ['tuner', 'Tuner', 'tools', 'tuner'], ['backing', 'Jam', 'tools', 'backing'], ['record', 'Record', 'tools', 'record']] },
+  settings: { name: 'Settings' },
+};
+// Old addresses (bookmarks, the home screen icon) still work.
+const ALIAS = { practice: 'today', grades: 'tech/scales', aural: 'mus/aural', explore: 'tech/ref' };
+const lastPage = {};
 const sub = { explore: 'chords', tools: 'metronome' };
-let current = null;
+let current = null, currentKey = null;
+// Where each part of the old Grades tab now lives.
+const pageFor = (view, sec) => {
+  for (const [tab, t] of Object.entries(TABS)) for (const p of t.pages || []) if (p[2] === view && (p[3] === undefined || p[3] === sec)) return `${tab}/${p[0]}`;
+  return 'today';
+};
 let toastTimer = null;
 
 function toast(msg, undo) {
@@ -40,7 +57,7 @@ function toast(msg, undo) {
 
 // The three instruments' grades and progress, at the top of Today.
 function renderGradeCards() {
-  $('p-grades').innerHTML = allProgress().map(p => `<a class="gcard" href="#grades" data-inst="${p.inst}">
+  $('p-grades').innerHTML = allProgress().map(p => `<a class="gcard${p.inst === data.prefs.instrument ? ' on' : ''}" href="#tech/scales" data-inst="${p.inst}">
     <b>${p.name}</b><span>${GRADE_NAMES[p.inst][p.grade]}</span>
     <div class="bar"><i style="width:${p.total ? (100 * p.done) / p.total : 0}%"></i></div>
     <small>${p.done} of ${p.total} secure</small></a>`).join('');
@@ -73,28 +90,68 @@ function showSub(view, v) {
   }
 }
 
+// The instrument switch in the header: one instrument for the whole app.
+function renderInstSwitch() {
+  const cur = data.prefs.instrument;
+  $('inst-sw').innerHTML = INSTRUMENTS.map(i => {
+    const g = GRADE_NAMES[i.id][data.grades[i.id] ?? 1].replace('Debut / ', '');
+    return `<button data-v="${i.id}" data-label="${i.name} · ${g}" aria-pressed="${i.id === cur}"><b>${i.name}</b><small>${g}</small></button>`;
+  }).join('');
+}
+function setInstrument(v) {
+  if (data.prefs.instrument !== v) $('p-inst').querySelector(`[data-v="${v}"]`)?.click();
+  data.prefs.instrument = data.prefs.gInst = v;
+  save();
+  gotoExplore({ inst: v });
+  renderInstSwitch();
+  if (current === 'today') { renderPractice(); renderGradeCards(); }
+  if (current === 'grades') renderGrades();
+  if (current === 'aural') renderAural();
+}
+
+function parseHash() {
+  let h = decodeURIComponent(location.hash.slice(1));
+  if (ALIAS[h]) h = ALIAS[h];
+  let [tab, page] = h.split('/');
+  if (!TABS[tab]) tab = 'today';
+  const pages = TABS[tab].pages;
+  if (pages && !pages.some(p => p[0] === page)) page = lastPage[tab] || pages[0][0];
+  return pages ? { tab, page, p: pages.find(p => p[0] === page) } : { tab, p: [tab, '', tab] };
+}
+
 function route() {
-  let name = location.hash.slice(1);
-  if (name === 'practice') name = 'today';
-  if (!VIEWS[name]) name = 'today';
-  if (name === current) return;
-  closeSheet();
-  if (current) leave(current);
-  current = name;
-  for (const k of Object.keys(VIEWS)) $('v-' + k).hidden = k !== name;
-  for (const a of document.querySelectorAll('.tabs a')) {
-    if (a.dataset.t === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  const { tab, page, p } = parseHash();
+  const key = page ? `${tab}/${page}` : tab;
+  if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+  if (key === currentKey) return;
+  currentKey = key;
+  if (page) lastPage[tab] = page;
+  const view = p[2], sec = p[3];
+  const changed = view !== current;
+  if (changed) {
+    closeSheet();
+    if (current) leave(current);
+    current = view;
+    for (const k of VIEWS) $('v-' + k).hidden = k !== view;
+    window.scrollTo(0, 0);
   }
-  $('title').textContent = VIEWS[name];
+  for (const a of document.querySelectorAll('.tabs a')) {
+    if (a.dataset.t === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  const ts = $('t-sub');
+  ts.hidden = !TABS[tab].pages;
+  ts.innerHTML = (TABS[tab].pages || []).map(x => `<button data-v="${tab}/${x[0]}" aria-pressed="${x[0] === page}">${x[1]}</button>`).join('');
+  $('inst-sw').hidden = tab === 'settings';
+  renderInstSwitch();
+  $('title').textContent = TABS[tab].name;
   $('subtitle').textContent = '';
-  if (name === 'today') { renderPractice(); renderGradeCards(); }
-  if (name === 'grades') renderGrades();
-  if (name === 'aural') renderAural();
-  if (name === 'explore') showSub('explore', sub.explore);
-  if (name === 'tools') showSub('tools', sub.tools);
-  if (name === 'settings') { renderSettings(); fillSounds(); }
-  if (name === 'settings') $('gear').setAttribute('aria-current', 'page'); else $('gear').removeAttribute('aria-current');
-  window.scrollTo(0, 0);
+  if (view === 'today') { renderPractice(); renderGradeCards(); }
+  if (view === 'grades') { if (changed || gradesSec() !== sec) showSec(sec); else renderGrades(); }
+  if (view === 'aural') renderAural();
+  if (view === 'explore') showSub('explore', sec);
+  if (view === 'tools') showSub('tools', sec);
+  if (view === 'settings') { renderSettings(); fillSounds(); }
+  if (view === 'settings') $('gear').setAttribute('aria-current', 'page'); else $('gear').removeAttribute('aria-current');
   syncSide();
 }
 
@@ -114,8 +171,11 @@ segOn('x-sub', v => showSub('explore', v));
 segOn('o-sub', v => showSub('tools', v));
 $('p-grades').addEventListener('click', e => {
   const a = e.target.closest('[data-inst]');
-  if (a) { data.prefs.gInst = a.dataset.inst; save(); }
+  if (a) setInstrument(a.dataset.inst);
 });
+segOn('inst-sw', setInstrument);
+segOn('t-sub', v => { location.hash = v; });
+if (data.prefs.gInst !== data.prefs.instrument) { data.prefs.gInst = data.prefs.instrument; save(); }
 // Sounds: download in the background now, decode at the first touch (audio needs a gesture on iPhone).
 for (const v of ['piano', 'guitar', 'bass']) preload(v);
 addEventListener('pointerdown', () => { for (const v of ['piano', 'guitar', 'bass']) soundReady(v); }, { once: true, capture: true });
@@ -134,47 +194,44 @@ $('s-test').addEventListener('click', async () => {
 // Keyboard shortcuts on a computer: 1 to 5 switch tabs, comma opens Settings.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
-  const tabs = ['today', 'grades', 'aural', 'explore', 'tools'];
+  const tabs = ['today', 'exam', 'tech', 'mus', 'tools'];
   if (e.key >= '1' && e.key <= '5') location.hash = tabs[+e.key - 1];
   else if (e.key === ',') location.hash = 'settings';
 });
-// Links from the Today routine.
-function goTo(name) {
-  if (location.hash !== '#' + name) location.hash = name;
+// Links from the Today routine and the exam plan.
+function goTo(key) {
+  if (location.hash !== '#' + key) location.hash = key;
   route();
 }
 addEventListener('practice-go', ({ detail: t }) => {
   const inst = t.inst;
+  if (inst && inst !== data.prefs.instrument) setInstrument(inst);
   if (t.v === 'grades') {
-    if (gotoGrades(t, inst, () => goTo('grades'))) return;
-    // Not in this grade: show the scale in Explore instead.
+    if (gotoGrades(t, inst, () => goTo(pageFor('grades', gradesSec())))) return;
+    // Not in this grade: show the scale in the Reference page instead.
     const it = t.item;
-    sub.explore = 'chords';
-    goTo('explore');
-    showSub('explore', 'chords');
+    goTo('tech/ref');
     gotoExplore({ inst, kind: it.type === 'arp' ? 'chord' : 'scale', type: it.type === 'arp' ? 'maj' : it.type, key: it.key || (inst === 'piano' ? 'C' : inst === 'bass' ? 'E' : 'A') });
-    toast(`Not in your grade, so here it is in Explore`);
+    toast(`Not in your grade, so here it is in Reference`);
     return;
   }
   if (t.v === 'tools') {
     if (t.sub === 'metronome') setMetronome({ bpm: t.bpm, back: !!t.back });
     if (t.sub === 'backing' && t.jam) setJam(t.jam);
-    sub.tools = t.sub;
-    goTo('tools');
-    showSub('tools', t.sub);
+    goTo('tools/' + t.sub);
     return;
   }
   if (t.v === 'explore') {
-    sub.explore = t.sub;
-    goTo('explore');
-    showSub('explore', t.sub);
+    goTo(t.sub === 'piano' ? 'mus/keys' : 'tech/ref');
     if (t.ex) gotoExplore({ inst, ...t.ex });
     return;
   }
-  goTo(t.v);
+  if (t.v === 'aural') return goTo('mus/aural');
+  goTo(t.v === 'today' ? 'today' : t.v);
 });
 // The exam plan was made, changed or deleted.
 addEventListener('plan-changed', () => {
+  renderInstSwitch();
   if (current === 'grades') renderGrades();
   if (current === 'today') renderPractice();
   syncSide();
