@@ -1,4 +1,5 @@
 // SVG drawings: piano keyboard, staff, fretboard and chord boxes.
+import { clef as clefG, acc as accG } from './glyphs.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BLACK = [1, 3, 6, 8, 10];
@@ -40,13 +41,11 @@ export function staff(note, state = '') {
   const yOf = s => bottom - (s - ref) * gap / 2;
   let s = '';
   for (let i = 0; i < 5; i++) s += `<line x1="${x0}" x2="${w - 8}" y1="${bottom - i * gap}" y2="${bottom - i * gap}" class="sl"/>`;
-  s += note.clef === 'bass'
-    ? `<text x="${x0 + 4}" y="${bottom - 3 * gap + 1}" class="clef cb">𝄢</text>`
-    : `<text x="${x0 + 2}" y="${bottom - gap + 1}" class="clef ct">𝄞</text>`;
+  s += clefG(note.clef, x0 + 3, bottom, gap);
   const nx = 150, y = yOf(note.step), off = note.step - ref;
   for (let k = -2; k >= off; k -= 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
   for (let k = 10; k <= off; k += 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
-  if (note.acc) s += `<text x="${nx - 28}" y="${y + 7}" class="acc">${note.acc > 0 ? '♯' : '♭'}</text>`;
+  if (note.acc) s += accG(note.acc > 0 ? 1 : -1, nx - 26, y, gap, 'acc');
   const up = off < 4;
   s += `<line x1="${up ? nx + 7.5 : nx - 7.5}" x2="${up ? nx + 7.5 : nx - 7.5}" y1="${y}" y2="${up ? y - 36 : y + 36}" class="stem ${state}"/>`;
   s += `<ellipse cx="${nx}" cy="${y}" rx="8.5" ry="6" transform="rotate(-20 ${nx} ${y})" class="nh ${state}"/>`;
@@ -113,14 +112,12 @@ export function runStave(parts, { gap = 10 } = {}) {
     const ref = part.clef === 'bass' ? 18 : 30;
     const yOf = st => bottom - (st - ref) * gap / 2;
     for (let i = 0; i < 5; i++) s += `<line x1="8" x2="${w - 8}" y1="${bottom - i * gap}" y2="${bottom - i * gap}" class="sl"/>`;
-    s += part.clef === 'bass'
-      ? `<text x="12" y="${bottom - 3 * gap + 1}" class="clef cb" style="font-size:${gap * 3.4}px">𝄢</text>`
-      : `<text x="10" y="${bottom - gap + 2}" class="clef ct" style="font-size:${gap * 5.6}px">𝄞</text>`;
+    s += clefG(part.clef, 12, bottom, gap);
     part.notes.forEach((nt, i) => {
       const x = x0 + step * i + step / 2, y = yOf(nt.step), off = nt.step - ref;
       for (let k = -2; k >= off; k -= 2) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
       for (let k = 10; k <= off; k += 2) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
-      if (nt.acc) s += `<text x="${x - 13}" y="${y + gap * 0.45}" class="acc" style="font-size:${gap * 1.6}px">${{ '-2': '𝄫', '-1': '♭', 1: '♯', 2: '𝄪' }[nt.acc]}</text>`;
+      if (nt.acc) s += accG(nt.acc, x - 14, y, gap * 0.85, 'acc');
       s += `<g data-k="${i}" data-midi="${nt.midi}" class="sn ${part.cls?.[i] || ''}"><ellipse cx="${x}" cy="${y}" rx="${gap * 0.62}" ry="${gap * 0.44}" transform="rotate(-20 ${x} ${y})" class="nh"/></g>`;
       const f = part.fingers?.[i];
       if (f !== undefined && f !== '') {

@@ -1,5 +1,6 @@
 // Graded sight-reading pieces and rhythms, and drawing them as notation.
 // Durations are in ticks: crotchet = 12, quaver = 6, semiquaver = 3, triplet quaver = 4.
+import { clef as clefG, acc as accG } from './glyphs.js';
 import { spellScale, parseNote, LETTERS } from './music.js';
 import { pick } from './ui.js';
 
@@ -283,14 +284,13 @@ export function drawPiece(p, { barsPerLine = 2, width = 340 } = {}) {
       if (perc) svg += `<line x1="${left}" x2="${right}" y1="${top + 2 * GAP}" y2="${top + 2 * GAP}" class="sl"/>`;
       else for (let i = 0; i < 5; i++) svg += `<line x1="${left}" x2="${right}" y1="${top + i * GAP}" y2="${top + i * GAP}" class="sl"/>`;
       if (perc) svg += `<rect x="${left + 4}" y="${top + GAP}" width="3" height="${2 * GAP}" class="pclef"/><rect x="${left + 10}" y="${top + GAP}" width="3" height="${2 * GAP}" class="pclef"/>`;
-      else if (cl === 'bass') svg += `<text x="${left + 2}" y="${top + 2 * GAP + 4}" class="clef cb2">𝄢</text>`;
-      else svg += `<text x="${left}" y="${top + 3 * GAP + 1}" class="clef ct2">𝄞</text>`;
+      else svg += clefG(cl, left + 2, top + staffH, GAP);
       if (!perc) {
         const shift = cl === 'bass' ? -14 : 0;
         const bottom = top + staffH, ref = cl === 'bass' ? 18 : 30;
         for (let i = 0; i < nAcc; i++) {
           const st = (sharps ? T_SHARP : T_FLAT)[i] + shift;
-          svg += `<text x="${left + clefW + 4 + i * 10}" y="${bottom - (st - ref) * GAP / 2 + 6}" class="acc ks2">${sharps ? '♯' : '♭'}</text>`;
+          svg += accG(sharps ? 1 : -1, left + clefW + 6 + i * 10, bottom - (st - ref) * GAP / 2, GAP * 0.85, 'acc');
         }
       }
       if (li === 0) {
@@ -363,7 +363,7 @@ export function drawPiece(p, { barsPerLine = 2, width = 340 } = {}) {
             for (let s = 10; s <= off; s += 2) out += `<line x1="${x - 10}" x2="${x + 10}" y1="${yOf(ref + s)}" y2="${yOf(ref + s)}" class="sl"/>`;
             // accidentals: against the key signature and earlier notes in this bar
             const cur = accState[e.step] ?? sig[e.step % 7];
-            if (e.acc !== cur) out += `<text x="${x - 14}" y="${y + 5}" class="acc a2">${ACC[e.acc]}</text>`;
+            if (e.acc !== cur) out += accG(e.acc, x - 15, y, GAP * 0.85, 'acc');
             accState[e.step] = e.acc;
           }
           const hollow = e.dur >= 24;

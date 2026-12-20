@@ -694,3 +694,8 @@ body.sheet-open { overflow: hidden; }
 #g-plan .card > p, #g-plan .card > .pltime, .plancard > p { margin: 0; }
 #g-plan .card > h2 + p.small, .plancard > h2 + p.small { margin-top: -6px; }
 #g-plan .card > .pltime { margin-block: 4px; }
+/* Clefs and accidentals drawn as shapes (js/glyphs.js) */
+.gclef { fill: var(--ink); }
+.gclef .gs { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.gacc { fill: var(--ink); }
+.gacc.good { fill: var(--good); } .gacc.bad { fill: var(--bad); }

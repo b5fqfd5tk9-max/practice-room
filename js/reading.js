@@ -1,5 +1,6 @@
 // Graded note reading with key signatures. Piano answers on the keyboard; guitar and bass on the neck.
 // Guitar music is written an octave above the sound (treble clef); bass likewise in the bass clef.
+import { clef as clefG, acc as accG } from './glyphs.js';
 import { READING } from './syllabus.js';
 import { spellScale, parseNote, LETTERS } from './music.js';
 import { keyboard, fretboard, esc } from './draw.js';
@@ -121,11 +122,8 @@ const KS = {
 const CLEF_NAME = { treble: 'Treble clef', bass: 'Bass clef', alto: 'Alto clef', tenor: 'Tenor clef', grand: 'Grand stave' };
 
 function clefGlyph(clef, x0, bottom, gap) {
-  if (clef === 'bass') return `<text x="${x0 + 4}" y="${bottom - 3 * gap + 1}" class="clef cb">𝄢</text>`;
-  if (clef === 'treble') return `<text x="${x0 + 2}" y="${bottom - gap + 1}" class="clef ct">𝄞</text>`;
   // C clef: centred on the middle line (alto) or the 4th line (tenor)
-  const line = clef === 'alto' ? 2 : 3;
-  return `<text x="${x0 + 2}" y="${bottom - line * gap + 2 * gap}" class="clef cc">𝄡</text>`;
+  return clefG(clef, x0 + 4, bottom, gap);
 }
 
 // A curly brace joining the two staves of the grand stave.
@@ -144,7 +142,7 @@ function oneStave(clef, top, x0, w, gap, sig, ksX) {
   const sharps = sig.filter(a => a > 0).length, flats = sig.filter(a => a < 0).length;
   for (let i = 0; i < (sharps || flats); i++) {
     const st = KS[clef][sharps ? 'sharp' : 'flat'][i];
-    s += `<text x="${ksX + i * 11}" y="${yOf(st) + 7}" class="acc ks">${sharps ? '♯' : '♭'}</text>`;
+    s += accG(sharps ? 1 : -1, ksX + i * 11, yOf(st), gap * 0.85, 'acc');
   }
   return { s, yOf, ref, bottom };
 }
@@ -153,7 +151,7 @@ function staffSvg(q, state = '') {
   const gap = 12, x0 = 10;
   const sig = q.key.keyAcc;
   const n = sig.filter(a => a !== 0).length;
-  const ksX = x0 + (q.clef === 'grand' ? 56 : 44);
+  const ksX = x0 + (q.clef === 'grand' ? 62 : 50);
   const nx = ksX + n * 11 + 46;
   const w = nx + 50;
   let s = '', st;
@@ -171,7 +169,7 @@ function staffSvg(q, state = '') {
   const y = yOf(q.step), off = q.step - ref;
   for (let k = -2; k >= off; k -= 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
   for (let k = 10; k <= off; k += 2) s += `<line x1="${nx - 16}" x2="${nx + 16}" y1="${yOf(ref + k)}" y2="${yOf(ref + k)}" class="sl"/>`;
-  if (q.acc !== sig[q.step % 7]) s += `<text x="${nx - 26}" y="${y + 7}" class="acc ${state}">${ACC[q.acc]}</text>`;
+  if (q.acc !== sig[q.step % 7]) s += accG(q.acc, nx - 25, y, gap, `acc ${state}`);
   const up = off < 4;
   s += `<line x1="${up ? nx + 7.5 : nx - 7.5}" x2="${up ? nx + 7.5 : nx - 7.5}" y1="${y}" y2="${up ? y - 36 : y + 36}" class="stem ${state}"/>`;
   s += `<ellipse cx="${nx}" cy="${y}" rx="8.5" ry="6" transform="rotate(-20 ${nx} ${y})" class="nh ${state}"/>`;
