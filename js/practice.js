@@ -2,6 +2,7 @@
 import { data, save, replaceAll, dayKey, parseDay, newId, INSTRUMENTS, FOCUS } from './store.js';
 import { esc } from './draw.js';
 import { TARGETS, linkFor, autoLink, describe, go } from './links.js';
+import { renderPlanToday } from './plan.js';
 
 const $ = id => document.getElementById(id);
 let tick = null;
@@ -108,6 +109,7 @@ export function renderPractice() {
   $('p-focus').value = data.prefs.focus;
   renderTimer();
   renderRoutine();
+  renderPlanToday($('p-plancard'));
   renderWeek();
   renderLog();
 }

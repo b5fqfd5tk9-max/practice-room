@@ -172,6 +172,12 @@ addEventListener('practice-go', ({ detail: t }) => {
   }
   goTo(t.v);
 });
+// The exam plan was made, changed or deleted.
+addEventListener('plan-changed', () => {
+  if (current === 'grades') renderGrades();
+  if (current === 'today') renderPractice();
+  syncSide();
+});
 addEventListener('hashchange', route);
 route();
 

@@ -13,6 +13,7 @@ import { $, segSet, segOn, openSheet, play, stopPlayback, pulse, pick } from './
 import { renderReading, leaveReading } from './reading.js';
 import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
+import { renderPlan } from './plan.js';
 import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
 import { parseNote as pn, LETTERS } from './music.js';
 
@@ -75,6 +76,7 @@ export function renderGrades() {
   if (S.sec === 'tech') body.innerHTML = techHtml(i, g);
   else if (S.sec === 'chords') body.innerHTML = chordsHtml(i, g);
   else if (S.sec === 'quiz') { body.innerHTML = quizHtml(); newQuiz(); }
+  else if (S.sec === 'plan') { body.innerHTML = '<div id="g-plan"></div>'; renderPlan($('g-plan'), i); }
   else if (S.sec === 'pieces') { body.innerHTML = '<div id="g-pieces"></div>'; renderPieces($('g-pieces'), i); }
   else {
     body.innerHTML = `<div class="seg" id="g-rsub" role="radiogroup" aria-label="Reading"><button data-v="notes">Notes</button><button data-v="sight">Sight-reading</button><button data-v="rhythm">Rhythm</button></div><div id="g-rbody"></div>`;

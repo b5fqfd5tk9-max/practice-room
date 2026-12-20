@@ -498,7 +498,10 @@ body.sheet-open { overflow: hidden; }
   .card { padding: 20px 22px; }
 
   /* Today: a dashboard */
-  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "g g" "t r" "w r" "l r"; align-items: start; }
+  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "g g" "x x" "t r" "w r" "l r"; align-items: start; }
+  #p-plancard { grid-area: x; }
+  #p-plancard .plblocks { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 24px; }
+  #p-plancard .plblocks > li { align-content: start; border-bottom: 0; border-top: 1px solid var(--line); }
   #p-grades { grid-area: g; } .timer { grid-area: t; } #p-routcard { grid-area: r; } #p-weekcard { grid-area: w; } #p-logcard { grid-area: l; }
   .timer .clock { font-size: 88px; }
   #p-logcard .log { max-height: 60vh; overflow-y: auto; }
@@ -552,7 +555,7 @@ body.sheet-open { overflow: hidden; }
 @media (min-width: 1280px) {
   .sheet { top: 0; bottom: 0; right: 0; left: auto; transform: none; width: var(--panel); max-height: none; border-radius: 0; border: 0; border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgb(0 0 0 / 0.08); animation: none; }
   .sheet-back { display: none; }
-  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "g g g" "t r l" "w r l"; }
+  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "g g g" "x x x" "t r l" "w r l"; }
   body.sheet-open { overflow: auto; }
   body.sheet-open main { margin-right: var(--panel); }
   body.sheet-open .top { padding-right: calc(var(--panel) + 40px); }
@@ -612,3 +615,41 @@ body.sheet-open { overflow: hidden; }
 .staff .brace { fill: var(--ink); font-family: Georgia, serif; font-weight: 300; }
 .freeopts { display: grid; gap: 8px; margin: 4px 0 8px; }
 .staff .bracep { fill: var(--ink); }
+
+/* ---------- exam plan ---------- */
+.plform { display: grid; gap: 14px; }
+.plform fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.plform legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.plform label small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.plform select { width: 100%; }
+.plrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plrow input[type=number] { width: 84px; }
+.plrow .chip { min-height: 36px; cursor: pointer; }
+.plest { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.plest p { margin: 6px 0 0; }
+.plmeter { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.plmeter i { display: block; height: 100%; background: var(--brand); }
+.pltime { position: relative; display: flex; gap: 2px; margin: 12px 0 14px; font-size: 12px; text-align: center; }
+.pltime span { padding: 5px 2px; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; color: var(--ink); }
+.pltime .ph-learn { background: color-mix(in srgb, var(--brand) 18%, transparent); }
+.pltime .ph-build { background: color-mix(in srgb, var(--brand) 34%, transparent); }
+.pltime .ph-polish { background: color-mix(in srgb, var(--brand) 55%, transparent); }
+.pltime .ph-final { background: var(--brand); color: var(--brand-ink); }
+.pltime i { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+.plblocks .pldetail { flex-basis: 100%; padding: 0 0 10px 36px; font-size: 15px; color: var(--muted); }
+.plblocks label { min-height: 44px; }
+.plblocks label span b { font-weight: 600; }
+.plmin { font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; margin-left: 4px; }
+.plblocks .golinks { padding-top: 0; }
+.plitems { list-style: none; padding: 6px 0 0; margin: 0; display: grid; gap: 6px; }
+.plitems .golink { font-size: 15px; }
+.plpieces { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.plpieces .tag { margin-right: 6px; }
+.plweeks { display: grid; gap: 6px; }
+.plweek { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.plweek summary { cursor: pointer; padding: 4px 0; }
+.plweek.past { opacity: 0.7; }
+.plweek p { margin: 6px 0; }
+.pldays { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; gap: 4px; font-size: 15px; }
+.plancard h2 .small { font-weight: 400; margin-left: 6px; }
+#g-sec button { font-size: 15px; padding-left: 2px; padding-right: 2px; }
