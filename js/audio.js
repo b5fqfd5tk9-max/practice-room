@@ -35,15 +35,21 @@ export const SOUNDS = {
     { id: 'finger', name: 'Fingerstyle', dir: 'mk/electric_bass_finger', lo: 22, hi: 70, step: 2 },
     { id: 'pick', name: 'Picked', dir: 'mk/electric_bass_pick', lo: 22, hi: 70, step: 2 },
   ],
-  drums: [{ id: 'kit', name: 'Drum kit', dir: 'drums', files: ['kick', 'snare1', 'snare2', 'snare3', 'ghost', 'stick', 'hat1', 'hat2', 'hat3', 'open', 'crash'] }],
+  drums: [{ id: 'kit', name: 'Drum kit', dir: 'drums', files: ['kick', 'snare1', 'snare2', 'snare3', 'ghost', 'stick', 'hat1', 'hat2', 'hat3', 'open', 'crash', 'ride1', 'ride2', 'bell', 'shaker1', 'shaker2', 'tamb1', 'tamb2', 'clave', 'clap1', 'clap2', 'cowbell'] }],
+  // Jam only: more Musyng Kite instruments, fetched the first time a genre uses them
+  epiano: [{ id: 'ep', name: 'Electric piano', dir: 'mk/electric_piano_1', lo: 36, hi: 88, step: 2 }],
+  organ: [{ id: 'organ', name: 'Organ', dir: 'mk/drawbar_organ', lo: 36, hi: 88, step: 2 }],
+  strings: [{ id: 'strings', name: 'Strings', dir: 'mk/string_ensemble_1', lo: 36, hi: 88, step: 2 }],
+  upright: [{ id: 'upright', name: 'Upright bass', dir: 'mk/acoustic_bass', lo: 24, hi: 60, step: 2 }],
+  synthbass: [{ id: 'synth', name: 'Synth bass', dir: 'mk/synth_bass_1', lo: 24, hi: 60, step: 2 }],
 };
 const DEFAULT_SOUND = { piano: 'grand', guitar: 'steel', bass: 'finger', drums: 'kit' };
 const banks = {}; // dir -> {raw: Promise<Map>, buffers: Map|null, decoding: Promise|null}
 
-export function soundFor(voice) {
+export function soundFor(voice, pick) {
   const list = SOUNDS[voice];
   if (!list) return null;
-  const id = data.prefs.sound?.[voice] || DEFAULT_SOUND[voice];
+  const id = pick || data.prefs.sound?.[voice] || DEFAULT_SOUND[voice];
   return list.find(x => x.id === id) || list[0];
 }
 
@@ -92,12 +98,15 @@ function decode(s) {
 // Starts downloading a voice's recordings without waking the audio system.
 export function preload(voice) { const s = soundFor(voice); if (s) fetchRaw(s); }
 // Resolves when a voice's recordings are ready to play.
-export async function soundReady(voice) { const s = soundFor(voice); if (!s) return false; const b = decode(s); await b.decoding; return !!b.buffers; }
+export async function soundReady(voice, pick) { const s = soundFor(voice, pick); if (!s) return false; const b = decode(s); await b.decoding; return !!b.buffers; }
 
 // Output: each voice has its own tone shaping and a send to a small-room reverb, then a gentle limiter.
 let master = null, verb = null;
 const voiceBus = {};
-const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, other: 0.1 };
+const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, epiano: 0.2, organ: 0.14, strings: 0.32, upright: 0.05, synthbass: 0.02, other: 0.1 };
+// Where each part sits, left (-1) to right (1); drum pieces are placed one by one in drum().
+const PAN = { piano: -0.22, epiano: -0.25, organ: -0.2, strings: 0, guitar: 0.28, bass: 0, upright: 0, synthbass: 0, drums: 0 };
+const RELEASE = { piano: 0.45, epiano: 0.4, organ: 0.06, strings: 0.6, guitar: 0.14, bass: 0.07, upright: 0.12, synthbass: 0.05 };
 
 function roomImpulse(a, secs = 1.4) {
   const len = Math.floor(a.sampleRate * secs);
@@ -142,6 +151,12 @@ function out(voice = 'other') {
     if (voice === 'bass') { eq('highpass', 32); eq('peaking', 240, -3.5, 1); eq('peaking', 900, 1.5, 1); }
     if (voice === 'guitar') { eq('highpass', 75); eq('peaking', 320, -2.5, 1); }
     if (voice === 'piano') { eq('highpass', 28); eq('peaking', 350, -1.5, 0.8); }
+    if (voice === 'epiano') { eq('highpass', 60); eq('peaking', 400, -2, 0.8); }
+    if (voice === 'organ') { eq('highpass', 70); eq('peaking', 300, -3, 0.9); eq('highshelf', 5000, -3); }
+    if (voice === 'strings') { eq('highpass', 90); eq('peaking', 250, -2.5, 0.8); }
+    if (voice === 'upright') { eq('highpass', 35); eq('peaking', 220, -2, 1); eq('peaking', 1200, 2, 1); }
+    if (voice === 'synthbass') { eq('highpass', 30); eq('peaking', 300, -2, 1); }
+    if (PAN[voice] && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = PAN[voice]; last.connect(pn); last = pn; }
     last.connect(master);
     const send = a.createGain(); send.gain.value = SEND[voice] ?? SEND.other;
     last.connect(send).connect(verb);
@@ -176,7 +191,7 @@ function choke(key, node, t) {
   lines[key] = node;
 }
 
-function playSample(buffers, freq, t, dur, gain, voice, line) {
+function playSample(buffers, freq, t, dur, gain, voice, line, pan) {
   const a = audio();
   const midi = 69 + 12 * Math.log2(freq / 440);
   let best = null;
@@ -186,12 +201,13 @@ function playSample(buffers, freq, t, dur, gain, voice, line) {
   src.playbackRate.value = 2 ** ((midi - best) / 12);
   const g = a.createGain();
   const level = Math.min(1, gain * 2.2);
-  const release = voice === 'piano' ? 0.45 : voice === 'bass' ? 0.07 : 0.14;
+  const release = RELEASE[voice] ?? 0.14;
   const end = t + Math.max(0.12, dur);
   g.gain.setValueAtTime(level, t);
   g.gain.setValueAtTime(level, end);
   g.gain.exponentialRampToValueAtTime(0.0001, end + release);
-  src.connect(g).connect(out(voice));
+  if (pan && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = pan; src.connect(g).connect(pn).connect(out(voice)); }
+  else src.connect(g).connect(out(voice));
   src.start(t);
   src.stop(end + release + 0.05);
   collecting?.push({ g, srcs: [src] });
@@ -200,13 +216,15 @@ function playSample(buffers, freq, t, dur, gain, voice, line) {
 
 // A short tone. voice: 'piano' | 'guitar' | 'bass' | 'click'
 // line: notes sharing a line are played one at a time (a new one cuts off the last).
-export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35, line = null } = {}) {
+// sound: one of the voice's recordings by id, in place of the one chosen in Settings. pan: an extra nudge left or right.
+export function tone(freq, { voice = 'piano', when = 0, dur = 1.2, gain = 0.35, line = null, sound = null, pan = 0 } = {}) {
   const a = audio();
-  const s = soundFor(voice);
+  const s = soundFor(voice, sound);
   if (s) {
     const b = decode(s);
-    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice, line); return; }
+    if (b.buffers) { playSample(b.buffers, freq, Math.max(a.currentTime, when || a.currentTime), dur, gain, voice, line, pan); return; }
   }
+  if (!['piano', 'guitar', 'bass'].includes(voice)) voice = /bass|upright/.test(voice) ? 'bass' : 'piano'; // still loading: a synth stand-in
   const t = Math.max(a.currentTime, when || a.currentTime);
   const out = a.createGain();
   out.connect(a.destination);
@@ -304,8 +322,11 @@ function noise() {
 
 // Recorded kit from the Versilian Community Sample Library (CC0), with the synthesised kit as a fallback.
 // type: 'k' kick, 's' snare, 'g' ghost note, 'h' closed hi-hat, 'o' open hi-hat, 'r' cross-stick, 'c' crash, 'd' ride, 'x' shaker (the last two synthesised)
-const KIT = { k: ['kick'], s: ['snare1', 'snare2', 'snare3'], g: ['ghost'], r: ['stick'], h: ['hat1', 'hat2', 'hat3'], o: ['open'], c: ['crash'] };
-const LEVEL = { k: 0.95, s: 0.62, g: 0.3, r: 0.5, h: 0.32, o: 0.3, c: 0.4 };
+const KIT = { k: ['kick'], s: ['snare1', 'snare2', 'snare3'], g: ['ghost'], r: ['stick'], h: ['hat1', 'hat2', 'hat3'], o: ['open'], c: ['crash'],
+  d: ['ride1', 'ride2'], b: ['bell'], x: ['shaker1', 'shaker2'], t: ['tamb1', 'tamb2'], v: ['clave'], p: ['clap1', 'clap2'], w: ['cowbell'] };
+const LEVEL = { k: 0.95, s: 0.62, g: 0.3, r: 0.5, h: 0.32, o: 0.3, c: 0.4, d: 0.34, b: 0.3, x: 0.3, t: 0.3, v: 0.32, p: 0.38, w: 0.26 };
+// as heard from the drummer's stool, a little narrowed
+const DRUM_PAN = { h: 0.3, o: 0.3, d: -0.35, b: -0.35, c: -0.25, x: 0.45, t: 0.4, v: -0.4, w: -0.3, p: 0.1 };
 let rr = 0;
 export function drum(type, when, gain = 1) {
   const a = audio();
@@ -321,7 +342,8 @@ export function drum(type, when, gain = 1) {
       const g = a.createGain();
       const level = LEVEL[type] * gain * (0.92 + Math.random() * 0.08);
       g.gain.setValueAtTime(level, t);
-      src.connect(g).connect(out('drums'));
+      if (DRUM_PAN[type] && a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = DRUM_PAN[type]; src.connect(g).connect(pn).connect(out('drums')); }
+      else src.connect(g).connect(out('drums'));
       src.start(t);
       const end = t + buf.duration;
       // a closed hi-hat stops an open one ringing
@@ -331,7 +353,8 @@ export function drum(type, when, gain = 1) {
       return;
     }
   }
-  synthDrum(type === 'g' ? 's' : type, t, type === 'g' ? gain * 0.3 : gain);
+  const alias = { g: 's', b: 'd', t: 'x', v: 'r', p: 's', w: 'r' };
+  synthDrum(alias[type] || type, t, type === 'g' ? gain * 0.3 : gain);
 }
 
 function synthDrum(type, when, gain = 1) {
