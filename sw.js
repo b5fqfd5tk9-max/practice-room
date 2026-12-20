@@ -1,5 +1,5 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
-const CACHE = 'practice-room-v20';
+const CACHE = 'practice-room-v21';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/audio.js', 'js/chords.js', 'js/draw.js', 'js/listen.js', 'js/metronome.js',

@@ -337,7 +337,7 @@ export function renderReading(el, inst, g) {
     <div class="drillhead"><b id="r-key"></b><div class="seg small" id="r-mode"><button data-v="tap" aria-pressed="true">Tap</button><button data-v="mic">Listen</button></div></div>
     <div id="r-q" class="question"></div>
     <p id="r-fb" class="feedback" role="status"></p>
-    <div class="score"><div><b id="r-right">0</b><span>right</span></div><div><b id="r-wrong">0</b><span>missed</span></div><div><b id="r-streak">0</b><span>in a row</span></div><div><b id="r-best">0</b><span>best run</span></div></div>
+    <div class="tally"><div><b id="r-right">0</b><span>right</span></div><div><b id="r-wrong">0</b><span>missed</span></div><div><b id="r-streak">0</b><span>in a row</span></div><div><b id="r-best">0</b><span>best run</span></div></div>
   </div>
   <div class="card kbcard"><div id="r-ans"></div></div>`;
   S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0, free: !!data.prefs.readFreeOn };
