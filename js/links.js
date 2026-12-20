@@ -107,4 +107,11 @@ export function describe(t) {
   return m ? m.label.replace(/^Grades: |^Tools: |^Explore: /, '').replace(/^./, c => c.toUpperCase()) : 'Open';
 }
 
+// A backing track for a scale link, or null.
+const JAMMABLE = ['major', 'majpent', 'nminor', 'hminor', 'mminor', 'minpent', 'blues', 'dorian', 'mixo'];
+export function jamLink(t) {
+  if (!t?.item || !JAMMABLE.includes(t.item.type)) return null;
+  return { v: 'tools', sub: 'backing', jam: { scale: t.item.type, tonic: t.item.key || null } };
+}
+
 export function go(t, inst) { dispatchEvent(new CustomEvent('practice-go', { detail: { ...t, inst } })); }

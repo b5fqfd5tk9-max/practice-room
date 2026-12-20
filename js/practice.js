@@ -1,7 +1,7 @@
 // Practice tab: timer, routine checklist, weekly chart, log, backup.
 import { data, save, replaceAll, dayKey, parseDay, newId, INSTRUMENTS, FOCUS } from './store.js';
 import { esc } from './draw.js';
-import { TARGETS, linkFor, autoLink, describe, go } from './links.js';
+import { TARGETS, linkFor, autoLink, describe, go, jamLink } from './links.js';
 import { renderPlanToday } from './plan.js';
 
 const $ = id => document.getElementById(id);
@@ -49,7 +49,7 @@ function renderRoutine() {
             <option value="auto" ${!it.link ? 'selected' : ''}>Automatic${auto ? ': ' + esc(describe(auto)) : ' (nothing found)'}</option>
             ${TARGETS.map(x => `<option value="${x.id}" ${it.link === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
             <option value="none" ${it.link === 'none' ? 'selected' : ''}>No link</option></select>`
-        : `${l ? `<button class="golink" data-go="${it.id}">${esc(describe(l))} ›</button>` : ''}<button class="chg" data-chg="${it.id}">${l ? 'Change' : 'Link to…'}</button>`;
+        : `${l ? `<button class="golink" data-go="${it.id}">${esc(describe(l))} ›</button>` : ''}${jamLink(l) ? `<button class="golink" data-jam="${it.id}">Jam with this ›</button>` : ''}<button class="chg" data-chg="${it.id}">${l ? 'Change' : 'Link to…'}</button>`;
       return `<li><label><input type="checkbox" data-id="${it.id}" ${ticks[it.id] ? 'checked' : ''}><span>${esc(it.t)}</span></label><button class="x" data-del="${it.id}" aria-label="Remove step">×</button><div class="golinks">${links}</div></li>`;
     }).join('')
     : '<li class="small">No steps yet. Add one below.</li>';
@@ -209,6 +209,13 @@ export function initPractice(toast) {
     renderRoutine();
   });
   $('p-routine').addEventListener('click', e => {
+    const j = e.target.closest('[data-jam]');
+    if (j) {
+      const it = (data.routines[data.prefs.instrument] || []).find(x => x.id === j.dataset.jam);
+      const jl = it && jamLink(linkFor(it, data.prefs.instrument));
+      if (jl) go(jl, data.prefs.instrument);
+      return;
+    }
     const b = e.target.closest('[data-go], [data-chg]');
     if (b) {
       const list = data.routines[data.prefs.instrument] || [];

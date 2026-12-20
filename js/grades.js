@@ -9,7 +9,8 @@ import { tuningOf, placeRun, runPositions, chordShapes, shapeMidis, tuningContro
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
 import { data, save, dayKey, INSTRUMENTS } from './store.js';
-import { $, segSet, segOn, openSheet, play, stopPlayback, pulse, pick } from './ui.js';
+import { $, segSet, segOn, openSheet, closeSheet, play, stopPlayback, pulse, pick } from './ui.js';
+import { go } from './links.js';
 import { renderReading, leaveReading } from './reading.js';
 import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
@@ -364,6 +365,7 @@ function openItem(e, r, preset = {}) {
         <button id="it-play" class="primary">Hear it at ${bpm}</button>
         <button id="it-click">Click at ${bpm}</button>
         <button id="it-check">Check me</button>
+        ${jamTypeOf(e, r, form) ? '<button id="it-jam">Jam with this</button>' : ''}
       </div>
       ${e.checkHint ? `<p class="small">${esc(e.checkHint)}</p>` : ''}
       <div id="it-strip" class="strip" hidden>${b.rh.map((m, k) => `<i data-k="${k}">${esc(names[k])}</i>`).join('')}</div>
@@ -438,6 +440,11 @@ function openItem(e, r, preset = {}) {
       sh.stopPulse = pulse(sh.bpm);
       btn.textContent = 'Stop click';
       btn.classList.add('on');
+    }
+    if (btn.id === 'it-jam') {
+      cleanup(); closeSheet();
+      go({ v: 'tools', sub: 'backing', jam: { scale: jamTypeOf(e, r, form), tonic: keyOf(e) } }, e.instrument);
+      return;
     }
     if (btn.id === 'it-check') {
       if (sh.check) { sh.check.stop(); return; }
@@ -633,6 +640,36 @@ function typeOk(type, e, r) {
   return false;
 }
 const keyOf = e => (e.label.replace(/^Arpeggio: |^Broken chord: /, '').match(/^[A-G][♯♭]?/) || [])[0];
+
+// The scale an exam item is, for a matching backing track in Jam; null where there is none (chromatic, contrary motion).
+const JAMMABLE = ['major', 'majpent', 'nminor', 'hminor', 'mminor', 'minpent', 'blues', 'dorian', 'mixo'];
+export function jamTypeOf(e, r, form) {
+  if (!keyOf(e) || e.study || !e.build) return null;
+  const l = e.label.toLowerCase();
+  if (isArpRow(e, r)) return /minor/.test(l) ? 'nminor' : /dominant|7/.test(l) ? 'mixo' : 'major';
+  if (/contrary|chromatic/i.test(r.title + ' ' + (e.kind || '') + ' ' + l)) return null;
+  if (/minor/.test(l) && !/pentatonic|blues/.test(l) && e.forms) {
+    const f = form || e.forms[0];
+    return f === 'harmonic' ? 'hminor' : f === 'melodic' ? 'mminor' : 'nminor';
+  }
+  const t = ['blues', 'majpent', 'minpent', 'dorian', 'mixo', 'hminor', 'mminor', 'nminor', 'major'].find(x => typeOk(x, e, r));
+  return JAMMABLE.includes(t) ? t : null;
+}
+
+// Each scale in a grade once, as { type, key }, for suggested jams.
+export function gradeScales(i, g) {
+  const out = [], seen = new Set();
+  for (const r of techRows(i, g)) for (const e of r.entries) {
+    if (isArpRow(e, r)) continue;
+    const type = jamTypeOf(e, r);
+    if (!type) continue;
+    const key = keyOf(e);
+    if (seen.has(type + key)) continue;
+    seen.add(type + key);
+    out.push({ type, key });
+  }
+  return out;
+}
 
 // Opens a part of the Grades tab. Returns false if a scale is not in this grade.
 export function gotoGrades(t, instId, navigate) {

@@ -3,7 +3,13 @@ import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { tone, audio } from './audio.js';
 import { CHORDS, SCALES, ROOTS, midiToFreq, noteName, pc, useFlats, intervalName } from './theory.js';
 import { tuningOf, chordShapes, shapeMidis, boxFrets, tuningControls, setTuning, setCapo, soundChange } from './tuning.js';
-import { INSTRUMENTS } from './store.js';
+import { INSTRUMENTS, data } from './store.js';
+import { go } from './links.js';
+
+// The scale to jam on for a scale or chord in the Reference.
+const CHORD_JAM = { maj: 'majpent', min: 'minpent', 7: 'mixo', maj7: 'major', m7: 'dorian', 6: 'majpent', m6: 'dorian', sus2: 'majpent', sus4: 'mixo', add9: 'major' };
+const SCALE_JAM = ['major', 'majpent', 'nminor', 'hminor', 'mminor', 'minpent', 'blues', 'dorian', 'mixo'];
+const jamScale = () => (S.kind === 'chord' ? CHORD_JAM[S.type] : SCALE_JAM.includes(S.type) ? S.type : null);
 
 const $ = id => document.getElementById(id);
 const S = { inst: 'piano', kind: 'chord', root: 0, type: 'maj', label: 'name' };
@@ -45,6 +51,8 @@ function render() {
 
   $('c-name').textContent = S.kind === 'chord' ? `${rootName}${it.sym}` + (it.sym ? '' : ' major') : `${rootName} ${it.name.toLowerCase()}`;
   if (S.kind === 'chord' && it.id === 'min') $('c-name').textContent = `${rootName} minor (${rootName}m)`;
+  $('c-jam').hidden = !jamScale();
+  $('c-jam').title = `A backing track to play ${$('c-name').textContent} over`;
   $('c-notes').innerHTML = ivs.map((i, n) => `<span class="chip ${n === 0 ? 'root' : ''}">${esc(nm(S.root + i))}<small>${esc(intervalName(i, S.kind === 'chord' ? it.id : ''))}</small></span>`).join('');
 
   let shapes = '', view = '', tip = '';
@@ -125,6 +133,7 @@ export function initChords() {
   $('c-type').addEventListener('change', e => { S.type = e.target.value; render(); });
   $('c-label').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.label = b.dataset.v; seg('c-label', S.label); render(); });
   $('c-play').addEventListener('click', play);
+  $('c-jam').addEventListener('click', () => { const sc = jamScale(); if (sc) go({ v: 'tools', sub: 'backing', jam: { scale: sc, tonic: ROOTS[S.root] } }, data.prefs.instrument); });
   $('c-tun').addEventListener('change', e => {
     if (e.target.id === 'c-tuning') setTuning(S.inst, e.target.value);
     else if (e.target.id === 'c-capo') setCapo(+e.target.value);

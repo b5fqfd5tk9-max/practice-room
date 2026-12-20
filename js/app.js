@@ -11,7 +11,7 @@ import { data, save, INSTRUMENTS } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings } from './settings.js';
-import { initBacking, stopBacking, refreshBacking, setJam } from './backing.js';
+import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
 import { initSide, syncSide } from './side.js';
@@ -125,6 +125,7 @@ function setInstrument(v) {
   gotoExplore({ inst: v });
   if (current === 'tools' && sub.tools === 'tuner') stopTuner();
   tunerFor(v);
+  if (jamFollows() !== v) jamFollow(v);
   renderInstSwitch();
   if (current === 'today') { renderPractice(); renderGradeCards(); }
   if (current === 'grades') renderGrades();
@@ -200,6 +201,7 @@ segOn('inst-sw', setInstrument);
 segOn('t-sub', v => { location.hash = v; });
 if (data.prefs.gInst !== data.prefs.instrument) { data.prefs.gInst = data.prefs.instrument; save(); }
 tunerFor(data.prefs.instrument);
+if (jamFollows() !== data.prefs.instrument) jamFollow(data.prefs.instrument);
 // Sounds: download in the background now, decode at the first touch (audio needs a gesture on iPhone).
 for (const v of ['piano', 'guitar', 'bass']) preload(v);
 addEventListener('pointerdown', () => { for (const v of ['piano', 'guitar', 'bass']) soundReady(v); }, { once: true, capture: true });

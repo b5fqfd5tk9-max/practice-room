@@ -17,7 +17,7 @@ const PB_ADD = {
 // Improvising tables (both instruments).
 const IM_BARS = [4, 4, 4, 8, 8, 12, 16, 16, 16];
 const IM_STYLES = ['simple rock, pop', 'ballad, heavy rock', 'country', 'blues', 'reggae, R’n’B', 'funk, shuffle, disco', 'Latin, metal', 'jazz, boogie-woogie, boogie-style rock', 'any common style, including hybrids'];
-const IM_JAM = ['rock', 'ballad', 'pop', 'shuffle', 'funk', 'funk', 'rock', 'shuffle', 'funk'];
+const IM_JAM = ['rock', 'ballad', 'country', 'shuffle', 'reggae', 'funk', 'bossa', 'jazz', 'funk'];
 
 const JAM_TONIC = { 'C♯': 'D♭', 'G♯': 'A♭', 'D♯': 'E♭', 'A♯': 'B♭', 'G♭': 'F♯' };
 const jamTonic = t => JAM_TONIC[t] || t;

@@ -303,7 +303,7 @@ function noise() {
 }
 
 // Recorded kit from the Versilian Community Sample Library (CC0), with the synthesised kit as a fallback.
-// type: 'k' kick, 's' snare, 'g' ghost note, 'h' closed hi-hat, 'o' open hi-hat, 'r' cross-stick, 'c' crash
+// type: 'k' kick, 's' snare, 'g' ghost note, 'h' closed hi-hat, 'o' open hi-hat, 'r' cross-stick, 'c' crash, 'd' ride, 'x' shaker (the last two synthesised)
 const KIT = { k: ['kick'], s: ['snare1', 'snare2', 'snare3'], g: ['ghost'], r: ['stick'], h: ['hat1', 'hat2', 'hat3'], o: ['open'], c: ['crash'] };
 const LEVEL = { k: 0.95, s: 0.62, g: 0.3, r: 0.5, h: 0.32, o: 0.3, c: 0.4 };
 let rr = 0;
@@ -367,5 +367,22 @@ function synthDrum(type, when, gain = 1) {
     f.type = 'highpass'; f.frequency.value = type === 'c' ? 4000 : 7000;
     n.connect(f); env(f, type === 'c' ? 0.35 : type === 'o' ? 0.22 : 0.16, type === 'c' ? 1.4 : type === 'o' ? 0.32 : 0.05);
     n.start(t); n.stop(t + (type === 'c' ? 1.5 : 0.35));
+  } else if (type === 'd') { // ride: a bright ping over a wash
+    const n = noise(); const f = a.createBiquadFilter();
+    f.type = 'highpass'; f.frequency.value = 6000;
+    n.connect(f); env(f, 0.1, 0.5); n.start(t); n.stop(t + 0.55);
+    for (const fr of [3150, 4720]) {
+      const o = a.createOscillator(); o.type = 'square'; o.frequency.value = fr;
+      const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fr; bp.Q.value = 8;
+      o.connect(bp); env(bp, 0.05, 0.7); o.start(t); o.stop(t + 0.75);
+    }
+  } else if (type === 'x') { // shaker or tambourine
+    const n = noise(); const f = a.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 7500; f.Q.value = 1.2;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16 * gain, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    n.connect(f).connect(g).connect(dest); n.start(t); n.stop(t + 0.09);
   }
 }

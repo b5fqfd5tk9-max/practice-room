@@ -7,7 +7,7 @@ import { PIANO, GRADE_NAMES } from './syllabus.js';
 import { PIECES_2025 } from './repertoire.js';
 import { data, save, dayKey, parseDay, newId } from './store.js';
 import { esc } from './draw.js';
-import { go } from './links.js';
+import { go, jamLink } from './links.js';
 import { rockItems, rockBlocks, rockMock, rockFields, readRock, rockShare, ROCK_MIN } from './rockplan.js';
 
 export const TQT = [40, 60, 90, 120, 150, 180, 220, 270, 320];
@@ -343,7 +343,7 @@ function blocksHtml(p, k, s, interactive = true) {
   const ref = id => `${p.inst}|${k}|${id}`;
   return `<ul class="checks plblocks">${s.blocks.map(b => `<li>
       <label><input type="checkbox" data-plk="${ref(b.id)}" ${d[b.id] ? 'checked' : ''} ${interactive ? '' : 'disabled'}><span><b>${esc(b.title)}</b>${b.min ? ` <em class="plmin">${b.min} min</em>` : ''}</span></label>
-      <div class="pldetail">${esc(b.detail)}${b.items?.length ? `<ul class="plitems">${b.items.map((it, j) => `<li><button class="golink" data-plgo="${ref(b.id)}|${j}">${esc(it.label)}</button> <span class="small">${esc(it.detail)}</span></li>`).join('')}</ul>` : ''}</div>
+      <div class="pldetail">${esc(b.detail)}${b.items?.length ? `<ul class="plitems">${b.items.map((it, j) => `<li><button class="golink" data-plgo="${ref(b.id)}|${j}">${esc(it.label)}</button>${jamLink(it.link) ? `<button class="golink jamlink" data-pljam="${ref(b.id)}|${j}" aria-label="Jam with ${esc(it.label)}">Jam</button>` : ''} <span class="small">${esc(it.detail)}</span></li>`).join('')}</ul>` : ''}</div>
       ${b.link && !b.items?.length ? `<div class="golinks"><button class="golink" data-plgo="${ref(b.id)}">Open ›</button></div>` : ''}
     </li>`).join('')}</ul>`;
 }
@@ -483,6 +483,7 @@ function onClick(e, el, inst) {
   }
   if (b.dataset.wk) { f.weeks.value = b.dataset.wk; updateEst(f); return; }
   if (b.dataset.plgo) { goBlock(b.dataset.plgo); return; }
+  if (b.dataset.pljam) { jamBlock(b.dataset.pljam); return; }
   const act = b.dataset.pl;
   if (act === 'edit') { editing = inst; renderPlan(el, inst); el.scrollIntoView({ block: 'start' }); }
   if (act === 'cancel') { editing = null; renderPlan(el, inst); }
@@ -510,6 +511,14 @@ function tick(ref, on) {
   if (on) p.done[k][id] = true; else delete p.done[k][id];
   if (!Object.keys(p.done[k]).length) delete p.done[k];
   save();
+}
+
+function jamBlock(ref) {
+  const [inst, k, id, j] = ref.split('|');
+  const p = plan(inst);
+  const b = p && sessionFor(p, k)?.blocks.find(x => x.id === id);
+  const l = jamLink(b?.items?.[+j]?.link);
+  if (l) go(l, inst);
 }
 
 function goBlock(ref) {
@@ -545,6 +554,7 @@ export function renderPlanToday(el, inst) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.plgo) goBlock(b.dataset.plgo);
+    if (b.dataset.pljam) jamBlock(b.dataset.pljam);
     if (b.dataset.plopen) go({ v: 'grades', sec: 'plan' }, b.dataset.plopen);
   };
 }
