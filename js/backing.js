@@ -1,7 +1,7 @@
 // Jam: drums, bass and chords in a chosen key, genre, time signature and tempo, to play along to.
 import { audio, tone, drum, soundReady } from './audio.js';
 import { midiToFreq, SCALES } from './theory.js';
-import { spellScale } from './music.js';
+import { spellScale, spellChord, plainName } from './music.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { esc, keyboard, fretboard } from './draw.js';
@@ -447,42 +447,147 @@ function mapScales(prog) {
   return [...new Set([...first, ...MAP_CHOICES[prog.mode || 'major']])];
 }
 const CT = ['R', '♭9', '9', '♭3', '3', '4', '♭5', '5', '♯5', '6', '7', 'maj7'];
-function drawMap(i = null) {
+const QTYPE = { '': 'maj', m: 'min', 7: '7', m7: 'm7', maj7: 'maj7', dim: 'dim', hdim: 'm7b5' };
+const VIEWS = { strip: 'Chord by chord (arpeggios)', targets: 'One scale, chord tones as targets', plan: 'What to play on your instrument', recs: 'Which scale? (recommendations)', live: 'Follow each chord on the whole neck' };
+function tonesOf(c, tp) {
+  const root = c.name.match(/^[A-G][♯♭]?/)[0];
+  const names = spellChord(root, QTYPE[c.qual]);
+  return c.iv.map((x, j) => ({ pc: (tp + c.off + x) % 12, name: names[j], deg: CT[x % 12] }));
+}
+const uniq = chords => { const m = new Map(); chords.forEach((c, i) => { if (!m.has(c.name)) m.set(c.name, { c, i }); }); return [...m.values()]; };
+// The chord playing in a bar: held, or each chord for a number of bars.
+function ci(bar) {
+  if (S.hold != null) return S.hold;
+  return Math.floor(bar / (prefs().repeat || 1)) % S.chords.length;
+}
+const nextOf = i => (S.hold != null ? i : (i + 1) % S.chords.length);
+
+function drawMap(i = null, soon = false) {
   const box = $('j-map');
-  if (!box) return;
+  if (!box || !S.chords) return;
   const p = prefs();
+  const inst = data.prefs.instrument;
   const prog = PROGS.find(x => x.id === p.prog);
   const list = mapScales(prog);
   if (!list.includes(p.mapScale)) p.mapScale = list[0];
+  const view = VIEWS[p.mapView] ? p.mapView : inst === 'bass' ? 'strip' : 'targets';
   const sc = SCALES.find(x => x.id === p.mapScale);
   const tp = TONICS.indexOf(p.tonic);
+  const flats = /♭/.test(p.tonic) || p.tonic === 'F';
+  const nm = q => plainName(q, flats);
   const inScale = new Set(sc.iv.map(x => (tp + x) % 12));
+  const scaleLabel = `${p.tonic} ${scaleName(sc.id)}`;
   const chordPcs = c => new Set(c.iv.map(x => (tp + c.off + x) % 12));
-  const n = S.chords.length;
-  const c = i === null ? null : S.chords[i % n], nx = i === null ? null : S.chords[(i + 1) % n];
+  const c = i === null ? null : S.chords[i], nxI = i === null ? null : nextOf(i), nx = nxI === null ? null : S.chords[nxI];
   const cur = c ? chordPcs(c) : null, nxt = nx && nx !== c ? chordPcs(nx) : null;
-  const mark = m => {
-    const q = ((m % 12) + 12) % 12;
-    if (!inScale.has(q) && !(cur && cur.has(q))) return null;
-    if (!cur) { const st = (q - tp + 12) % 12; return { cls: degreeClass(st), label: degreeOf(st, sc.iv) }; }
-    const r = (q - (tp + c.off) + 120) % 12;
-    if (cur.has(q)) return { cls: degreeClass(r) + (inScale.has(q) ? '' : ' out'), label: CT[r] };
-    return { cls: 'dx dim' + (nxt && nxt.has(q) ? ' nx' : ''), label: '' };
+  const keyDeg = q => { const st = (q - tp + 12) % 12; return { cls: degreeClass(st), label: degreeOf(st, sc.iv) }; };
+  const t = inst === 'piano' ? null : tuningOf(inst);
+  const board = (mark, from = 0, to = 15, lo = 48, hi = 76) => {
+    if (inst === 'piano') {
+      const marks = new Map();
+      for (let m = lo; m <= hi; m++) { const x = mark(m); if (x) marks.set(m, { cls: x.cls.replace(/ (\w+)/g, ' k-$1'), label: x.label }); }
+      return keyboard(lo, hi, marks);
+    }
+    const marks = [];
+    t.open.forEach((o, si) => { for (let f = from; f <= to; f++) { const x = mark(o + f, si, f); if (x) marks.push({ s: si, f, cls: x.cls, label: x.label }); } });
+    return fretboard(t.open, to, marks, { from });
   };
-  const inst = data.prefs.instrument;
-  let pic;
-  if (inst === 'piano') {
-    const marks = new Map();
-    for (let m = 48; m <= 76; m++) { const x = mark(m); if (x) marks.set(m, { cls: x.cls.replace(/ (\w+)/g, ' k-$1'), label: x.label }); }
-    pic = keyboard(48, 76, marks);
-  } else {
-    const t = tuningOf(inst), frets = 15, marks = [];
-    t.open.forEach((o, si) => { for (let f = 0; f <= frets; f++) { const x = mark(o + f); if (x) marks.push({ s: si, f, cls: x.cls, label: x.label }); } });
-    pic = fretboard(t.open, frets, marks);
+  // A guitar position around the key note on the lowest string, used by several views.
+  let gFrom = t ? ((tp - t.open[0]) % 12 + 12) % 12 : 0;
+  if (gFrom < 2) gFrom += 12;
+  gFrom -= 1;
+  let pic = '', head = '', body = '';
+  if (view === 'live') {
+    pic = board(m => {
+      const q = ((m % 12) + 12) % 12;
+      if (!inScale.has(q) && !(cur && cur.has(q))) return null;
+      if (!cur) return keyDeg(q);
+      const r = (q - (tp + c.off) + 120) % 12;
+      if (cur.has(q)) return { cls: degreeClass(r) + (inScale.has(q) ? '' : ' out'), label: CT[r] };
+      return { cls: 'dx dim' + (nxt && nxt.has(q) ? ' nx' : ''), label: '' };
+    });
+    head = c ? `<b>${esc(c.name)}</b> ${soon ? 'coming up' : 'now'}: its notes in colour, the rest of the scale faint${nxt ? `; dashed: <b>${esc(nx.name)}</b>, next` : ''}. Red outline: a chord note outside the scale.` : `${esc(scaleLabel)} on the whole neck. Press Play to see each chord's notes light up.`;
   }
-  const head = c ? `<b>${esc(c.name)}</b> now: chord tones in colour (R, 3, 5, 7), the rest of the scale faint${nxt ? `; dashed outlines are the notes of <b>${esc(nx.name)}</b>, next` : ''}. A red outline is a chord note outside the scale.` : `${esc(p.tonic)} ${esc(scaleName(sc.id))}: the root is gold, 3rds blue, 5ths green, 7ths purple. Press Play to see each chord's notes light up.`;
-  box.innerHTML = `<div class="jmaphead"><h2>Scale map</h2><label>Scale <select id="j-scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select></label></div>
-    <p class="small">${head}</p><div class="jmappic">${pic}</div>`;
+  if (view === 'targets') {
+    pic = board(m => {
+      const q = ((m % 12) + 12) % 12;
+      const hit = cur && cur.has(q);
+      if (!inScale.has(q) && !hit) return null;
+      if (!cur) return keyDeg(q);
+      const k = keyDeg(q);
+      return { cls: hit ? `tgt ${inScale.has(q) ? '' : 'out'}`.trim() : 'dx', label: k.label };
+    });
+    const rows = uniq(S.chords).map(({ c: x, i: j }) => {
+      const tones = tonesOf(x, tp);
+      return `<li class="${c && x.name === c.name ? 'on' : nx && x.name === nx.name && nxt ? 'nx' : ''}"><b>${esc(x.name)}</b> ${tones.map(o => `<span class="${inScale.has(o.pc) ? '' : 'outn'}">${esc(o.name)}<small>${o.deg}</small></span>`).join(' ')}</li>`;
+    }).join('');
+    head = `Keep your fingers on <b>${esc(scaleLabel)}</b> the whole time. ${c ? `Gold rings: the notes of <b>${esc(c.name)}</b>${soon ? ' (coming up)' : ''}, the best notes to land on now.` : 'Press Play and the notes of each chord get a gold ring as it comes round.'}`;
+    body = `<ul class="jtargets">${rows}</ul><p class="small">Notes in red are in the chord but not in the scale: land on them on purpose, or use another chord note.</p>`;
+  }
+  if (view === 'strip') {
+    let prevR = null;
+    const items = uniq(S.chords).map(({ c: x }) => {
+      const pcs = chordPcs(x), rootPc = (tp + x.off) % 12;
+      const mk = m => { const q = ((m % 12) + 12) % 12; if (!pcs.has(q)) return null; const r = (q - rootPc + 12) % 12; return { cls: degreeClass(r), label: CT[r] }; };
+      let svg;
+      if (inst === 'piano') {
+        const lo = 48 + rootPc;
+        const white = m => ![1, 3, 6, 8, 10].includes(m % 12);
+        let kLo = lo - 1, kHi = lo + 13;
+        while (!white(kLo)) kLo--;
+        while (!white(kHi)) kHi++;
+        svg = board(m => (m >= lo && m <= lo + 12 ? mk(m) : null), 0, 0, kLo, kHi);
+      } else if (inst === 'bass') {
+        // root on one of the lowest strings, close to the last chord's position
+        const strs = t.open.map((o, si) => si).slice(0, Math.min(3, t.open.length - 1));
+        const opts = strs.map(si => { let r = ((rootPc - t.open[si]) % 12 + 12) % 12; if (r === 0) r = 12; return { si, r }; });
+        const pick = opts.reduce((b, o) => (Math.abs(o.r - (prevR ?? 5)) < Math.abs(b.r - (prevR ?? 5)) ? o : b));
+        prevR = pick.r;
+        const from = Math.max(1, pick.r - 1);
+        svg = board((m, si, f) => (si >= pick.si && !(si === pick.si && f < pick.r) ? mk(m) : null), from, from + 4);
+      } else svg = board(mk, gFrom, gFrom + 4);
+      return { x, svg };
+    });
+    pic = `<div class="jstrip">${items.map(({ x, svg }) => `<div class="jcell ${c && x.name === c.name ? 'on' : nx && x.name === nx.name && nxt ? 'nx' : ''}"><b>${esc(x.name)}</b>${svg}</div>`).join('')}</div>`;
+    head = inst === 'bass' ? 'The arpeggio of each chord, from its root, placed close to the one before so your hand hardly moves.'
+      : inst === 'guitar' ? `The arpeggio of each chord in one position (frets ${gFrom}–${gFrom + 4}), so you can stay in one place on the neck.`
+        : 'Each chord from its root. Play them as broken chords, or pick out one note of each.';
+    head += c ? ` <b>${esc(c.name)}</b> is highlighted${soon ? ' (coming up)' : ''}${nxt ? `; ${esc(nx.name)} is next` : ''}.` : '';
+  }
+  if (view === 'plan') {
+    const rows = uniq(S.chords).map(({ c: x, i: j }) => {
+      const tones = tonesOf(x, tp), nxx = S.chords[(j + 1) % S.chords.length], nr = (tp + nxx.off) % 12;
+      const third = tones[1], sev = tones[3];
+      let line;
+      if (inst === 'bass') line = `root ${tones[0].name}, 5th ${tones[2].name}, octave ${tones[0].name}${nxx !== x ? `; into ${esc(nxx.name)}: ${nm(nr - 1)} or ${nm(nr + 1)}` : ''}`;
+      else if (inst === 'guitar') line = `aim for ${third.name} (${third.deg})${inScale.has(third.pc) ? '' : `, not in ${esc(scaleLabel)}: bend up to it or use ${tones[0].name}`}; also ${tones[0].name}, ${tones[2].name}`;
+      else line = `left hand ${tones[0].name}; right hand guide tones ${third.name} (${third.deg})${sev ? ` and ${sev.name} (${sev.deg})` : ` and ${tones[2].name} (5)`}`;
+      return `<li class="${c && x.name === c.name ? 'on' : nx && x.name === nx.name && nxt ? 'nx' : ''}"><b>${esc(x.name)}</b> ${line}</li>`;
+    }).join('');
+    head = inst === 'bass' ? '<b>Your job: hold the band together.</b> Root on beat 1, then the 5th or the octave, and a note a semitone away leading into the next chord.'
+      : inst === 'guitar' ? `<b>Your job: melody and fills.</b> Stay in ${esc(scaleLabel)} around frets ${gFrom}–${gFrom + 4}, and aim for the 3rd of each chord as it arrives.`
+        : `<b>Your job: harmony and melody.</b> Left hand: the root on beat 1. Right hand: ${esc(scaleLabel)} between middle C and the C above, landing on the guide tones (3rds and 7ths).`;
+    body = `<ul class="jplan">${rows}</ul>`;
+    if (inst === 'guitar') pic = board(m => (inScale.has(((m % 12) + 12) % 12) ? keyDeg(((m % 12) + 12) % 12) : null), gFrom, gFrom + 4);
+  }
+  if (view === 'recs') {
+    const all = uniq(S.chords).map(({ c: x }) => ({ x, tones: tonesOf(x, tp) }));
+    const ranked = list.map((id, order) => {
+      const set = new Set(SCALES.find(z => z.id === id).iv.map(v => (tp + v) % 12));
+      const miss = []; all.forEach(({ x, tones }) => tones.forEach(o => { if (!set.has(o.pc)) miss.push(`${o.name} (${o.deg}) over ${x.name}`); }));
+      return { id, order, miss };
+    }).sort((a, b) => a.miss.length - b.miss.length || a.order - b.order);
+    body = `<ol class="jrecs2">${ranked.map(r => `<li><div><b>${esc(p.tonic)} ${esc(scaleName(r.id))}</b> <span class="small">${r.miss.length ? `Watch: ${esc(r.miss.slice(0, 3).join(', '))}${r.miss.length > 3 ? '…' : ''}` : 'Every chord note is in it: safe everywhere.'}</span></div><button class="golink" data-mapscale="${r.id}">Show</button></li>`).join('')}
+      <li><div><b>The arpeggio of each chord</b> <span class="small">The most exact choice: only the notes of the chord playing.</span></div><button class="golink" data-mapview="strip">Show</button></li></ol>`;
+    head = 'Scales that suit this progression, the safest first. A scale that leaves out some chord notes can still sound good: just treat those notes with care.';
+  }
+  box.innerHTML = `<div class="jmaphead"><h2>Scale map</h2>
+      <label>Show <select id="j-view">${Object.entries(VIEWS).map(([k, v]) => `<option value="${k}" ${k === view ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      ${view === 'strip' || view === 'recs' ? '' : `<label>Scale <select id="j-scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select></label>`}</div>
+    <div class="jpractice"><label>Bars on each chord <select id="j-rep">${[1, 2, 4].map(v => `<option ${v === (p.repeat || 1) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="tog"><input type="checkbox" id="j-early" ${p.mapEarly !== false ? 'checked' : ''}> Show the next chord a beat early</label>
+      <span class="small">${S.hold != null ? `Staying on ${esc(S.chords[S.hold].name)}: tap it again to move on.` : 'Tap a chord above to stay on it.'}</span></div>
+    <p class="small">${head}</p>${pic ? `<div class="jmappic">${pic}</div>` : ''}${body}`;
 }
 
 function draw() {
@@ -505,7 +610,7 @@ function draw() {
   const opts = (list, cur, auto) => `<option value="auto" ${cur === 'auto' ? 'selected' : ''}>Auto: ${esc(auto.name)}</option>` + Object.entries(list).map(([k, x]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   $('j-voice').innerHTML = opts(CHORD_SOUNDS, p.chordSound, ci);
   $('j-bsound').innerHTML = opts(BASS_SOUNDS, p.bassSound, bi);
-  $('j-chart').innerHTML = chords.map((c, i) => `<span class="jc" data-i="${i}">${esc(c.name)}</span>`).join('');
+  $('j-chart').innerHTML = chords.map((c, i) => `<button class="jc ${S.hold === i ? 'hold' : ''}" data-i="${i}" aria-pressed="${S.hold === i}">${esc(c.name)}</button>`).join('');
   const keyName = prog.mode === 'blues' ? `${p.tonic} blues` : `${p.tonic} ${mode}`;
   $('j-tip').textContent = `${G.name} in ${p.meter}, ${keyName}${G.nodrums ? ', piano only' : ''}. ${tipText(p, prog)}`;
   $('j-recs').innerHTML = suggestions();
@@ -536,12 +641,12 @@ function schedule() {
       if (pos.o === 0) drum('r', t, k === 0 ? 1 : 0.75);
     } else {
       const n = S.chords.length;
-      const c = S.chords[bar % n], nx = S.chords[(bar + 1) % n];
+      const c = S.chords[ci(bar)], nx = S.chords[nextOf(ci(bar))];
       const rootBass = inRange(33, c.off); // A1 to G♯2
       if (p.drums && !G.nodrums) {
         const strong = pos.o === 0;
         // a short snare fill on the last beat of each phrase
-        const phrase = n >= 4 ? n : 4;
+        const phrase = (n >= 4 ? n : 4) * (S.hold != null ? 1 : p.repeat || 1);
         const fill = G.fill !== false && (bar + 1) % phrase === 0 && pos.i === g.beats.length - 1;
         if (fill) drum('s', t + jit(3), 0.5 + (0.5 * pos.o) / Math.max(1, pos.L - 1));
         for (const h of P.drums[k] || '') {
@@ -555,7 +660,7 @@ function schedule() {
           else if (h === 's') drum('s', t + jit(3), strong && pos.i % 2 ? 1 : 0.82 + Math.random() * 0.18);
           else drum(h, t, 1);
         }
-        if (k === 0 && bar % (n === 1 ? 4 : n) === 0 && !G.nodrums) drum('c', t, 0.6);
+        if (k === 0 && bar % ((n === 1 ? 4 : n) * (p.repeat || 1)) === 0 && !G.nodrums) drum('c', t, 0.6);
       }
       if (p.bass) for (let [tok, len] of P.bass[k] || []) {
         if (P.alt && bar % 2) tok = tok === 'R' ? '5' : tok === '5' ? 'R' : tok;
@@ -597,6 +702,10 @@ function schedule() {
         const at = (t - a.currentTime) * 1000;
         setTimeout(() => showBar(bar), Math.max(0, at));
       }
+      if (k === g.beats[g.beats.length - 1].s && p.mapEarly !== false && ci(bar + 1) !== ci(bar)) {
+        const at = (t - a.currentTime) * 1000;
+        setTimeout(() => { if (S.on) drawMap(ci(bar + 1), true); }, Math.max(0, at));
+      }
     }
     S.step++;
     S.next += stepDur;
@@ -605,10 +714,9 @@ function schedule() {
 
 function showBar(bar) {
   if (!S.on) return;
-  const n = S.chords.length;
-  const i = bar % n;
+  const i = ci(bar);
   $('j-now').textContent = S.chords[i].name;
-  $('j-next').textContent = `next: ${S.chords[(i + 1) % n].name}`;
+  $('j-next').textContent = S.hold != null ? 'staying here' : `next: ${S.chords[nextOf(i)].name}`;
   $('j-bar').textContent = `bar ${bar + 1}`;
   document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.toggle('on', +x.dataset.i === i));
   S.mapBar = i; drawMap(i);
@@ -647,6 +755,7 @@ export function stopBacking() {
 
 function restart(fn) {
   const playing = S.on;
+  S.hold = null;
   stopBacking();
   fn();
   save();
@@ -666,6 +775,9 @@ export function initBacking() {
     else if (id === 'j-meter') restart(() => { p.meter = v; });
     else if (id === 'j-prog') restart(() => { p.prog = v; });
     else if (id === 'j-scale') { p.mapScale = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
+    else if (id === 'j-view') { p.mapView = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
+    else if (id === 'j-rep') { p.repeat = +v; save(); }
+    else if (id === 'j-early') { p.mapEarly = e.target.checked; save(); }
     else if (['j-drums', 'j-bass', 'j-chords'].includes(id)) { p[id.slice(2)] = e.target.checked; save(); }
     else if (id === 'j-voice' || id === 'j-bsound') {
       p[id === 'j-voice' ? 'chordSound' : 'bassSound'] = v;
@@ -674,6 +786,21 @@ export function initBacking() {
     }
   });
   root.addEventListener('click', e => {
+    const jc = e.target.closest('#j-chart .jc');
+    if (jc) {
+      const i = +jc.dataset.i;
+      S.hold = S.hold === i ? null : i;
+      document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.toggle('hold', S.hold === +x.dataset.i));
+      drawMap(S.on ? S.mapBar ?? null : S.hold);
+      return;
+    }
+    const ms = e.target.closest('[data-mapscale], [data-mapview]');
+    if (ms) {
+      const p = prefs();
+      if (ms.dataset.mapscale) { p.mapScale = ms.dataset.mapscale; p.mapView = 'targets'; } else p.mapView = ms.dataset.mapview;
+      save(); drawMap(S.on ? S.mapBar ?? null : null);
+      return;
+    }
     const b = e.target.closest('[data-jrec]');
     if (!b) return;
     const [type, key, k] = b.dataset.jrec.split('|');

@@ -793,3 +793,32 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .wk.k-nx, .bk.k-nx { opacity: 0.8; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .wk.k-out, .bk.k-out { stroke: var(--bad); stroke-width: 2.5; }
 @media (min-width: 1024px) { #v-backing > .jmap { grid-column: 1 / -1; } }
+
+/* Jam map views */
+.jc { font: inherit; background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
+.jc.hold { box-shadow: 0 0 0 2px var(--accent); }
+.jc.hold::after { content: " ⏸"; font-size: 0.8em; }
+.jpractice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 8px 0 4px; }
+.jpractice label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.fbd .dot.tgt circle { fill: light-dark(#f6e7bd, #4a3c12); stroke: var(--accent); stroke-width: 3.5; }
+.fbd .dot.tgt text { fill: var(--ink); font-weight: 700; }
+.wk.k-tgt, .bk.k-tgt { stroke: var(--accent); stroke-width: 4; }
+.wk.k-tgt { fill: #f6e7bd; } .bk.k-tgt { fill: #8a6a1c; }
+.jtargets, .jplan { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.jtargets li, .jplan li { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); line-height: 1.5; }
+.jtargets li b, .jplan li b { display: inline-block; min-width: 3.4em; }
+.jtargets span { display: inline-block; margin-right: 10px; font-weight: 600; }
+.jtargets small { color: var(--muted); font-weight: 400; margin-left: 2px; font-size: 12px; }
+.jtargets .outn { color: var(--bad); }
+.jtargets li.on, .jplan li.on, .jcell.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: light-dark(#fbf4e2, #241f12); }
+.jtargets li.nx, .jplan li.nx, .jcell.nx { border-style: dashed; border-color: var(--ink); }
+.jstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.jcell { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 4px; }
+.jcell > b { font-size: 18px; }
+.jstrip svg { min-width: 0 !important; width: 100%; height: auto; }
+.jrecs2 { padding-left: 1.4em; margin: 10px 0 0; display: grid; gap: 8px; }
+.jrecs2 li > div { display: inline; }
+.jrecs2 li { display: list-item; }
+.jrecs2 li .golink { margin-left: 8px; }
+.jrecs2 li .small { display: block; }
+.jpractice label { white-space: nowrap; }
