@@ -535,7 +535,7 @@ body.sheet-open { overflow: hidden; }
   #v-tools > .view { display: grid; gap: 16px; }
   #v-tools > .view[hidden] { display: none; }
   #v-metronome, #v-backing, #v-record { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
-  #v-metronome > .metro, #v-backing > .jam { grid-row: span 3; }
+  #v-metronome > .metro { grid-row: span 3; }
   .metro { padding: 36px 28px; }
   .metro .dots i { width: 36px; height: 36px; }
   #m-bpm { font-size: 120px; }
@@ -792,7 +792,6 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .wk.k-dim { fill: light-dark(#ece5d6, #c9c0ae); } .bk.k-dim { fill: #6b6458; }
 .wk.k-nx, .bk.k-nx { opacity: 0.8; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .wk.k-out, .bk.k-out { stroke: var(--bad); stroke-width: 2.5; }
-@media (min-width: 1024px) { #v-backing > .jmap { grid-column: 1 / -1; } }
 
 /* Jam map views */
 .jc { font: inherit; background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
@@ -822,3 +821,34 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .jrecs2 li .golink { margin-left: 8px; }
 .jrecs2 li .small { display: block; }
 .jpractice label { white-space: nowrap; }
+
+/* Jam page: play area, map under it, settings folded away */
+.jset > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; list-style: none; min-height: 32px; }
+.jset > summary::-webkit-details-marker { display: none; }
+.jset > summary::before { content: "▸"; color: var(--accent); }
+.jset[open] > summary::before { content: "▾"; }
+.jset[open] > summary { margin-bottom: 12px; }
+.jset > * + * { margin-top: 12px; }
+.jsug > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+.jsug #j-recs h2 { font-size: 17px; margin-top: 8px; }
+.jtabs { flex: 1 1 auto; }
+.jtabs button { flex: 1; padding: 4px 6px; }
+.jmaphead select { flex: 0 1 auto; max-width: 100%; }
+.jshort { margin: 8px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.info { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; font-size: 13px; font-weight: 700; font-style: italic; line-height: 1; margin-left: 4px; }
+.jlong { margin: 0 0 6px; }
+.jam #j-tip { margin: 0; }
+@media (min-width: 1024px) {
+  #v-backing { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.8fr); align-items: start; }
+  #v-backing > .jam { grid-column: 1; grid-row: 1; }
+  #v-backing > .jmap { grid-column: 2; grid-row: 1 / span 2; }
+  #v-backing > .jset { grid-column: 1; grid-row: 2; }
+}
+.seg.small.jtabs { flex: 1 1 100%; }
+.jtabs button { font-size: 14px; padding: 4px 2px; min-width: 0; }
+@media (min-width: 700px) { .seg.small.jtabs { flex: 1 1 auto; max-width: 460px; } .jmaphead select { width: auto; } }
+.jshort { display: block; }
+.jshort .info { vertical-align: middle; }
+@media (max-width: 699px) { .jtabs button { font-size: 13.5px; } }
+.info { position: relative; }
+.info::after { content: ""; position: absolute; inset: -9px; }

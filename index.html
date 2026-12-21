@@ -239,12 +239,17 @@
   <div class="card jam">
     <div class="jamnow"><b id="j-now">Ready</b><span id="j-next"></span><small id="j-bar"></small></div>
     <div id="j-chart" class="jchart"></div>
+    <p id="j-tip" class="small"></p>
     <div class="btns"><button id="j-go" class="primary big">Play</button></div>
     <label class="row"><span>Tempo <b id="j-bpmv">110</b> <small id="j-unit" class="small"></small></span><input type="range" id="j-bpm" min="40" max="220" aria-label="Tempo"></label>
-    <p id="j-tip" class="small"></p>
+    <div class="jpractice">
+      <label>Bars on each chord <select id="j-rep"><option>1</option><option>2</option><option>4</option></select></label>
+      <label class="tog"><input type="checkbox" id="j-early"> Next chord a beat early</label>
+    </div>
   </div>
   <div class="card jmap" id="j-map"></div>
-  <div class="card">
+  <details class="card jset" id="j-set">
+    <summary><b>Track settings</b><span id="j-sum" class="small"></span></summary>
     <div class="grid2">
       <label>Key <select id="j-key"></select></label>
       <label>Time <select id="j-meter"></select></label>
@@ -253,14 +258,14 @@
       <label>Chords sound <select id="j-voice"></select></label>
       <label>Bass sound <select id="j-bsound"></select></label>
     </div>
-    <p class="small">Each genre picks its own sounds, and the parts follow the instrument you choose at the top: no bass part for bass, keyboard chords for guitar, guitar chords for piano. Change them here if you like; Auto goes back to the genre's choice.</p>
     <div class="parts">
       <label class="tog"><input type="checkbox" id="j-drums"> Drums</label>
       <label class="tog"><input type="checkbox" id="j-bass"> Bass</label>
       <label class="tog"><input type="checkbox" id="j-chords"> Chords</label>
     </div>
-  </div>
-  <div class="card" id="j-recs"></div>
+    <p class="small">Each genre picks its own sounds, and the parts follow your instrument. Auto goes back to the genre's choice.</p>
+    <details class="jsug"><summary>Suggested for you</summary><div id="j-recs"></div></details>
+  </details>
 </div>
 <div id="v-record" class="view" hidden>
   <div class="card">

@@ -448,7 +448,7 @@ function mapScales(prog) {
 }
 const CT = ['R', '♭9', '9', '♭3', '3', '4', '♭5', '5', '♯5', '6', '7', 'maj7'];
 const QTYPE = { '': 'maj', m: 'min', 7: '7', m7: 'm7', maj7: 'maj7', dim: 'dim', hdim: 'm7b5' };
-const VIEWS = { strip: 'Chord by chord (arpeggios)', targets: 'One scale, chord tones as targets', plan: 'What to play on your instrument', recs: 'Which scale? (recommendations)', live: 'Follow each chord on the whole neck' };
+const VIEWS = { strip: 'Chords', targets: 'Targets', plan: 'Plan', recs: 'Scales', live: 'Live' };
 function tonesOf(c, tp) {
   const root = c.name.match(/^[A-G][♯♭]?/)[0];
   const names = spellChord(root, QTYPE[c.qual]);
@@ -581,13 +581,22 @@ function drawMap(i = null, soon = false) {
       <li><div><b>The arpeggio of each chord</b> <span class="small">The most exact choice: only the notes of the chord playing.</span></div><button class="golink" data-mapview="strip">Show</button></li></ol>`;
     head = 'Scales that suit this progression, the safest first. A scale that leaves out some chord notes can still sound good: just treat those notes with care.';
   }
-  box.innerHTML = `<div class="jmaphead"><h2>Scale map</h2>
-      <label>Show <select id="j-view">${Object.entries(VIEWS).map(([k, v]) => `<option value="${k}" ${k === view ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-      ${view === 'strip' || view === 'recs' ? '' : `<label>Scale <select id="j-scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select></label>`}</div>
-    <div class="jpractice"><label>Bars on each chord <select id="j-rep">${[1, 2, 4].map(v => `<option ${v === (p.repeat || 1) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="tog"><input type="checkbox" id="j-early" ${p.mapEarly !== false ? 'checked' : ''}> Show the next chord a beat early</label>
-      <span class="small">${S.hold != null ? `Staying on ${esc(S.chords[S.hold].name)}: tap it again to move on.` : 'Tap a chord above to stay on it.'}</span></div>
-    <p class="small">${head}</p>${pic ? `<div class="jmappic">${pic}</div>` : ''}${body}`;
+  const short = {
+    strip: inst === 'bass' ? 'Each chord’s arpeggio from its root, close together.' : inst === 'guitar' ? `Each chord’s arpeggio in one position (frets ${gFrom}–${gFrom + 4}).` : 'Each chord from its root.',
+    targets: `Stay in ${scaleLabel}; land on the gold rings.`,
+    plan: inst === 'bass' ? 'Your job: hold the band together.' : inst === 'guitar' ? 'Your job: melody and fills.' : 'Your job: harmony and melody.',
+    recs: 'Scales for this progression, safest first.',
+    live: 'The chord playing now in colour; dashed: next.',
+  }[view];
+  box.innerHTML = `<div class="jmaphead"><div class="seg small jtabs" id="j-view" role="radiogroup" aria-label="Map view">${Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${k === view}">${esc(v)}</button>`).join('')}</div>
+      ${view === 'strip' || view === 'recs' ? '' : `<select id="j-scale" aria-label="Scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select>`}</div>
+    <p class="small jshort">${esc(short)}${c ? ` ${soon ? 'Coming up' : 'Now'}: <b>${esc(c.name)}</b>` : ''} <button class="info" id="j-info" aria-expanded="${!!S.info}" aria-label="More about this view">i</button></p>
+    ${S.info ? `<p class="small jlong">${head}</p>` : ''}${pic ? `<div class="jmappic">${pic}</div>` : ''}${body}`;
+}
+
+function holdTip() {
+  const t = $('j-tip');
+  if (t) t.textContent = S.hold != null ? `Staying on ${S.chords[S.hold].name}: tap it again to move on.` : 'Tap a chord to stay on it.';
 }
 
 function draw() {
@@ -612,7 +621,10 @@ function draw() {
   $('j-bsound').innerHTML = opts(BASS_SOUNDS, p.bassSound, bi);
   $('j-chart').innerHTML = chords.map((c, i) => `<button class="jc ${S.hold === i ? 'hold' : ''}" data-i="${i}" aria-pressed="${S.hold === i}">${esc(c.name)}</button>`).join('');
   const keyName = prog.mode === 'blues' ? `${p.tonic} blues` : `${p.tonic} ${mode}`;
-  $('j-tip').textContent = `${G.name} in ${p.meter}, ${keyName}${G.nodrums ? ', piano only' : ''}. ${tipText(p, prog)}`;
+  $('j-sum').textContent = `${G.name} · ${keyName} · ${prog.name} · ${p.meter}`;
+  $('j-rep').value = String(p.repeat || 1);
+  $('j-early').checked = p.mapEarly !== false;
+  holdTip();
   $('j-recs').innerHTML = suggestions();
   S.chords = chords;
   drawMap(S.on ? S.mapBar ?? null : null);
@@ -775,7 +787,6 @@ export function initBacking() {
     else if (id === 'j-meter') restart(() => { p.meter = v; });
     else if (id === 'j-prog') restart(() => { p.prog = v; });
     else if (id === 'j-scale') { p.mapScale = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
-    else if (id === 'j-view') { p.mapView = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
     else if (id === 'j-rep') { p.repeat = +v; save(); }
     else if (id === 'j-early') { p.mapEarly = e.target.checked; save(); }
     else if (['j-drums', 'j-bass', 'j-chords'].includes(id)) { p[id.slice(2)] = e.target.checked; save(); }
@@ -790,10 +801,14 @@ export function initBacking() {
     if (jc) {
       const i = +jc.dataset.i;
       S.hold = S.hold === i ? null : i;
-      document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.toggle('hold', S.hold === +x.dataset.i));
+      document.querySelectorAll('#j-chart .jc').forEach(x => { x.classList.toggle('hold', S.hold === +x.dataset.i); x.setAttribute('aria-pressed', S.hold === +x.dataset.i); });
+      holdTip();
       drawMap(S.on ? S.mapBar ?? null : S.hold);
       return;
     }
+    const tab = e.target.closest('#j-view [data-v]');
+    if (tab) { prefs().mapView = tab.dataset.v; save(); drawMap(S.on ? S.mapBar ?? null : null); return; }
+    if (e.target.closest('#j-info')) { S.info = !S.info; drawMap(S.on ? S.mapBar ?? null : null); return; }
     const ms = e.target.closest('[data-mapscale], [data-mapview]');
     if (ms) {
       const p = prefs();
@@ -805,6 +820,7 @@ export function initBacking() {
     if (!b) return;
     const [type, key, k] = b.dataset.jrec.split('|');
     restart(() => Object.assign(prefs(), recFor(type, key, +k)));
+    $('j-set').open = false;
     $('j-go').scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
   $('j-bpm').addEventListener('input', e => { prefs().bpm = +e.target.value; $('j-bpmv').textContent = e.target.value; save(); });
