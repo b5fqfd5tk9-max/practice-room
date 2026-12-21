@@ -281,6 +281,54 @@ export function initPractice(toast) {
     try { await navigator.clipboard.writeText(csv()); $('p-backmsg').textContent = 'Log copied. Paste it into Notes or a spreadsheet.'; }
     catch (err) { $('p-backmsg').textContent = 'Copying was blocked by the browser.'; }
   });
+  // ---------- copy to another device: a compressed code through the clipboard ----------
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  async function encode() {
+    const json = new TextEncoder().encode(JSON.stringify(data));
+    if (typeof CompressionStream === 'undefined') return 'PR0:' + b64(json);
+    return 'PR1:' + b64(await pipe(json, new CompressionStream('deflate-raw')));
+  }
+  async function decode(code) {
+    const m = code.replace(/\s+/g, '').match(/PR([01]):([A-Za-z0-9+/=]+)/);
+    if (!m) throw new Error('no code');
+    const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+    const bytes = m[1] === '1' ? await pipe(bin, new DecompressionStream('deflate-raw')) : bin;
+    const obj = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(obj.sessions)) throw new Error('not a backup');
+    return obj;
+  }
+  const msg = t => { $('p-syncmsg').textContent = t; };
+  async function receive(code) {
+    try {
+      const obj = await decode(code);
+      const plans = Object.keys(obj.plans || {}).length;
+      if (!confirm(`Replace this device's progress with the copy: ${obj.sessions.length} logged sessions, ${plans} exam plan${plans === 1 ? '' : 's'}, and its settings?`)) { msg('Nothing changed.'); return; }
+      replaceAll(obj);
+      msg('Done. Reloading…');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) { msg('That is not a code from this app. Send again on the other device and paste the whole code.'); }
+  }
+  $('p-send').addEventListener('click', async () => {
+    const code = await encode();
+    try { await navigator.clipboard.writeText(code); msg(`Copied (${Math.ceil(code.length / 1024)} KB). Now on your other device, open Settings and tap Receive.`); }
+    catch { $('p-pastebox').hidden = false; $('p-paste').value = code; $('p-paste').select(); msg('Copying was blocked, so the code is in the box: select it all and copy it.'); }
+  });
+  $('p-recv').addEventListener('click', async () => {
+    let code = '';
+    try { code = await navigator.clipboard.readText(); } catch { code = ''; }
+    if (/PR[01]:/.test(code)) return receive(code);
+    $('p-pastebox').hidden = false; $('p-paste').value = ''; $('p-paste').focus();
+    msg('Paste the code into the box, then tap Use this code.');
+  });
+  $('p-pasteok').addEventListener('click', () => receive($('p-paste').value));
+  $('p-share').addEventListener('click', async () => {
+    const file = new File([JSON.stringify(data, null, 1)], `practice-backup-${dayKey()}.json`, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Practice room backup' }); msg('Shared. On the other device, use Restore from file.'); } catch { msg(''); }
+    } else $('p-backup').click();
+  });
+
   $('p-restore').addEventListener('change', async e => {
     const f = e.target.files[0];
     if (!f) return;

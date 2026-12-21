@@ -4,7 +4,9 @@ import { midiToFreq, SCALES } from './theory.js';
 import { spellScale } from './music.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { GRADE_NAMES } from './syllabus.js';
-import { esc } from './draw.js';
+import { esc, keyboard, fretboard } from './draw.js';
+import { tuningOf } from './tuning.js';
+import { degreeOf, degreeClass } from './shapes.js';
 import { gradeScales } from './grades.js';
 
 const $ = id => document.getElementById(id);
@@ -43,7 +45,7 @@ const mid = g => g.beats[g.beats.length >= 3 ? Math.floor(g.beats.length / 2) : 
 const offbeats = g => g.beats.filter(b => !b.kick);
 // syncopated hits in groups of 3 + 3 + 2 (the bossa nova pattern in 4/4)
 function clave(g) {
-  if (g.steps === 16 && !g.compound) return [0, 3, 6, 10, 12];
+  if (g.steps === 16 && !g.compound) return [0, 3, 6, 10, 13];
   const out = [];
   for (let s = 0, k = 0; s < g.steps; s += [3, 3, 2][k++ % 3]) out.push(s);
   return out;
@@ -63,7 +65,8 @@ const GENRES = {
     const kicks = g.beats.filter(b => b.kick);
     const last = kicks[kicks.length - 1];
     if (g.beats.length > 2) P.d(last.s + AND(last), 'k');
-    kicks.forEach((b, j) => P.c(b.s, (kicks[j + 1]?.s ?? g.steps) - b.s));
+    if (g.steps === 16 && !g.compound) { P.c(0, 6, { pow: true }); P.c(6, 10, { pow: true }); } // 1, then the push on the and of 2
+    else kicks.forEach((b, j) => P.c(b.s, (kicks[j + 1]?.s ?? g.steps) - b.s, { pow: true }));
   } },
   pop: { name: 'Pop', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 96, prog: 'pop4', gen(g, P) {
     g.beats.forEach((b, j) => {
@@ -73,8 +76,9 @@ const GENRES = {
       const nx = g.beats[j + 1];
       if (!nx || nx.kick) P.b(b.s + AND(b), nx ? 'R' : '5', QL(b));
       if (nx?.kick && b.back && g.beats.length > 2) P.d(b.s + AND(b), 'k');
-      P.c(b.s, b.L);
+      if (g.steps !== 16 || g.compound) P.c(b.s, b.L);
     });
+    if (g.steps === 16 && !g.compound) { P.c(0, 6); P.c(6, 6, { short: 0.9 }); P.c(12, 4, { short: 0.9 }); }
   } },
   ballad: { name: 'Ballad', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '6/8', bpm: 50, prog: '50s', gen(g, P) {
     const ARP = ['R', '5', '8', '10', '8', '5'];
@@ -82,7 +86,7 @@ const GENRES = {
     for (const b of g.beats) {
       for (const o of Q(b)) { P.d(b.s + o, 'h'); P.c(b.s + o, QL(b) * 2.5, { n: ARP[n++ % ARP.length] }); }
       if (b.i === 0) P.d(b.s, 'k');
-      if (b.back) P.d(b.s, g.compound ? 's' : 'r');
+      if (b.back) P.d(b.s, 'r');
       P.b(b.s, b.kick ? 'R' : b.back ? '5' : '3', b.L);
     }
   } },
@@ -105,7 +109,7 @@ const GENRES = {
     }
   } },
   shuffle: { name: 'Blues shuffle', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '12/8', bpm: 90, prog: 'blues', swing: 1, gen(g, P) {
-    const WALK = [['R', 'R'], ['3', '3'], ['5', '5'], ['6', 'b7']];
+    const WALK = [['R', '3'], ['5', '6'], ['b7', '6'], ['5', '3']];
     for (const b of g.beats) {
       const a = AND(b), w = WALK[b.i % 4];
       P.d(b.s, 'h'); P.d(b.s + a, 'h');
@@ -128,20 +132,18 @@ const GENRES = {
     const last = g.beats[n - 1];
     P.d(last.s + AND(last), 'g');
   } },
-  bossa: { name: 'Bossa nova', keys: 'epiano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '4/4', bpm: 120, prog: '251', sev: 'jazz', gen(g, P) {
+  bossa: { name: 'Bossa nova', keys: 'epiano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '4/4', bpm: 120, prog: '251', sev: 'jazz', fill: false, gen(g, P) {
     g.beats.forEach((b, j) => {
       P.d(b.s, 'q');
       if (b.L >= 4) P.d(b.s + b.L - 1, 'q');
       for (const o of Q(b)) P.d(b.s + o, 'x');
-      if (j % 2 === 0) {
-        const nx = g.beats[j + 1];
-        P.b(b.s, 'R', b.L - 1);
-        P.b(b.s + b.L - 1, '5', nx ? nx.L + 1 : 1);
-      }
+      const nx = g.beats[j + 1];
+      if (j % 2 === 0 && nx) { P.b(b.s, 'R', b.L + AND(nx)); P.b(nx.s + AND(nx), '5', nx.L - AND(nx)); }
+      else if (j % 2 === 0) P.b(b.s, 'R', b.L);
     });
     for (const s of clave(g)) { P.d(s, 'r'); P.c(s, 2, { short: 0.85 }); }
   } },
-  samba: { name: 'Samba', keys: 'piano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '2/4', bpm: 96, prog: 'turn', gen(g, P) {
+  samba: { name: 'Samba', keys: 'piano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '2/4', bpm: 96, prog: 'turn', fill: false, gen(g, P) {
     for (const b of g.beats) {
       P.d(b.s, b.i % 2 ? 'k' : 'q');
       if (b.L >= 4) P.d(b.s + b.L - 1, 'q');
@@ -149,7 +151,9 @@ const GENRES = {
       const tok = b.i % 2 ? '5' : 'R';
       P.b(b.s, tok, b.L - 1); P.b(b.s + b.L - 1, tok, 1);
     }
-    for (const s of clave(g)) { P.d(s, 'v'); P.c((s + 2) % g.steps, 1, { short: 0.7 }); }
+    const SYNC = g.steps === 8 && !g.compound ? [0, 2, 3, 5, 7] : clave(g);
+    for (const s of SYNC) P.d(s, 'v');
+    for (const s of g.steps === 8 && !g.compound ? [0, 3, 6] : clave(g)) P.c(s, 2, { short: 0.6 });
   } },
   reggae: { name: 'Reggae (one drop)', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 76, prog: 'reggae', swing: 0.3, gen(g, P) {
     const m = mid(g);
@@ -175,7 +179,7 @@ const GENRES = {
         if (tok) P.b(b.s + o, tok, QL(b));
       }
     }
-    for (const b of offbeats(g)) P.c(b.s, QL(b), { short: 0.8 });
+    for (const b of g.beats) P.c(b.s, QL(b), { short: b.back ? 0.8 : 0.6 });
   } },
   rnb: { name: 'R&B groove', keys: 'epiano', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 84, prog: 'vi', swing16: 0.4, sev: 'jazz', gen(g, P) {
     for (const b of g.beats) {
@@ -202,7 +206,7 @@ const GENRES = {
     if (g.beats[1]) P.b(at(g.beats[1], 2), 'R', 1);
     if (n > 2) { P.b(at(last, 1), '8', 1); P.b(at(last, 2), 'b7', 1); }
   } },
-  disco: { name: 'Disco', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'synth', meter: '4/4', bpm: 120, prog: 'disco', gen(g, P) {
+  disco: { name: 'Disco', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'synth', meter: '4/4', bpm: 120, prog: 'disco', fill: false, gen(g, P) {
     for (const b of g.beats) {
       P.d(b.s, 'kh'); P.d(b.s + AND(b), 'o');
       if (b.back) P.d(b.s, 'sp');
@@ -436,6 +440,51 @@ function suggestions() {
     }).join('')}</ul>`;
 }
 
+// ---------- the scale map: the scale on your instrument, with the chord of the bar lit ----------
+const MAP_CHOICES = { major: ['majpent', 'major', 'mixo', 'blues'], minor: ['minpent', 'nminor', 'blues', 'dorian', 'hminor'], blues: ['blues', 'minpent', 'majpent', 'mixo', 'dorian'] };
+function mapScales(prog) {
+  const first = prog.scales || MODE_SCALES[prog.mode || 'major'];
+  return [...new Set([...first, ...MAP_CHOICES[prog.mode || 'major']])];
+}
+const CT = ['R', '♭9', '9', '♭3', '3', '4', '♭5', '5', '♯5', '6', '7', 'maj7'];
+function drawMap(i = null) {
+  const box = $('j-map');
+  if (!box) return;
+  const p = prefs();
+  const prog = PROGS.find(x => x.id === p.prog);
+  const list = mapScales(prog);
+  if (!list.includes(p.mapScale)) p.mapScale = list[0];
+  const sc = SCALES.find(x => x.id === p.mapScale);
+  const tp = TONICS.indexOf(p.tonic);
+  const inScale = new Set(sc.iv.map(x => (tp + x) % 12));
+  const chordPcs = c => new Set(c.iv.map(x => (tp + c.off + x) % 12));
+  const n = S.chords.length;
+  const c = i === null ? null : S.chords[i % n], nx = i === null ? null : S.chords[(i + 1) % n];
+  const cur = c ? chordPcs(c) : null, nxt = nx && nx !== c ? chordPcs(nx) : null;
+  const mark = m => {
+    const q = ((m % 12) + 12) % 12;
+    if (!inScale.has(q) && !(cur && cur.has(q))) return null;
+    if (!cur) { const st = (q - tp + 12) % 12; return { cls: degreeClass(st), label: degreeOf(st, sc.iv) }; }
+    const r = (q - (tp + c.off) + 120) % 12;
+    if (cur.has(q)) return { cls: degreeClass(r) + (inScale.has(q) ? '' : ' out'), label: CT[r] };
+    return { cls: 'dx dim' + (nxt && nxt.has(q) ? ' nx' : ''), label: '' };
+  };
+  const inst = data.prefs.instrument;
+  let pic;
+  if (inst === 'piano') {
+    const marks = new Map();
+    for (let m = 48; m <= 76; m++) { const x = mark(m); if (x) marks.set(m, { cls: x.cls.replace(/ (\w+)/g, ' k-$1'), label: x.label }); }
+    pic = keyboard(48, 76, marks);
+  } else {
+    const t = tuningOf(inst), frets = 15, marks = [];
+    t.open.forEach((o, si) => { for (let f = 0; f <= frets; f++) { const x = mark(o + f); if (x) marks.push({ s: si, f, cls: x.cls, label: x.label }); } });
+    pic = fretboard(t.open, frets, marks);
+  }
+  const head = c ? `<b>${esc(c.name)}</b> now: chord tones in colour (R, 3, 5, 7), the rest of the scale faint${nxt ? `; dashed outlines are the notes of <b>${esc(nx.name)}</b>, next` : ''}. A red outline is a chord note outside the scale.` : `${esc(p.tonic)} ${esc(scaleName(sc.id))}: the root is gold, 3rds blue, 5ths green, 7ths purple. Press Play to see each chord's notes light up.`;
+  box.innerHTML = `<div class="jmaphead"><h2>Scale map</h2><label>Scale <select id="j-scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select></label></div>
+    <p class="small">${head}</p><div class="jmappic">${pic}</div>`;
+}
+
 function draw() {
   const p = prefs();
   const prog = PROGS.find(x => x.id === p.prog);
@@ -461,6 +510,7 @@ function draw() {
   $('j-tip').textContent = `${G.name} in ${p.meter}, ${keyName}${G.nodrums ? ', piano only' : ''}. ${tipText(p, prog)}`;
   $('j-recs').innerHTML = suggestions();
   S.chords = chords;
+  drawMap(S.on ? S.mapBar ?? null : null);
 }
 
 // ---------- playing ----------
@@ -490,7 +540,12 @@ function schedule() {
       const rootBass = inRange(33, c.off); // A1 to G♯2
       if (p.drums && !G.nodrums) {
         const strong = pos.o === 0;
+        // a short snare fill on the last beat of each phrase
+        const phrase = n >= 4 ? n : 4;
+        const fill = G.fill !== false && (bar + 1) % phrase === 0 && pos.i === g.beats.length - 1;
+        if (fill) drum('s', t + jit(3), 0.5 + (0.5 * pos.o) / Math.max(1, pos.L - 1));
         for (const h of P.drums[k] || '') {
+          if (fill && 'hsgrodx'.includes(h)) continue;
           if (h === 'h') drum('h', t + jit(4), (strong ? 0.9 : 0.6) * (0.88 + Math.random() * 0.2));
           else if (h === 'f') drum('f', t, 0.7);
           else if (h === 'q') drum('k', t, 0.45);
@@ -556,6 +611,7 @@ function showBar(bar) {
   $('j-next').textContent = `next: ${S.chords[(i + 1) % n].name}`;
   $('j-bar').textContent = `bar ${bar + 1}`;
   document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.toggle('on', +x.dataset.i === i));
+  S.mapBar = i; drawMap(i);
 }
 
 async function start() {
@@ -586,6 +642,7 @@ export function stopBacking() {
   $('j-go').classList.remove('on');
   $('j-now').textContent = 'Ready'; $('j-next').textContent = ''; $('j-bar').textContent = '';
   document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.remove('on'));
+  S.mapBar = null; drawMap();
 }
 
 function restart(fn) {
@@ -608,6 +665,7 @@ export function initBacking() {
     else if (id === 'j-style') restart(() => { p.style = v; const G = GENRES[v]; p.bpm = G.bpm; p.meter = G.meter; p.prog = G.prog; });
     else if (id === 'j-meter') restart(() => { p.meter = v; });
     else if (id === 'j-prog') restart(() => { p.prog = v; });
+    else if (id === 'j-scale') { p.mapScale = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
     else if (['j-drums', 'j-bass', 'j-chords'].includes(id)) { p[id.slice(2)] = e.target.checked; save(); }
     else if (id === 'j-voice' || id === 'j-bsound') {
       p[id === 'j-voice' ? 'chordSound' : 'bassSound'] = v;
@@ -665,5 +723,5 @@ export function jamFollow(inst) {
   if (!S.on) draw();
 }
 
-export function refreshBacking() { if (!S.on) draw(); }
+export function refreshBacking() { if (!S.on) draw(); else drawMap(S.mapBar ?? null); }
 export const jamFollows = () => prefs().follow;

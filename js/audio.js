@@ -343,6 +343,9 @@ export function click(when, accent = 0) {
 
 // Microphone: one shared stream feeding an analyser.
 let mic = null;
+export const MIC_LEVELS = { normal: 3, high: 8, max: 20 };
+export const micBoost = () => MIC_LEVELS[data.prefs.mic || 'high'] || 8;
+export function setMicBoost(v) { data.prefs.mic = v; save(); if (mic) mic.boost.gain.value = micBoost(); }
 
 export async function startMic() {
   if (mic) return mic;
@@ -361,8 +364,11 @@ export async function startMic() {
   const src = a.createMediaStreamSource(stream);
   const an = a.createAnalyser();
   an.fftSize = 4096;
-  src.connect(an);
-  mic = { stream, an, buf: new Float32Array(an.fftSize), sr: a.sampleRate };
+  // Boost the input: with automatic gain off, phone and laptop mics give a weak signal.
+  const boost = a.createGain();
+  boost.gain.value = micBoost();
+  src.connect(boost).connect(an);
+  mic = { stream, an, boost, buf: new Float32Array(an.fftSize), sr: a.sampleRate };
   return mic;
 }
 

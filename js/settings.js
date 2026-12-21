@@ -1,6 +1,7 @@
 // Settings: look, note names, tuning pitch. (Sounds and backup controls live here too, wired elsewhere.)
 import { data, save } from './store.js';
 import { segSet, segOn } from './ui.js';
+import { setMicBoost } from './audio.js';
 
 const $ = id => document.getElementById(id);
 
@@ -16,11 +17,13 @@ export function renderSettings() {
   segSet('st-theme', data.prefs.theme || 'auto');
   segSet('st-acc', data.prefs.accidentals || 'sharps');
   $('st-a4').textContent = a4();
+  segSet('st-mic', data.prefs.mic || 'high');
 }
 
 export function initSettings(onA4) {
   applyTheme();
   segOn('st-theme', v => { data.prefs.theme = v; save(); applyTheme(); segSet('st-theme', v); });
+  segOn('st-mic', v => { setMicBoost(v); segSet('st-mic', v); });
   segOn('st-acc', v => { data.prefs.accidentals = v; save(); segSet('st-acc', v); });
   const setA4 = v => {
     data.prefs.a4 = Math.max(430, Math.min(450, v));

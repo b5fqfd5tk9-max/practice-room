@@ -16,8 +16,8 @@ export async function checkSequence(expected, { onNote, onDone, onLevel, minF = 
   const timer = setInterval(() => {
     if (stopped) return;
     m.an.getFloatTimeDomainData(m.buf);
-    const r = detectPitch(m.buf, m.sr, { minF, maxF, minRms: 0.008 });
-    const midi = r && r.clarity > 0.82 ? Math.round(freqToMidi(r.freq)) : null;
+    const r = detectPitch(m.buf, m.sr, { minF, maxF, minRms: 0.003 });
+    const midi = r && r.clarity > 0.76 ? Math.round(freqToMidi(r.freq)) : null;
     onLevel?.(midi);
     if (midi === null) { silent++; last = null; count = 0; if (silent >= 4) emitted = null; return; }
     silent = 0;

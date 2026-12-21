@@ -304,7 +304,7 @@ async function setMode(v) {
     const stab = makeStabiliser(3);
     try {
       await listen(r => {
-        const n = stab(r && r.clarity > 0.85 ? freqToMidi(r.freq) : null);
+        const n = stab(r && r.clarity > 0.78 ? freqToMidi(r.freq) : null);
         if (n !== null) answer(n, null, true);
       }, { minF: listenFloor(S.inst), maxF: 2000 });
       hint();

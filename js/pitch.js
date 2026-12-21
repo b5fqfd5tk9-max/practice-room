@@ -1,6 +1,6 @@
 // YIN pitch detection on a block of samples. Returns {freq, clarity} or null.
 
-export function detectPitch(buf, sr, { minF = 38, maxF = 1400, threshold = 0.12, minRms = 0.01 } = {}) {
+export function detectPitch(buf, sr, { minF = 38, maxF = 1400, threshold = 0.15, minRms = 0.004 } = {}) {
   let rms = 0;
   for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / buf.length);

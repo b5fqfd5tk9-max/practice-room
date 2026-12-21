@@ -243,6 +243,7 @@
     <label class="row"><span>Tempo <b id="j-bpmv">110</b> <small id="j-unit" class="small"></small></span><input type="range" id="j-bpm" min="40" max="220" aria-label="Tempo"></label>
     <p id="j-tip" class="small"></p>
   </div>
+  <div class="card jmap" id="j-map"></div>
   <div class="card">
     <div class="grid2">
       <label>Key <select id="j-key"></select></label>
@@ -324,6 +325,11 @@
   </div>
   <p class="small">Used by the tuner, the instrument sounds and the microphone checks. Change it only if you play along with a piano or recording tuned to a different pitch.</p>
 </div>
+<div class="card">
+  <h2>Microphone sensitivity</h2>
+  <div class="seg" id="st-mic" role="radiogroup" aria-label="Microphone sensitivity"><button data-v="normal">Normal</button><button data-v="high">High</button><button data-v="max">Very high</button></div>
+  <p class="small">For the tuner and every Listen check. Use Very high if quiet notes are missed; go back down if the app hears notes you did not play.</p>
+</div>
 <div class="card" id="o-sounds">
   <h2>Instrument sounds</h2>
   <div class="grid2">
@@ -333,6 +339,22 @@
   <button id="s-test">Play a test note on each</button>
   <p class="small">Recorded instruments. Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Guitars: University of Iowa (steel), quartertone on Freesound (nylon) and Karoryfer Samples (electric), edited by tonejs-instruments (CC BY 3.0). Basses: Karoryfer Black And Blue Basses (CC0). Electric piano: jRhodes3d by Jeff Learman (CC BY 4.0). Strings and double bass: VSCO 2 Community Edition (CC0). Drums and percussion: Virtuosity Drums (CC0) and the Versilian Community Sample Library (CC0). Organ, synth bass and the soundfont choices: Musyng Kite (CC BY-SA 3.0) via midi-js-soundfonts. Each downloads the first time you use it, then works offline.</p>
   <p class="small">Pictures: the piano, guitar and bass pictures on Today are AI-generated images (piano made with Canva) made for this app.</p>
+</div>
+<div class="card" id="p-sync">
+  <h2>Copy to my other device</h2>
+  <p class="small">Your settings, exam plans and progress are kept on each device separately. To bring another device up to date, send from the one that is up to date and receive on the other. Receiving replaces what the other device has.</p>
+  <div class="btns">
+    <button id="p-send" class="primary">Send (copy)</button>
+    <button id="p-recv">Receive (paste)</button>
+    <button id="p-share">Share as a file</button>
+  </div>
+  <div id="p-pastebox" hidden>
+    <label for="p-paste" class="small">Paste the code here</label>
+    <textarea id="p-paste" rows="3" autocomplete="off" spellcheck="false"></textarea>
+    <div class="btns"><button id="p-pasteok" class="primary">Use this code</button></div>
+  </div>
+  <p id="p-syncmsg" class="small" role="status"></p>
+  <p class="small">On Apple devices signed in to the same Apple ID with Handoff on, what you copy on one can be pasted on the other straight away. Otherwise paste the code into Notes or a message to yourself, or use Share as a file (AirDrop) and then Restore from file below.</p>
 </div>
 <div class="card">
   <h2>Back up or restore</h2>

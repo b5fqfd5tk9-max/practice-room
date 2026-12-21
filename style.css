@@ -778,3 +778,18 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
   .checks .chg, .checks .x { opacity: 0; transition: opacity 0.15s; }
   .checks li:hover .chg, .checks li:hover .x, .checks li:focus-within .chg, .checks li:focus-within .x { opacity: 1; }
 }
+
+/* Jam scale map */
+.jmaphead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.jmaphead h2 { margin: 0; }
+.jmaphead label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.jmappic { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.jmappic svg { display: block; }
+.fbd .dot.nx { opacity: 0.75; }
+.fbd .dot.nx circle { fill: transparent; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+.fbd .dot.nx text { fill: var(--ink); }
+.fbd .dot.out circle { stroke: var(--bad); stroke-width: 2; }
+.wk.k-dim { fill: light-dark(#ece5d6, #c9c0ae); } .bk.k-dim { fill: #6b6458; }
+.wk.k-nx, .bk.k-nx { opacity: 0.8; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.wk.k-out, .bk.k-out { stroke: var(--bad); stroke-width: 2.5; }
+@media (min-width: 1024px) { #v-backing > .jmap { grid-column: 1 / -1; } }

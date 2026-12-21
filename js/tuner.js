@@ -46,7 +46,7 @@ const freqOf = m => A() * 2 ** ((m - 69) / 12);
 
 function show(r) {
   const needle = $('t-needle');
-  if (!r || r.clarity < 0.8) {
+  if (!r || r.clarity < 0.74) {
     if (performance.now() - S.last > 1200) {
       needle.style.transform = 'rotate(0deg)';
       needle.classList.remove('in');
@@ -86,7 +86,7 @@ async function toggle() {
   try {
     S.hist = []; S.last = 0;
     const low = S.inst === 'chromatic' ? 26 : 0.85 * A() * 2 ** ((Math.min(...cur().strings) - 69) / 12);
-    await listen(show, { minF: S.inst === 'chromatic' ? 26 : low, maxF: S.inst === 'chromatic' ? 2100 : 1000, minRms: 0.006 });
+    await listen(show, { minF: S.inst === 'chromatic' ? 26 : low, maxF: S.inst === 'chromatic' ? 2100 : 1000, minRms: 0.0025 });
     $('t-start').textContent = 'Stop listening';
     $('t-msg').textContent = '';
     $('t-freq').textContent = 'Listening… play one string or note at a time';
