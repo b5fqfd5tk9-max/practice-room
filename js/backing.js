@@ -4,8 +4,8 @@ import { midiToFreq, SCALES } from './theory.js';
 import { spellScale, spellChord, plainName } from './music.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { GRADE_NAMES } from './syllabus.js';
-import { esc, keyboard, fretboard } from './draw.js';
-import { tuningOf } from './tuning.js';
+import { esc, keyboard, fretboard, tab } from './draw.js';
+import { tuningOf, placeRun } from './tuning.js';
 import { degreeOf, degreeClass } from './shapes.js';
 import { gradeScales } from './grades.js';
 
@@ -448,7 +448,7 @@ function mapScales(prog) {
 }
 const CT = ['R', '♭9', '9', '♭3', '3', '4', '♭5', '5', '♯5', '6', '7', 'maj7'];
 const QTYPE = { '': 'maj', m: 'min', 7: '7', m7: 'm7', maj7: 'maj7', dim: 'dim', hdim: 'm7b5' };
-const VIEWS = { strip: 'Chords', targets: 'Targets', plan: 'Plan', recs: 'Scales', live: 'Live' };
+const VIEWS = { strip: 'Chords', targets: 'Targets', plan: 'Plan', bass: 'Bass line', recs: 'Scales', live: 'Live' };
 function tonesOf(c, tp) {
   const root = c.name.match(/^[A-G][♯♭]?/)[0];
   const names = spellChord(root, QTYPE[c.qual]);
@@ -570,6 +570,32 @@ function drawMap(i = null, soon = false) {
     body = `<ul class="jplan">${rows}</ul>`;
     if (inst === 'guitar') pic = board(m => (inScale.has(((m % 12) + 12) % 12) ? keyDeg(((m % 12) + 12) % 12) : null), gFrom, gFrom + 4);
   }
+  if (view === 'bass') {
+    const { g, P } = S.c;
+    const beatLab = pos => (pos.o === 0 ? String(pos.i + 1) : pos.L === 4 ? ['', 'e', '&', 'a'][pos.o] : pos.L === 3 ? ['', '&', 'a'][pos.o] : ['', '', '&', '', 'a', ''][pos.o] || '');
+    const bt = tuningOf('bass');
+    const names = bt.notes.split(' ');
+    const cells = uniq(S.chords).map(({ c: x, i: j }) => {
+      const nxx = S.chords[(j + 1) % S.chords.length];
+      const rootBass = 33 + (((tp + x.off - 33) % 12) + 12) % 12;
+      const notes = [];
+      for (let k = 0; k < g.steps; k++) for (const [tok] of P.bass[k] || []) {
+        let m;
+        if (tok === 'ap') { const target = 33 + (((tp + nxx.off - 33) % 12) + 12) % 12; m = target - 1 >= rootBass - 2 ? target - 1 : target + 1; }
+        else m = rootBass + semis(tok, x);
+        notes.push({ m, lab: beatLab(g.pos[k]), tok });
+      }
+      if (!notes.length) return { x, svg: '<p class="small">No bass part in this style.</p>' };
+      const placed = placeRun(notes.map(n => n.m), 'bass');
+      const svg = tab(names, placed, notes.map(n => n.lab));
+      const TOK = { ap: 'approach note', R: 'root', 8: 'octave', 10: '3rd up an octave', b7: '♭7', 3: '3rd', 5: '5th', 6: '6th', 7: '7th' };
+      const what = [...new Set(notes.map(n => TOK[n.tok] || n.tok))].join(', ');
+      return { x, svg, what };
+    });
+    pic = `<div class="jbass">${cells.map(({ x, svg, what }) => `<div class="jcell ${c && x.name === c.name ? 'on' : nx && x.name === nx.name && nxt ? 'nx' : ''}"><b>${esc(x.name)}</b>${what ? `<small class="small">${esc(what)}</small>` : ''}<div class="jtab">${svg}</div></div>`).join('')}</div>`;
+    head = `The ${esc(GENRES[p.style].name)} bass line for one bar of each chord, as tab for bass, with the count above each note (1 e & a). Use “Hear the bass line” to listen first, slow the tempo down, then play it yourself.`;
+    body = `<div class="jpractice"><label>Hear the bass line <select id="j-demo">${[['off', 'Off'], ['once', 'First time round, then you'], ['always', 'All the way through']].map(([v, l]) => `<option value="${v}" ${v === (p.demo || 'off') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
+  }
   if (view === 'recs') {
     const all = uniq(S.chords).map(({ c: x }) => ({ x, tones: tonesOf(x, tp) }));
     const ranked = list.map((id, order) => {
@@ -584,6 +610,7 @@ function drawMap(i = null, soon = false) {
   const short = {
     strip: inst === 'bass' ? 'Each chord’s arpeggio from its root, close together.' : inst === 'guitar' ? `Each chord’s arpeggio in one position (frets ${gFrom}–${gFrom + 4}).` : 'Each chord from its root.',
     targets: `Stay in ${scaleLabel}; land on the gold rings.`,
+    bass: 'The genre’s bass line for each chord, as tab.',
     plan: inst === 'bass' ? 'Your job: hold the band together.' : inst === 'guitar' ? 'Your job: melody and fills.' : 'Your job: harmony and melody.',
     recs: 'Scales for this progression, safest first.',
     live: 'The chord playing now in colour; dashed: next.',
@@ -674,7 +701,8 @@ function schedule() {
         }
         if (k === 0 && bar % ((n === 1 ? 4 : n) * (p.repeat || 1)) === 0 && !G.nodrums) drum('c', t, 0.6);
       }
-      if (p.bass) for (let [tok, len] of P.bass[k] || []) {
+      const demo = p.demo === 'always' || (p.demo === 'once' && bar < n * (p.repeat || 1));
+      if (p.bass || demo) for (let [tok, len] of P.bass[k] || []) {
         if (P.alt && bar % 2) tok = tok === 'R' ? '5' : tok === '5' ? 'R' : tok;
         let m;
         if (tok === 'ap') {
@@ -788,6 +816,7 @@ export function initBacking() {
     else if (id === 'j-prog') restart(() => { p.prog = v; });
     else if (id === 'j-scale') { p.mapScale = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
     else if (id === 'j-rep') { p.repeat = +v; save(); }
+    else if (id === 'j-demo') { p.demo = v; save(); }
     else if (id === 'j-early') { p.mapEarly = e.target.checked; save(); }
     else if (['j-drums', 'j-bass', 'j-chords'].includes(id)) { p[id.slice(2)] = e.target.checked; save(); }
     else if (id === 'j-voice' || id === 'j-bsound') {

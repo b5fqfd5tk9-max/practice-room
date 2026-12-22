@@ -11,6 +11,7 @@ import { data, save, INSTRUMENTS } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings } from './settings.js';
+import { initSlow, stopSlow, renderSlow } from './slowdown.js';
 import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
@@ -23,8 +24,8 @@ const TABS = {
   today: { name: 'Today' },
   exam: { name: 'Exam', pages: [['plan', 'Plan', 'grades', 'plan'], ['pieces', 'Pieces', 'grades', 'pieces'], ['mock', 'Mock exam', 'grades', 'quiz']] },
   tech: { name: 'Technique', pages: [['scales', 'Scales', 'grades', 'tech'], ['chords', 'Chords', 'grades', 'chords'], ['ref', 'Reference', 'explore', 'chords']] },
-  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano']] },
-  tools: { name: 'Tools', pages: [['metronome', 'Metronome', 'tools', 'metronome'], ['tuner', 'Tuner', 'tools', 'tuner'], ['backing', 'Jam', 'tools', 'backing'], ['record', 'Record', 'tools', 'record']] },
+  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['theory', 'Theory', 'grades', 'theory'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano']] },
+  tools: { name: 'Tools', pages: [['metronome', 'Metronome', 'tools', 'metronome'], ['tuner', 'Tuner', 'tools', 'tuner'], ['backing', 'Jam', 'tools', 'backing'], ['record', 'Record', 'tools', 'record'], ['slow', 'Slow down', 'tools', 'slow']] },
   settings: { name: 'Settings' },
 };
 // Old addresses (bookmarks, the home screen icon) still work.
@@ -87,7 +88,7 @@ function renderGradeCards() {
 
 function leave(name) {
   if (name === 'explore') leavePiano();
-  if (name === 'tools') { stopTuner(); stopBacking(); stopRec(); }
+  if (name === 'tools') { stopTuner(); stopBacking(); stopRec(); stopSlow(); }
   if (name === 'grades') leaveGrades();
   if (name === 'aural') leaveAural();
 }
@@ -107,6 +108,8 @@ function showSub(view, v) {
     if (v !== 'backing') stopBacking(); else refreshBacking();
     $('v-record').hidden = v !== 'record';
     if (v !== 'record') stopRec(); else renderRecorder();
+    $('v-slow').hidden = v !== 'slow';
+    if (v !== 'slow') stopSlow(); else renderSlow();
     fillSounds();
     if (v !== 'tuner') stopTuner(); else refreshTuner();
   }
@@ -191,6 +194,7 @@ initTuner();
 initGrades();
 initAural();
 initBacking();
+initSlow();
 initRecorder();
 initSettings(v => { const t = document.getElementById('t-a4'); if (t) t.textContent = v; });
 segOn('x-sub', v => showSub('explore', v));

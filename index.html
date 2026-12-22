@@ -195,7 +195,7 @@
 <!-- TOOLS -->
 <section id="v-tools" class="view" hidden>
   <div class="seg" id="o-sub" role="radiogroup" aria-label="Tool">
-    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button><button data-v="backing">Jam</button><button data-v="record">Record</button>
+    <button data-v="metronome" aria-pressed="true">Metronome</button><button data-v="tuner">Tuner</button><button data-v="backing">Jam</button><button data-v="record">Record</button><button data-v="slow">Slow down</button>
   </div>
 <div id="v-metronome" class="view">
   <div class="card metro">
@@ -266,6 +266,22 @@
     <p class="small">Each genre picks its own sounds, and the parts follow your instrument. Auto goes back to the genre's choice.</p>
     <details class="jsug"><summary>Suggested for you</summary><div id="j-recs"></div></details>
   </details>
+</div>
+<div id="v-slow" class="view" hidden>
+  <div class="card">
+    <h2>Slow down</h2>
+    <p class="small">Open a recording of a piece or song (from Files, iCloud Drive or Music downloads), slow it down without changing the pitch, and loop the passage you are learning. The last file stays here for next time.</p>
+    <label class="filebtn primary">Open a recording<input type="file" id="sd-file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.aac"></label>
+  </div>
+  <div class="card" id="sd-player" hidden>
+    <p class="sdname"><b id="sd-name"></b> <span id="sd-time" class="small"></span></p>
+    <canvas id="sd-wave" class="sdwave" aria-label="Waveform: tap to move the playhead"></canvas>
+    <div class="btns"><button id="sd-back" aria-label="Back 5 seconds">−5s</button><button id="sd-play" class="primary big">Play</button><button id="sd-fwd" aria-label="Forward 5 seconds">+5s</button></div>
+    <label class="row"><span>Speed <b id="sd-speedv">100%</b></span><input type="range" id="sd-speed" min="40" max="120" step="5" value="100" aria-label="Speed"></label>
+    <div class="btns"><button id="sd-seta">Set A</button><button id="sd-setb">Set B</button><button id="sd-clear">Clear loop</button></div>
+    <p id="sd-loop" class="small"></p>
+    <audio id="sd-audio" preload="auto"></audio>
+  </div>
 </div>
 <div id="v-record" class="view" hidden>
   <div class="card">

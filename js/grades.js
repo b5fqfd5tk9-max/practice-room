@@ -16,6 +16,7 @@ import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
 import { renderPlan } from './plan.js';
 import { renderMock, leaveMock } from './mock.js';
+import { renderTheory } from './theoryq.js';
 import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
 import { parseNote as pn, LETTERS } from './music.js';
 
@@ -79,6 +80,7 @@ export function renderGrades() {
   if (S.sec === 'tech') body.innerHTML = techHtml(i, g);
   else if (S.sec === 'chords') body.innerHTML = chordsHtml(i, g);
   else if (S.sec === 'quiz') { body.innerHTML = '<div id="g-mock"></div>'; renderMock($('g-mock'), i, g, { items: allTech, requestText, openItem, renderSight, leaveSight }); }
+  else if (S.sec === 'theory') { body.innerHTML = '<div id="g-theory"></div>'; renderTheory($('g-theory'), i, g); }
   else if (S.sec === 'plan') { body.innerHTML = '<div id="g-plan"></div>'; renderPlan($('g-plan'), i); }
   else if (S.sec === 'pieces') { body.innerHTML = '<div id="g-pieces"></div>'; renderPieces($('g-pieces'), i); }
   else {
