@@ -10,7 +10,7 @@ import { initSheet, closeSheet, segSet, segOn } from './ui.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
-import { initSettings, renderSettings } from './settings.js';
+import { initSettings, renderSettings, reminderDue } from './settings.js';
 import { initSlow, stopSlow, renderSlow } from './slowdown.js';
 import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
@@ -69,6 +69,7 @@ function renderBanner() {
     const when = new Date(p.exam + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     line = d > 0 ? `Exam on ${when}: ${d > 13 ? Math.round(d / 7) + ' weeks' : d + (d === 1 ? ' day' : ' days')} to go` : d === 0 ? 'Exam day. Good luck!' : line;
   }
+  if (reminderDue()) line = `Not practised yet today · ${line}`;
   const pic = PICS[i];
   const pr = allProgress().find(x => x.inst === i);
   const prog = pr && pr.total ? `<em class="banprog">${pr.done ? `<i style="--w:${(100 * pr.done) / pr.total}%"></i>` : ''}${pr.done} of ${pr.total} scales and arpeggios secure</em>` : '';

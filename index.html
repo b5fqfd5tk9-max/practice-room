@@ -240,7 +240,8 @@
     <div class="jamnow"><b id="j-now">Ready</b><span id="j-next"></span><small id="j-bar"></small></div>
     <div id="j-chart" class="jchart"></div>
     <p id="j-tip" class="small"></p>
-    <div class="btns"><button id="j-go" class="primary big">Play</button></div>
+    <div class="btns"><button id="j-go" class="primary big">Play</button><button id="j-rec" class="big">Record yourself</button></div>
+    <p id="j-recmsg" class="small" role="status"></p><div id="j-take" class="jtake"></div>
     <label class="row"><span>Tempo <b id="j-bpmv">110</b> <small id="j-unit" class="small"></small></span><input type="range" id="j-bpm" min="40" max="220" aria-label="Tempo"></label>
     <div class="jpractice">
       <label>Bars on each chord <select id="j-rep"><option>1</option><option>2</option><option>4</option></select></label>
@@ -360,6 +361,16 @@
   <button id="s-test">Play a test note on each</button>
   <p class="small">Recorded instruments. Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Guitars: University of Iowa (steel), quartertone on Freesound (nylon) and Karoryfer Samples (electric), edited by tonejs-instruments (CC BY 3.0). Basses: Karoryfer Black And Blue Basses (CC0). Electric piano: jRhodes3d by Jeff Learman (CC BY 4.0). Strings and double bass: VSCO 2 Community Edition (CC0). Drums and percussion: Virtuosity Drums (CC0) and the Versilian Community Sample Library (CC0). Organ, synth bass and the soundfont choices: Musyng Kite (CC BY-SA 3.0) via midi-js-soundfonts. Each downloads the first time you use it, then works offline.</p>
   <p class="small">Pictures: the piano, guitar and bass pictures on Today are AI-generated images (piano made with Canva) made for this app.</p>
+</div>
+<div class="card" id="rm-card">
+  <h2>Practice reminder</h2>
+  <p class="small">Adds a repeating event with an alert to your calendar, so your iPhone or Mac reminds you even when the app is closed. Today also tells you if you have not practised by then.</p>
+  <div class="grid2">
+    <label>Time <input type="time" id="rm-time" value="18:00"></label>
+    <label>Days <select id="rm-days"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label>
+  </div>
+  <div class="btns"><button id="rm-add" class="primary">Add to my calendar</button><button id="rm-off">No reminder on Today</button></div>
+  <p id="rm-msg" class="small" role="status"></p>
 </div>
 <div class="card" id="p-sync">
   <h2>Copy to my other device</h2>

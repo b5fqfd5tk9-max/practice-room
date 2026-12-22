@@ -1,5 +1,7 @@
 // Jam: drums, bass and chords in a chosen key, genre, time signature and tempo, to play along to.
-import { audio, tone, drum, soundReady } from './audio.js';
+import { audio, tone, drum, soundReady, startMic, stopMic, appOutput } from './audio.js';
+import { saveTake } from './rec.js';
+import { micError } from './listen.js';
 import { midiToFreq, SCALES } from './theory.js';
 import { spellScale, spellChord, plainName } from './music.js';
 import { data, save, INSTRUMENTS } from './store.js';
@@ -783,6 +785,7 @@ async function start() {
 }
 
 export function stopBacking() {
+  if (S.rec) stopJamRec();
   if (!S.on) return;
   S.on = false;
   clearInterval(S.timer);
@@ -854,6 +857,51 @@ export function initBacking() {
   });
   $('j-bpm').addEventListener('input', e => { prefs().bpm = +e.target.value; $('j-bpmv').textContent = e.target.value; save(); });
   $('j-go').addEventListener('click', () => (S.on ? stopBacking() : start()));
+  $('j-rec').addEventListener('click', () => (S.rec ? stopJamRec() : startJamRec()));
+}
+
+// ---------- recording yourself over the Jam: your microphone and the backing, mixed ----------
+async function startJamRec() {
+  if (typeof MediaRecorder === 'undefined') { $('j-recmsg').textContent = 'This browser cannot record audio.'; return; }
+  let m;
+  try { m = await startMic(); } catch (err) { $('j-recmsg').textContent = micError(err); return; }
+  const a = audio();
+  const dest = a.createMediaStreamDestination();
+  // the backing reaches the microphone late by the output and input latency: delay it to match
+  const lat = Math.min(0.5, (a.outputLatency || a.baseLatency || 0.01) + (m.stream.getAudioTracks()[0]?.getSettings?.().latency || 0.01));
+  const delay = a.createDelay(1); delay.delayTime.value = lat;
+  const back = a.createGain(); back.gain.value = 0.8;
+  appOutput().connect(delay).connect(back).connect(dest);
+  const src = a.createMediaStreamSource(m.stream), mg = a.createGain(); mg.gain.value = 1.6;
+  src.connect(mg).connect(dest);
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+  const rec = new MediaRecorder(dest.stream, type ? { mimeType: type } : undefined);
+  const chunks = [], t0 = performance.now();
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    try { delay.disconnect(); src.disconnect(); } catch { /* gone */ }
+    stopMic();
+    const dur = (performance.now() - t0) / 1000;
+    const blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' });
+    if (dur < 1 || !blob.size) { $('j-recmsg').textContent = ''; return; }
+    const p = prefs();
+    try { await saveTake(blob, dur, `Jam: ${GENRES[p.style].name} in ${p.tonic}`); } catch { /* still playable below */ }
+    const url = URL.createObjectURL(blob);
+    $('j-take').innerHTML = `<audio controls src="${url}"></audio>`;
+    $('j-recmsg').textContent = 'Listen back: is your timing with the drums, and do your notes land on the chords? The take is also kept in Tools, Record.';
+  };
+  rec.start(1000);
+  S.rec = rec;
+  $('j-rec').textContent = 'Stop recording';
+  $('j-rec').classList.add('on');
+  $('j-recmsg').textContent = 'Recording you and the backing. Headphones give the cleanest result.';
+  if (!S.on) start();
+}
+function stopJamRec() {
+  const r = S.rec; S.rec = null;
+  if (r && r.state !== 'inactive') r.stop();
+  $('j-rec').textContent = 'Record yourself';
+  $('j-rec').classList.remove('on');
 }
 
 // Set from a link: a routine step, an exam plan or a scale's "Jam with this" button.

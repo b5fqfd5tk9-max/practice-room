@@ -882,3 +882,6 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .sdwave { width: 100%; height: 90px; display: block; background: var(--paper); border-radius: var(--radius); cursor: pointer; }
 .filebtn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 @media (min-width: 1024px) { #v-slow { grid-template-columns: minmax(0, 1fr); max-width: 980px; } }
+#j-rec.on { background: var(--bad); color: #fff; border-color: var(--bad); }
+.jtake audio { width: 100%; }
+#j-recmsg:empty { display: none; }

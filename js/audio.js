@@ -170,7 +170,7 @@ function amp() {
 }
 
 // Output: each voice has its own tone shaping and a send to a small-room reverb, then a gentle limiter.
-let master = null, verb = null;
+let master = null, verb = null, post = null;
 const voiceBus = {};
 const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, epiano: 0.2, organ: 0.14, strings: 0.32, upright: 0.05, synthbass: 0.02, other: 0.1 };
 // Where each part sits, left (-1) to right (1); drum pieces are placed one by one in drum().
@@ -208,6 +208,7 @@ function out(voice = 'other') {
     for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; curve[i] = Math.tanh(1.4 * x) / Math.tanh(1.4); }
     soft.curve = curve;
     master.connect(trim).connect(soft).connect(a.destination);
+    post = soft;
     verb = a.createConvolver();
     verb.buffer = roomImpulse(a);
     const wet = a.createGain(); wet.gain.value = 0.9;
@@ -486,3 +487,6 @@ function synthDrum(type, when, gain = 1) {
     n.connect(f).connect(g).connect(dest); n.start(t); n.stop(t + 0.09);
   }
 }
+
+// The app's own sound as it leaves the speakers, for recording yourself over the Jam.
+export function appOutput() { out('other'); return post; }

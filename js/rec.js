@@ -40,6 +40,13 @@ function labels() {
   return out;
 }
 
+// A take made somewhere else in the app (recording over the Jam).
+export async function saveTake(blob, dur, label) {
+  await putTake({ id: Date.now().toString(36), at: Date.now(), dur, label, type: blob.type, blob });
+  const takes = await allTakes();
+  for (const t of takes.slice(MAX_TAKES)) await delTake(t.id);
+}
+
 export async function renderRecorder() {
   const sel = $('rc-label');
   const cur = sel.value;
