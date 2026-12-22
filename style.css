@@ -885,3 +885,4 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 #j-rec.on { background: var(--bad); color: #fff; border-color: var(--bad); }
 .jtake audio { width: 100%; }
 #j-recmsg:empty { display: none; }
+#p-plancard .plpic { display: none; }
