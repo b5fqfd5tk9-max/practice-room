@@ -332,9 +332,10 @@ export function click(when, accent = 0) {
   const a = audio();
   const o = a.createOscillator();
   const g = a.createGain();
-  o.frequency.value = accent === 2 ? 1760 : accent === 1 ? 1100 : 800;
+  if (accent === 3) o.type = 'triangle'; // the second rhythm in a cross-rhythm
+  o.frequency.value = accent === 3 ? 620 : accent === 2 ? 1760 : accent === 1 ? 1100 : 800;
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(accent === 2 ? 0.9 : accent === 1 ? 0.55 : 0.3, when + 0.002);
+  g.gain.exponentialRampToValueAtTime(accent === 3 ? 0.7 : accent === 2 ? 0.9 : accent === 1 ? 0.55 : 0.3, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
   o.connect(g).connect(a.destination);
   o.start(when);

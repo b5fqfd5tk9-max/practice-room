@@ -3,6 +3,7 @@ import { data, save, replaceAll, dayKey, parseDay, newId, INSTRUMENTS, FOCUS } f
 import { esc } from './draw.js';
 import { TARGETS, linkFor, autoLink, describe, go, jamLink } from './links.js';
 import { renderPlanToday } from './plan.js';
+import { weakSpots } from './grades.js';
 
 const $ = id => document.getElementById(id);
 let tick = null;
@@ -36,7 +37,26 @@ function renderTimer() {
 
 let changing = null;
 
+function renderSmart() {
+  const inst = data.prefs.instrument, hid = (data.smartHide || {})[dayKey()] || [];
+  const list = weakSpots(inst).filter(x => !hid.includes(x.key));
+  const have = (data.routines[inst] || []).map(x => x.t);
+  $('p-smart').hidden = !list.length;
+  $('p-smart').innerHTML = list.length ? `<h3>Suggested for today</h3><ul>${list.map(x => `<li><div><span>${esc(x.t)}</span><small>${esc(x.why)}</small></div>
+    <div class="golinks"><button class="golink" data-sgo="${x.link}">Open ›</button>${have.includes(x.t) ? '' : `<button class="chg" data-sadd="${esc(x.key)}">Add to routine</button>`}<button class="chg" data-shide="${esc(x.key)}">Not today</button></div></li>`).join('')}</ul>` : '';
+  $('p-smart').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sgo) { const t = TARGETS.find(x => x.id === b.dataset.sgo); if (t) go(t.t, inst); return; }
+    const it = list.find(x => x.key === (b.dataset.sadd || b.dataset.shide));
+    if (!it) return;
+    if (b.dataset.sadd) (data.routines[inst] ||= []).push({ id: newId(), t: it.t, link: it.link });
+    else { const k = dayKey(); data.smartHide = { [k]: [...((data.smartHide || {})[k] || []), it.key] }; }
+    save(); renderRoutine();
+  };
+}
+
 function renderRoutine() {
+  renderSmart();
   const inst = data.prefs.instrument;
   const items = data.routines[inst] || [];
   const ticks = data.ticks[dayKey()] || {};

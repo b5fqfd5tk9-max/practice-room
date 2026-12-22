@@ -109,8 +109,8 @@ const PROG4 = [['I', 'IV', 'V', 'I'], ['I', 'V', 'V', 'I'], ['I', 'IV', 'I', 'V'
 const DEG = { I: 0, IV: 3, V: 4 };
 
 // opts: {key: 'G major', grade, inst: 'piano'|'guitar'|'bass', lo, hi (sounding range for fretted)}
-export function makePiece({ key, grade, inst, lo = 40, hi = 84 }) {
-  const L = LADDER[grade];
+export function makePiece({ key, grade, inst, lo = 40, hi = 84, ladder = null }) {
+  const L = ladder || LADDER[grade];
   const ts = pick(L.times);
   const m = meter(ts);
   const k = keyInfo(key);

@@ -7,6 +7,7 @@ import { audio, click, startMic, stopMic } from './audio.js';
 import { checkSequence } from './seqcheck.js';
 import { micError } from './listen.js';
 import { esc } from './draw.js';
+import { data, save } from './store.js';
 import { segSet, play, stopPlayback, pick } from './ui.js';
 
 const GRADE = g => (g === 0 ? 'Initial' : `Grade ${g}`);
@@ -63,11 +64,54 @@ function rhythmFit(pairs, secPerTick) {
   return { inTime: off.filter(o => Math.abs(o) <= tol).length, n, secPerTick: b, off, tol };
 }
 
+// ---------- sight-reading that adapts: a level within the grade, from your own ratings ----------
+const STEPS = { '-2': 'well below', '-1': 'a little easier than', 0: 'at', 1: 'a little harder than', 2: 'well above' };
+const TRIPS = { rhythm: 'Rhythm', notes: 'Note names', leaps: 'Leaps', key: 'Key signature', acc: 'Accidentals', going: 'Keeping going' };
+const TIPS = {
+  rhythm: 'clap or tap the rhythm before you play, counting aloud',
+  notes: 'name the first note of each bar before you start',
+  leaps: 'spot the biggest jumps first and find both notes',
+  key: 'say the key signature aloud and finger each sharp or flat once',
+  acc: 'circle the accidentals in your head; they last to the end of the bar',
+  going: 'play slower than you think, and never go back to fix a note',
+};
+const srd = () => (data.sight ||= { steps: {}, trips: {} });
+const stepOf = () => srd().steps[`${S.inst}:${S.g}`] || 0;
+function ladderFor(g, step) {
+  const base = LADDER[g], lower = LADDER[Math.max(0, g - 1)], upper = LADDER[Math.min(8, g + 1)];
+  const L = { ...base };
+  if (step <= -2) Object.assign(L, { level: lower.level, leap: lower.leap, chrom: lower.chrom, bpm: Math.round(base.bpm * 0.85), times: base.times.filter(t => !/8$/.test(t)).slice(0, 2) });
+  else if (step === -1) Object.assign(L, { bpm: Math.round(base.bpm * 0.92), chrom: 0, leap: Math.max(2, base.leap - 1) });
+  else if (step === 1) Object.assign(L, { bpm: Math.round(base.bpm * 1.06), leap: base.leap + 1, chrom: (base.chrom || 0) + 0.03 });
+  else if (step >= 2) Object.assign(L, { level: upper.level, leap: upper.leap, chrom: upper.chrom || 0.04, bpm: Math.round(base.bpm * 1.1), times: [...new Set([...base.times, ...upper.times.slice(0, base.times.length + 1)])] });
+  if (!L.times.length) L.times = base.times;
+  return L;
+}
+function rateHtml() {
+  const st = stepOf(), t = srd().trips;
+  const top = Object.entries(t).filter(([k]) => k.startsWith(`${S.inst}:`)).sort((a, b) => b[1] - a[1])[0];
+  const tip = top && top[1] >= 2 ? `<p class="small">What has caught you out most: <b>${TRIPS[top[0].split(':')[1]]}</b>. Before you play, ${TIPS[top[0].split(':')[1]]}.</p>` : '';
+  return `<p class="small"><b>Level:</b> ${STEPS[st]} ${esc(GRADE(S.g))}. Rate each piece and the next one adjusts.</p>
+    <div class="srtrips"><span class="small">What caught you out?</span>${Object.entries(TRIPS).map(([k, v]) => `<button data-trip="${k}" aria-pressed="false" class="chip">${v}</button>`).join('')}</div>
+    <div class="btns"><button data-rate="1">Too easy</button><button data-rate="0">About right</button><button data-rate="-1">Too hard</button></div>${tip}`;
+}
+function rate(r) {
+  const d = srd(), k = `${S.inst}:${S.g}`;
+  S.root.querySelectorAll('[data-trip][aria-pressed="true"]').forEach(b => { const tk = `${S.inst}:${b.dataset.trip}`; d.trips[tk] = (d.trips[tk] || 0) + 1; });
+  // trips fade so old ones do not dominate
+  for (const tk of Object.keys(d.trips)) if (tk.startsWith(`${S.inst}:`)) d.trips[tk] = Math.round(d.trips[tk] * 0.9 * 100) / 100;
+  d.steps[k] = Math.max(-2, Math.min(2, (d.steps[k] || 0) + r));
+  save();
+  newPiece();
+}
+
 // ---------- sight-reading ----------
 function newPiece() {
   cleanup();
   const { inst, g } = S;
-  S.piece = makePiece({ key: pick(keysFor(inst, g)), grade: g, inst, ...rangeFor(inst, g) });
+  const step = stepOf();
+  S.piece = makePiece({ key: pick(keysFor(inst, step <= -2 ? Math.max(0, g - 1) : g)), grade: g, inst, ladder: ladderFor(g, step), ...rangeFor(inst, g) });
+  S.root.querySelector('#sr-rate').innerHTML = rateHtml();
   drawSight();
   fb(`Look through it first: key, time signature, the highest and lowest notes, any accidentals. ${S.inst === 'piano' && S.piece.lh ? 'The microphone check follows the right hand.' : ''}`);
 }
@@ -138,7 +182,7 @@ async function playIt(btn) {
           text += `Rhythm: ${fit.inTime} of ${fit.n} notes in time. Speed about ${playedBpm} (suggested ${bpm}).`;
         }
         const good = res.complete && !res.wrong && !res.missed && fit && fit.inTime >= fit.n * 0.9;
-        fb(text + (good ? ' Well read.' : ''), good ? 'good' : res.complete ? '' : 'bad');
+        fb(text + (good ? ' Well read. If it felt easy, tap Too easy below.' : ''), good ? 'good' : res.complete ? '' : 'bad');
       },
     });
     markNote(0, 'now');
@@ -173,12 +217,15 @@ export function renderSight(el, inst, g) {
       <button id="sr-play" class="primary">Play it</button>
     </div>
     <p id="sr-fb" class="feedback" role="status"></p>
+    <div id="sr-rate" class="srrate"></div>
   </div>`;
   S = { root: el, inst, g, speed: 1, click: false };
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || !S) return;
     if (b.closest('#sr-speed')) { cleanup(); S.speed = +b.dataset.v; drawSight(); return; }
+    if (b.dataset.trip) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
+    if (b.dataset.rate) { rate(+b.dataset.rate); return; }
     if (b.id === 'sr-new') newPiece();
     if (b.id === 'sr-look') lookThrough(b);
     if (b.id === 'sr-hear') hear(b);

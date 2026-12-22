@@ -10,6 +10,7 @@ export const TARGETS = [
   { id: 'pieces', label: 'Exam: pieces and songs', t: { v: 'grades', sec: 'pieces' } },
   { id: 'quiz', label: 'Exam: mock exam and scales trainer', t: { v: 'grades', sec: 'quiz' } },
   { id: 'plan', label: 'Exam: plan', t: { v: 'grades', sec: 'plan' } },
+  { id: 'theory', label: 'Musicianship: theory', t: { v: 'grades', sec: 'theory' } },
   { id: 'aural', label: 'Musicianship: aural tests', t: { v: 'aural' } },
   { id: 'explore', label: 'Technique: chord and scale reference', t: { v: 'explore', sub: 'chords' } },
   { id: 'games', label: 'Musicianship: keyboard games', t: { v: 'explore', sub: 'piano' } },

@@ -696,3 +696,47 @@ export function allProgress() {
     return { inst: x.id, name: x.name, grade: g, done: items.filter(y => data.secure[y.e.id]).length, total: items.length };
   });
 }
+
+// ---------- suggestions for Today, from what the app knows about your weak spots ----------
+const SEC_LINK = { piece: 'pieces', scales: 'quiz', sight: 'sight', aural: 'aural' };
+const SEC_NAME = { piece: 'Pieces', scales: 'Scales and arpeggios', sight: 'Sight-reading', aural: 'Aural' };
+const MAXM = { piece: 30, scales: 21, sight: 21, aural: 18 };
+export function weakSpots(i) {
+  const g = data.grades[i] ?? 1, out = [];
+  const items = allTech(i, g), st = data.scaleStats || {};
+  const name = x => requestText(x.e, x.r).main.replace(/\s+$/, '');
+  // 1. the exam is close
+  const p = (data.plans || {})[i];
+  if (p && p.exam) {
+    const days = Math.round((new Date(p.exam) - new Date(dayKey())) / 864e5);
+    if (days >= 0 && days <= 21) out.push({ key: 'exam', t: days <= 7 ? `Exam in ${days} day${days === 1 ? '' : 's'}: a full mock exam, then rest the hands` : `Exam in ${days} days: one full mock exam this week`, why: 'From your exam plan', link: 'quiz' });
+  }
+  // 2. scales that slipped in the trainer
+  const weak = items.map(x => ({ x, s: st[x.e.id] })).filter(y => y.s && 2 * y.s.miss + y.s.slip > y.s.ok)
+    .sort((a, b) => (2 * b.s.miss + b.s.slip - b.s.ok) - (2 * a.s.miss + a.s.slip - a.s.ok)).slice(0, 3);
+  if (weak.length) out.push({ key: 'weak', t: `Scales that slipped: ${weak.map(y => name(y.x)).join('; ')}`, why: 'From your scales trainer marks', link: 'quiz' });
+  else {
+    const todo = items.filter(x => !data.secure[x.e.id]);
+    if (todo.length) out.push({ key: 'learn', t: `Learn next: ${todo.slice(0, 2).map(name).join('; ')}`, why: `${items.length - todo.length} of ${items.length} secure so far`, link: 'scales' });
+  }
+  // 3. the weakest section of the last mock exam
+  const last = (data.mockResults || []).find(r => r.inst === i);
+  if (last) {
+    const by = {};
+    for (const [k, v] of Object.entries(last.marks || {})) { const kind = ['A', 'B', 'C'].includes(k) ? 'piece' : k; if (!MAXM[kind] || typeof v !== 'number') continue; (by[kind] ||= []).push(v / MAXM[kind]); }
+    const low = Object.entries(by).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1])[0];
+    if (low && low[1] < 0.9) out.push({ key: `mock-${low[0]}`, t: `${SEC_NAME[low[0]]}: your lowest section in the last mock exam (${Math.round(low[1] * 100)}%)`, why: `Mock exam, ${new Date(last.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, link: SEC_LINK[low[0]] });
+  }
+  // 4. sight-reading: what keeps catching you out
+  const tr = Object.entries((data.sight || {}).trips || {}).filter(([k]) => k.startsWith(`${i}:`)).sort((a, b) => b[1] - a[1])[0];
+  const TR = { rhythm: 'clap the rhythm first', notes: 'name each bar’s first note first', leaps: 'find the big leaps first', key: 'say the key signature first', acc: 'spot the accidentals first', going: 'play slowly and never stop' };
+  if (tr && tr[1] >= 2) out.push({ key: 'sight', t: `Sight-read two short pieces: ${TR[tr[0].split(':')[1]]}`, why: 'From what caught you out in sight-reading', link: 'sight' });
+  // 5. theory: the weakest topic with enough answers
+  const th = data.theory;
+  if (th && th.stats) {
+    const TN = { notes: 'Note names', keys: 'Key signatures', intervals: 'Intervals', values: 'Note values', time: 'Time signatures', terms: 'Terms and signs', degrees: 'Scale degrees', chords: 'Chords and cadences' };
+    const w = Object.entries(th.stats).filter(([k, s]) => k.startsWith(`${th.grade}:`) && s.n >= 5).map(([k, s]) => [k.split(':')[1], s.ok / s.n]).sort((a, b) => a[1] - b[1])[0];
+    if (w && w[1] < 0.75) out.push({ key: 'theory', t: `Theory: ten questions on ${TN[w[0]].toLowerCase()} (${Math.round(w[1] * 100)}% so far)`, why: `Grade ${th.grade} theory`, link: 'theory' });
+  }
+  return out.slice(0, 4);
+}

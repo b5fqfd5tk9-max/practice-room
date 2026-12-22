@@ -886,3 +886,29 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .jtake audio { width: 100%; }
 #j-recmsg:empty { display: none; }
 #p-plancard .plpic { display: none; }
+
+/* Metronome beat levels (tap to change) */
+.dots button { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); position: relative; }
+.dots button.lv2 { border-color: var(--brand); border-width: 4px; }
+.dots button.lv0 { transform: scale(0.75); }
+.dots button.lv-1 { border-style: dashed; opacity: 0.55; }
+.dots button.now { background: var(--ink); border-color: var(--ink); }
+.dots button.lv2.now { background: var(--brand); border-color: var(--brand); }
+.dots button.now.mute { background: transparent; border-color: var(--ink); border-style: dotted; }
+
+/* Sight-reading ratings */
+.srrate { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; display: grid; gap: 8px; }
+.srrate p { margin: 0; }
+.srtrips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.srtrips button { min-height: 40px; padding: 6px 12px; border-radius: 999px; font-size: 15px; }
+.srtrips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Suggested for today */
+.smart { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
+.smart h3 { margin: 0 0 6px; font-size: 16px; }
+.smart ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.smart li { display: grid; gap: 4px; }
+.smart li > div:first-child { display: grid; }
+.smart small { color: var(--muted); font-size: 14px; }
+.smart .chg { opacity: 1; }
+@media (max-width: 600px) { #o-sub button { font-size: 14px; padding-left: 2px; padding-right: 2px; letter-spacing: -0.01em; } }
