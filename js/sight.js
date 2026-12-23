@@ -93,7 +93,7 @@ function rateHtml() {
   const st = stepOf(), t = srd().trips;
   const top = Object.entries(t).filter(([k]) => k.startsWith(`${S.inst}:`)).sort((a, b) => b[1] - a[1])[0];
   const tip = top && top[1] >= 2 ? `<p class="small">What has caught you out most: <b>${TRIPS[top[0].split(':')[1]]}</b>. Before you play, ${TIPS[top[0].split(':')[1]]}.</p>` : '';
-  return `<p class="small"><b>Level:</b> ${STEPS[st]} ${esc(GRADE(S.g))}. Rate each piece and the next one adjusts.</p>
+  return `<p class="small"><b>Level:</b> ${STEPS[st]} ${esc(GRADE(S.g))}. The microphone check adjusts it for you; you can also change it here.</p>
     <div class="srtrips"><span class="small">What caught you out?</span>${Object.entries(TRIPS).map(([k, v]) => `<button data-trip="${k}" aria-pressed="false" class="chip">${v}</button>`).join('')}</div>
     <div class="btns"><button data-rate="1">Too easy</button><button data-rate="0">About right</button><button data-rate="-1">Too hard</button></div>${tip}`;
 }
@@ -105,6 +105,23 @@ function rate(r) {
   d.steps[k] = Math.max(-2, Math.min(2, (d.steps[k] || 0) + r));
   save();
   newPiece();
+}
+
+// After the microphone has marked a piece: two good readings in a row move the level up, two poor ones move it down.
+function heardLevel(good, wrong, fit) {
+  const d = srd(), k = `${S.inst}:${S.g}`, run = (d.run ||= {}), poor = wrong > 0.2 || (fit && fit.inTime < fit.n * 0.6);
+  const add = t => { d.trips[`${S.inst}:${t}`] = (d.trips[`${S.inst}:${t}`] || 0) + 1; };
+  if (wrong > 0.12) add('notes');
+  if (fit && fit.inTime < fit.n * 0.75) add('rhythm');
+  run[k] = good ? Math.max(0, run[k] || 0) + 1 : poor ? Math.min(0, run[k] || 0) - 1 : 0;
+  let said = '';
+  if (Math.abs(run[k]) >= 2) {
+    const up = run[k] > 0, was = d.steps[k] || 0;
+    d.steps[k] = Math.max(-2, Math.min(2, was + (up ? 1 : -1))); run[k] = 0;
+    if (d.steps[k] !== was) said = up ? ' Two in a row: the next piece will be a little harder.' : ' The next piece will be a little easier.';
+  }
+  save();
+  return said;
 }
 
 // ---------- sight-reading ----------
@@ -184,7 +201,8 @@ async function playIt(btn) {
           text += `Rhythm: ${fit.inTime} of ${fit.n} notes in time. Speed about ${playedBpm} (suggested ${bpm}).`;
         }
         const good = res.complete && !res.wrong && !res.missed && fit && fit.inTime >= fit.n * 0.9;
-        fb(text + (good ? ' Well read. If it felt easy, tap Too easy below.' : ''), good ? 'good' : res.complete ? '' : 'bad');
+        const moved = res.complete ? heardLevel(good, (res.wrong + res.missed) / midis.length, fit) : '';
+        fb(text + (good ? ' Well read.' : '') + moved, good ? 'good' : res.complete ? '' : 'bad');
       },
     });
     markNote(0, 'now');

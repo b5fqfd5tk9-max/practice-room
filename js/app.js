@@ -17,6 +17,8 @@ import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
 import { initSide, syncSide } from './side.js';
+import * as Sync from './sync.js';
+import { adopt } from './master.js';
 
 const $ = id => document.getElementById(id);
 const VIEWS = ['today', 'grades', 'aural', 'explore', 'tools', 'settings'];
@@ -198,6 +200,7 @@ initAural();
 initBacking();
 initSlow();
 initRecorder();
+adopt();
 initRemind();
 initSettings(v => { const t = document.getElementById('t-a4'); if (t) t.textContent = v; });
 segOn('x-sub', v => showSub('explore', v));
@@ -273,6 +276,9 @@ addEventListener('plan-changed', () => {
 });
 addEventListener('hashchange', route);
 route();
+// Progress from another device: shown at once, but never while something is open or being typed.
+Sync.listen(changed => { if (!changed) return; adopt(); currentKey = null; route(); renderPractice(); });
+Sync.start(() => !document.hidden && (!$('sheet').hidden || !!data.timer || !!document.activeElement?.closest('input, select, textarea') || !['today', 'settings'].includes(location.hash.slice(1) || 'today')));
 
 // Stop the microphone and sounds when the app goes into the background.
 document.addEventListener('visibilitychange', () => {

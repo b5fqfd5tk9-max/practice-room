@@ -12,6 +12,7 @@ import { makeStabiliser } from './pitch.js';
 import { data, save } from './store.js';
 import { segSet, pick } from './ui.js';
 import { missedAccidental, termHtml } from './why.js';
+import { note, lately } from './master.js';
 
 const NAT = [0, 2, 4, 5, 7, 9, 11];
 const ACC = { '-2': '𝄫', '-1': '♭', 0: '♮', 1: '♯', 2: '𝄪' };
@@ -230,12 +231,24 @@ function answerArea() {
 const bestKey = () => (S.free ? S.inst + 'free' : S.inst + S.g);
 const gradeWord = (inst, g) => (g === 0 ? 'Initial' : 'Grade ' + g);
 
+// One record for each written note: instrument, stave, position and accidental.
+const noteKey = q => `${S.inst}:${q.staff || q.clef}:${q.step}:${q.acc}`;
+function weakNotes() {
+  const CL = { treble: 'treble', bass: 'bass', alto: 'alto', tenor: 'tenor' };
+  return Object.keys(data.readStats || {}).filter(k => k.startsWith(S.inst + ':')).map(k => ({ k, ...lately('readStats', k) })).filter(x => x.n >= 2 && x.ok / x.n < 0.7)
+    .sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 5).map(x => { const [, c, step, acc] = x.k.split(':'); return `${LETTERS[step % 7]}${+acc ? ACC[acc] : ''}${Math.floor(step / 7)} (${CL[c] || c})`; });
+}
+
 // ---------- flow ----------
 function newQ() {
   let q;
-  let tries = 0;
-  do q = S.free ? freeQuestion() : S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g);
-  while (S.q && q.midi === S.q.midi && tries++ < 10);
+  // notes that went wrong lately come up more often
+  const make = () => (S.free ? freeQuestion() : S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g));
+  const pool = Array.from({ length: 6 }, make).filter(x => !S.q || x.midi !== S.q.midi);
+  const ws = pool.map(x => { const l = lately('readStats', noteKey(x)); return l.n ? 0.4 + 4 * (1 - l.ok / l.n) : 1; });
+  let r = Math.random() * ws.reduce((x, y) => x + y, 0);
+  q = pool[ws.findIndex(w => (r -= w) <= 0)] || pool[0] || make();
+  S.first = true;
   S.q = q;
   S.locked = false;
   S.marks = null;
@@ -254,6 +267,8 @@ function draw(state = '') {
   el.querySelector('#r-wrong').textContent = S.wrong;
   el.querySelector('#r-streak').textContent = S.streak;
   el.querySelector('#r-best').textContent = data.reading[bestKey()] || 0;
+  const weak = weakNotes();
+  el.querySelector('#r-weak').textContent = weak.length ? `To work on: ${weak.join(', ')}. These come up more often.` : '';
 }
 
 function feedback(t, cls = '') {
@@ -275,6 +290,7 @@ function answer(midi, where, fromMic) {
   const flats = q.name.includes('♭') || q.key.keyAcc.some(a => a < 0);
   const nm = m => ['C', flats ? 'D♭' : 'C♯', 'D', flats ? 'E♭' : 'D♯', 'E', 'F', flats ? 'G♭' : 'F♯', 'G', flats ? 'A♭' : 'G♯', 'A', flats ? 'B♭' : 'A♯', 'B'][pc(m)];
   const shown = q.acc === q.key.keyAcc[q.step % 7] && q.acc ? `${q.name} (from the key signature)` : q.name;
+  if (S.first && !(!ok && fromMic && performance.now() < S.cool)) { S.first = false; note('readStats', noteKey(q), ok); }
   if (ok) {
     S.locked = true;
     S.right++; S.streak++;
@@ -338,6 +354,7 @@ export function renderReading(el, inst, g) {
     <div id="r-q" class="question"></div>
     <p id="r-fb" class="feedback" role="status"></p>
     <div class="tally"><div><b id="r-right">0</b><span>right</span></div><div><b id="r-wrong">0</b><span>missed</span></div><div><b id="r-streak">0</b><span>in a row</span></div><div><b id="r-best">0</b><span>best run</span></div></div>
+    <p id="r-weak" class="small"></p>
   </div>
   <div class="card kbcard"><div id="r-ans"></div></div>`;
   S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0, free: !!data.prefs.readFreeOn };

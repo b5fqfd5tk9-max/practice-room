@@ -3,6 +3,9 @@ import { data, save, dayKey } from './store.js';
 import { esc } from './draw.js';
 import { segSet, segOn } from './ui.js';
 import { go } from './links.js';
+import { checkSequence, notesPerSecond } from './seqcheck.js';
+import { micError } from './listen.js';
+import { record, isDue } from './master.js';
 
 // ---------- ABRSM practical marks ----------
 // Bands follow ABRSM's published scheme; the descriptions are short summaries, not ABRSM's own wording.
@@ -43,9 +46,10 @@ export function examinerWords(e, r, requestText) {
 const stats = () => (data.scaleStats ||= {});
 function weight(id) {
   const s = stats()[id];
-  if (!s) return 1.6; // not asked yet
+  const due = isDue(id) ? 3 : 0;
+  if (!s) return 1.6 + due; // not asked yet
   const recent = s.last === 'miss' ? 2 : s.last === 'slip' ? 1 : 0;
-  return Math.max(0.3, 1 + 2.5 * s.miss + 1.2 * s.slip - 0.6 * s.ok + recent);
+  return Math.max(0.3, 1 + 2.5 * s.miss + 1.2 * s.slip - 0.6 * s.ok + recent) + due;
 }
 function weightedPick(items, avoid) {
   const pool = items.length > 1 ? items.filter(x => x.e.id !== avoid) : items;
@@ -67,23 +71,28 @@ function requestCard(id) {
     <div class="ask" data-ask></div>
     <div class="qstate" data-state></div>
     <div class="btns" data-go><button class="primary big" data-act="ready">Ready</button></div>
+    <div class="btns" data-hear hidden><button class="primary" data-act="listen">Listen and mark me</button></div>
+    <p class="small center" data-self hidden>Or without the microphone. This only decides what is asked next: it does not make anything secure.</p>
     <div class="btns qmark" data-marks hidden><button data-act="ok">Fluent</button><button data-act="slip">A slip</button><button data-act="miss">Stopped or wrong</button></div>
     <div class="btns center"><button class="linkish" data-act="check">Check it</button></div>
   </div>`;
 }
 
-function runRequest(root, x, words, onMarked, openItem) {
+function runRequest(root, x, words, onMarked, openItem, sequence) {
   const ask = root.querySelector('[data-ask]'), st = root.querySelector('[data-state]');
   const goRow = root.querySelector('[data-go]'), marks = root.querySelector('[data-marks]');
   ask.innerHTML = `<b>${esc(words.say)}</b><span>${esc(words.detail)}</span>`;
   st.textContent = 'Think of the key, the starting note and the fingering, then press Ready.';
-  goRow.hidden = false; marks.hidden = true;
-  let timer = null;
+  const hear = root.querySelector('[data-hear]'), self = root.querySelector('[data-self]');
+  goRow.hidden = false; marks.hidden = hear.hidden = self.hidden = true;
+  let timer = null, check = null;
   root.onclick = ev => {
     const b = ev.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act === 'check') { openItem(x.e, x.r); return; }
+    if (act === 'check') { check?.cancel(); check = null; openItem(x.e, x.r); return; }
+    if (act === 'next') { onMarked(b.dataset.how); return; }
+    if (act === 'listen') { if (check) check.stop(); else listen(b); return; }
     if (act === 'ready') {
       goRow.hidden = true;
       let n = 3;
@@ -95,14 +104,40 @@ function runRequest(root, x, words, onMarked, openItem) {
         clearInterval(timer);
         const t0 = Date.now();
         st.innerHTML = '<b class="count go">Play</b> <span data-t>0s</span>';
-        marks.hidden = false;
+        marks.hidden = self.hidden = false; hear.hidden = !sequence;
         timer = setInterval(() => { const el = st.querySelector('[data-t]'); if (el) el.textContent = `${Math.round((Date.now() - t0) / 1000)}s`; }, 500);
       }, 800);
       return;
     }
-    if (['ok', 'slip', 'miss'].includes(act)) { clearInterval(timer); mark(x.e.id, act); onMarked(act); }
+    if (['ok', 'slip', 'miss'].includes(act)) { clearInterval(timer); check?.cancel(); check = null; mark(x.e.id, act); onMarked(act); }
   };
-  return () => clearInterval(timer);
+  // The microphone follows the notes and marks the attempt: clean and at exam speed is a pass.
+  async function listen(b) {
+    const q = sequence(x), tell = t => { st.innerHTML = `<span>${esc(t)}</span>`; };
+    clearInterval(timer);
+    try {
+      check = await checkSequence(q.notes, {
+        minF: q.floor,
+        onNote: (k, ok) => { if (ok) tell(`${k + 1} of ${q.notes.length}`); },
+        onDone(res) {
+          check = null;
+          const nps = notesPerSecond(res.times), got = nps && q.target ? Math.round((nps * 60) / q.target.per) : null, slips = res.wrong + res.missed;
+          const clean = res.complete && slips <= Math.floor(q.notes.length / 16), fast = !q.target || (got && got >= q.target.bpm * 0.92);
+          const how = clean && fast ? 'ok' : res.complete && slips <= 3 ? 'slip' : 'miss';
+          const said = clean && fast ? record(x.e.id, true) : res.complete && !clean ? record(x.e.id, false) : '';
+          mark(x.e.id, how);
+          tell(`${how === 'ok' ? 'Fluent.' : clean ? 'Clean, but below exam speed.' : res.complete ? `${res.wrong} wrong, ${res.missed} missed.` : `Stopped after ${res.reached} of ${q.notes.length} notes.`}${got ? ` Speed about ${got} (exam ${q.target.bpm}).` : ''} ${said}`);
+          marks.hidden = self.hidden = true;
+          hear.innerHTML = `<button class="primary" data-act="next" data-how="${how}">Next request</button>`;
+        },
+      });
+      b.textContent = 'Stop listening';
+      marks.hidden = self.hidden = true;
+      tell('Listening. Play when you are ready.');
+    } catch (err) { tell(micError(err)); }
+  }
+  hear.innerHTML = '<button class="primary" data-act="listen">Listen and mark me</button>';
+  return () => { clearInterval(timer); check?.cancel(); check = null; };
 }
 
 function bandPicker(kind, cur) {
@@ -139,7 +174,7 @@ function scalesTrainer(body, inst, g, ctx) {
   const weak = () => {
     const list = items.map(x => ({ x, s: stats()[x.e.id] })).filter(y => y.s && (y.s.miss || y.s.slip))
       .sort((a, b) => weight(b.x.e.id) - weight(a.x.e.id)).slice(0, 6);
-    body.querySelector('#mk-weak').innerHTML = `<h2>Needs work</h2>${list.length ? `<ul class="weak">${list.map(({ x, s }, i) => `<li><button class="golink" data-w="${i}">${esc(ctx.requestText(x.e, x.r).main)}</button> <span class="small">${s.ok} fluent, ${s.slip} slip${s.slip === 1 ? '' : 's'}, ${s.miss} stopped</span></li>`).join('')}</ul>` : '<p class="small">Nothing yet. Mark each request honestly and the keys that need work will show here.</p>'}`;
+    body.querySelector('#mk-weak').innerHTML = `<h2>Needs work</h2>${list.length ? `<ul class="weak">${list.map(({ x, s }, i) => `<li><button class="golink" data-w="${i}">${esc(ctx.requestText(x.e, x.r).main)}</button> <span class="small">${s.ok} fluent, ${s.slip} slip${s.slip === 1 ? '' : 's'}, ${s.miss} stopped</span></li>`).join('')}</ul>` : '<p class="small">Nothing yet. Answer a few requests and the keys that need work will show here.</p>'}`;
     body.querySelector('#mk-weak').onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) ctx.openItem(list[+b.dataset.w].x.e, list[+b.dataset.w].x.r); };
   };
   const next = () => {
@@ -149,7 +184,7 @@ function scalesTrainer(body, inst, g, ctx) {
       S.n++; S[how]++;
       body.querySelector('#mk-tally').textContent = `This session: ${S.n} request${S.n > 1 ? 's' : ''}, ${S.ok} fluent, ${S.slip} with a slip, ${S.miss} stopped.`;
       weak(); next();
-    }, ctx.openItem);
+    }, ctx.openItem, ctx.sequence);
   };
   weak(); next();
 }

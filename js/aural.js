@@ -11,6 +11,7 @@ import { esc } from './draw.js';
 import { auralNote, whyHtml, gapNote } from './why.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { $, segSet, segOn, play, stopPlayback, pick, shuffle } from './ui.js';
+import { note, lately } from './master.js';
 
 const MAJ = [0, 2, 4, 5, 7, 9, 11], HMIN = [0, 2, 3, 5, 7, 8, 11];
 const MAJOR_KEYS = ['C', 'G', 'F', 'D', 'B♭', 'A', 'E♭', 'E', 'A♭', 'B', 'D♭'];
@@ -110,7 +111,7 @@ const keyName = k => `${k.tonic} ${k.minor ? 'minor' : 'major'}`;
 
 // ---------- tests ----------
 // Each make() returns {events, answers?, correct?, seq?, reveal, voice?, prompt?}
-const TESTS = [
+export const TESTS = [
   {
     id: 'metre', name: 'Time signature', src: 'ABRSM', from: 0, to: 8,
     about: 'Listen to the accents and say whether the music is in 2, 3 or 4 time (6/8 from Grade 7). Clap along on the beat, stressing the strong beat.',
@@ -302,7 +303,7 @@ export function renderAural() {
   $('a-grade').innerHTML = GRADE_NAMES[i].map((n, k) => `<option value="${k}" ${k === g ? 'selected' : ''}>${n}</option>`).join('');
   $('subtitle').textContent = `${INSTRUMENTS.find(x => x.id === i).name} · ${GRADE_NAMES[i][g]}`;
   const list = available();
-  if (!list.some(t => t.id === S.test)) S.test = list[0]?.id;
+  if (!list.some(t => t.id === S.test)) S.test = (auralWeak(i, g) || list.find(t => !lately('auralStats', `${g}:${t.id}`).n) || list[0])?.id;
   $('a-tests').innerHTML = list.map(t => `<button data-v="${t.id}" class="key">${esc(t.name)}<small>${esc(t.src)}</small></button>`).join('');
   for (const b of $('a-tests').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === S.test);
   newQuestion();
@@ -325,7 +326,7 @@ function newQuestion() {
       : `<div class="btns"><button id="a-listen">Sing or play it back</button><button id="a-show">Show the notes</button></div>
          <div id="a-strip" class="strip" hidden>${S.q.seq.map((m, k) => `<i data-k="${k}">${k + 1}</i>`).join('')}</div>`}
     <p id="a-fb" class="feedback" role="status"></p>
-    <p class="small" id="a-score">${sc.n ? `${sc.r} of ${sc.n} right this session` : ''}</p>`;
+    <p class="small" id="a-score">${scoreLine(t, sc)}</p>`;
 }
 
 function names() {
@@ -341,8 +342,19 @@ function mark(ok) {
   const sc = S.score[t.id] || (S.score[t.id] = { r: 0, n: 0 });
   sc.n++; if (ok) sc.r++;
   data.aural[t.id] = (data.aural[t.id] || 0) + 1;
-  save();
-  $('a-score').textContent = `${sc.r} of ${sc.n} right this session`;
+  note('auralStats', `${grade()}:${t.id}`, ok);
+  $('a-score').textContent = scoreLine(t, sc);
+}
+
+function scoreLine(t, sc) {
+  const l = lately('auralStats', `${grade()}:${t.id}`);
+  return [sc.n ? `${sc.r} of ${sc.n} right this session.` : '', l.n ? `Lately: ${l.ok} of ${l.n}.` : ''].join(' ').trim();
+}
+
+// The test at this grade that has gone wrong most lately (at least four answers, under 70% right).
+export function auralWeak(i, g) {
+  return TESTS.filter(t => g >= t.from && g <= t.to && (!t.only || t.only.includes(i))).map(t => ({ id: t.id, name: t.name, ...lately('auralStats', `${g}:${t.id}`) }))
+    .filter(x => x.n >= 4 && x.ok / x.n < 0.7).sort((a, b) => a.ok / a.n - b.ok / b.n)[0] || null;
 }
 
 function cancelCheck() { S.check?.cancel(); S.check = null; }

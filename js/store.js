@@ -53,8 +53,12 @@ try {
   if (raw) { const f = fresh(), o = JSON.parse(raw); data = { ...f, ...o, prefs: { ...f.prefs, ...o.prefs }, grades: { ...f.grades, ...o.grades } }; }
 } catch (e) { /* private mode or blocked storage: run without saving */ }
 
+let saved = () => {};
+export const onSave = f => { saved = f; };
+
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  saved();
 }
 
 export function replaceAll(obj) {

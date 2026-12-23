@@ -372,10 +372,10 @@
 </div>
 <div class="card" id="mr-card">
   <h2>Morning reminder</h2>
-  <p class="small">A notification at about 6 every morning, UK time. It is sent by the same timer as the one for Sì.</p>
+  <p class="small">A notification at about 6 every morning, UK time. It is sent by the same timer as the one for Sì. <span id="mr-quiet"></span></p>
   <div class="btns"><button id="mr-on" class="primary">Remind me on this device</button></div>
   <div id="mr-steps" hidden>
-    <p class="small">Copy the code, then open Sì on this device or another one, go to Settings, Reminders for my other apps, and paste it. Treat the code as private: anyone who has it could send you notifications.</p>
+    <p class="small" id="mr-give">Copy the code, then open Sì on this device or another one, go to Settings, Reminders for my other apps, and paste it. Treat the code as private: anyone who has it could send you notifications.</p>
     <div class="btns"><button id="mr-copy" class="primary">Copy the code</button><button id="mr-off">Switch it off</button></div>
     <div id="mr-box" hidden><label for="mr-code" class="small">Reminder code</label><textarea id="mr-code" rows="3" readonly></textarea></div>
   </div>
@@ -390,6 +390,22 @@
   </div>
   <div class="btns"><button id="rm-add" class="primary">Add to my calendar</button><button id="rm-off">No reminder on Today</button></div>
   <p id="rm-msg" class="small" role="status"></p>
+</div>
+<div class="card" id="ln-card">
+  <h2>Linked devices</h2>
+  <div id="ln-off">
+    <p class="small">Share your progress between your phone and computer by itself, through a private GitHub repository of your own. Use the same repository and access key as Sì. Do this once on each device; the key is kept on this device only.</p>
+    <form id="ln-form">
+      <label class="fld small">Private repository<input id="ln-repo" type="text" placeholder="yourname/si-progress" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="fld small">Access key<input id="ln-key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <div class="btns"><button id="ln-go" type="submit" class="primary">Link this device</button></div>
+    </form>
+  </div>
+  <div id="ln-on" hidden>
+    <p class="small">This device shares its progress through <b id="ln-name"></b>. It updates when you open the app and after you practise.</p>
+    <div class="btns"><button id="ln-now" class="primary">Update now</button><button id="ln-un">Unlink this device</button></div>
+  </div>
+  <p id="ln-msg" class="small" role="status"></p>
 </div>
 <div class="card" id="p-sync">
   <h2>Copy to my other device</h2>
@@ -409,7 +425,7 @@
 </div>
 <div class="card">
   <h2>Back up or restore</h2>
-  <p class="small">Your log, grades and secure ticks are kept in this browser only. Save a backup now and then, for example to iCloud Drive, or to move your progress to another device.</p>
+  <p class="small">Your log, grades and results are kept in this browser, and in your own repository if this device is linked. Save a backup now and then, for example to iCloud Drive, or to move your progress to another device.</p>
   <div class="btns">
     <button id="p-backup">Save backup file</button>
     <button id="p-copy">Copy log as text</button>

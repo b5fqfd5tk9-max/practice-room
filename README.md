@@ -22,7 +22,7 @@ Choose your tuning in Grades or Explore; the whole app follows it (fretboards, f
 
 - **Today**: your grade and progress on each instrument, practice timer, daily routine, weekly chart and log.
 - **Grades**: choose instrument and grade.
-  - *Scales*: each scale or arpeggio shows its notes on the keyboard or fretboard, plays a demonstration at exam speed (or slower), gives a click at that speed and can listen through the microphone, following you note by note and measuring your speed. Mark items secure to fill the progress bar.
+  - *Scales*: each scale or arpeggio shows its notes on the keyboard or fretboard, plays a demonstration at exam speed (or slower), gives a click at that speed and can listen through the microphone, following you note by note and measuring your speed. An item becomes secure when the microphone check hears it played cleanly at exam speed on two different days; after that it comes back for a check at longer and longer gaps (`js/master.js`). Chords are tested by picking their notes.
   - *Chords*: chords for the grade in any of its keys, with chord boxes, sequences and cadences.
   - *Reading*: graded note reading with key signatures. Answer on the keyboard or fretboard, or play the note.
   - *Quiz*: random examiner-style requests from the grade.

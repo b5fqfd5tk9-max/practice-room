@@ -2,6 +2,7 @@
 import { data, save } from './store.js';
 import { segSet, segOn } from './ui.js';
 import { setMicBoost } from './audio.js';
+import * as Sync from './sync.js';
 
 const $ = id => document.getElementById(id);
 
@@ -56,7 +57,29 @@ export function reminderDue() {
   return !(data.sessions || []).some(s => s.day === k);
 }
 
+// ---------- linked devices ----------
+function drawLink(msg) {
+  const on = Sync.linked(), { repo, last } = Sync.about();
+  $('ln-off').hidden = on; $('ln-on').hidden = !on; $('p-sync').hidden = on;
+  $('ln-name').textContent = repo;
+  const when = last ? new Date(last).toDateString() === new Date().toDateString() ? `today at ${new Date(last).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : `on ${new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : '';
+  $('ln-msg').textContent = msg ?? (!on ? '' : Sync.state.text === 'busy' ? 'Updating…' : [Sync.state.error, when && `Last updated ${when}.`].filter(Boolean).join(' '));
+}
+function initLink() {
+  $('ln-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('ln-go').disabled = true; $('ln-msg').textContent = 'Linking…';
+    try { await Sync.link($('ln-repo').value, $('ln-key').value); $('ln-key').value = ''; drawLink(); dispatchEvent(new Event('link-changed')); } catch (err) { drawLink(err.message); }
+    $('ln-go').disabled = false;
+  });
+  $('ln-now').addEventListener('click', () => Sync.now());
+  $('ln-un').addEventListener('click', () => { Sync.unlink(); drawLink('Unlinked. Your progress is still on this device.'); dispatchEvent(new Event('link-changed')); });
+  Sync.listen(() => drawLink());
+  drawLink();
+}
+
 export function initSettings(onA4) {
+  initLink();
   if (data.prefs.reminder) { $('rm-time').value = data.prefs.reminder.time; $('rm-days').value = data.prefs.reminder.days; }
   $('rm-add').addEventListener('click', addReminder);
   $('rm-off').addEventListener('click', () => { delete data.prefs.reminder; save(); $('rm-msg').textContent = 'Today will not nag you. (Any calendar event stays until you delete it in Calendar.)'; });

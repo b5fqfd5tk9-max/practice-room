@@ -1,0 +1,9 @@
+# Practice room: notes for working on this site
+
+- Static, no build step, ES modules, served from `main` by GitHub Pages. Bump `CACHE` in `sw.js` at every release and add new files to its list.
+- Nothing becomes secure by ticking a box: `js/master.js` decides, from the microphone check or a chord test, on two different days, and brings items back for a check. Do not add self-declared mastery.
+- Progress is `data` in `js/store.js` (localStorage `practice-room.v1`). Linking (`js/sync.js`) merges what each device changed since they last agreed. New lists need an `id` on each entry; running totals belong under a name in `COUNTS`; records with a time `t` go to the later one.
+- The access key and the reminder's key stay outside `data`: never in progress, a backup, a message or this repository. The repository is public: no personal details.
+- `si-progress/reminders.json` and the sender (`reminders/send.mjs`) belong to the Learn-Italian repository. It reads `practice-progress.json`, so keep `data.sessions[].day`.
+- British English, no long dashes, targets of about 44 px. Check 320 px, 390 px and a computer, light and dark.
+- Tests: `node tests/check.js logic`, `play`, `pages` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone.

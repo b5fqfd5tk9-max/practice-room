@@ -19,6 +19,10 @@ import { renderMock, leaveMock } from './mock.js';
 import { renderTheory } from './theoryq.js';
 import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
 import { parseNote as pn, LETTERS } from './music.js';
+import { mark, record, stateLine, isDue } from './master.js';
+import { auralWeak } from './aural.js';
+
+const HOW = 'Press Check me and play it cleanly at exam speed.';
 
 const leaveAllReading = () => { leaveReading(); leaveSight(); leaveRhythm(); };
 
@@ -50,7 +54,7 @@ function allTech(i, g) {
 function progress() {
   const items = allTech(inst(), grade());
   const done = items.filter(x => data.secure[x.e.id]).length;
-  return { done, total: items.length };
+  return { done, total: items.length, due: items.filter(x => isDue(x.e.id)).length };
 }
 
 function tempoText(t) {
@@ -70,7 +74,7 @@ export function renderGrades() {
   $('g-src').textContent = SOURCES[i];
   const p = progress();
   $('g-bar').style.width = p.total ? `${(100 * p.done) / p.total}%` : '0';
-  $('g-count').textContent = `${p.done} of ${p.total} scales and arpeggios marked secure`;
+  $('g-count').textContent = `${p.done} of ${p.total} scales and arpeggios secure${p.due ? `, ${p.due} due for a check` : ''}`;
   $('g-tun').innerHTML = tuningControls(i, 'g');
   segSet('g-sec', S.sec);
   $('subtitle').textContent = `${INSTRUMENTS.find(x => x.id === i).name} · ${GRADE_NAMES[i][g]}`;
@@ -79,7 +83,7 @@ export function renderGrades() {
   const body = $('g-body');
   if (S.sec === 'tech') body.innerHTML = techHtml(i, g);
   else if (S.sec === 'chords') body.innerHTML = chordsHtml(i, g);
-  else if (S.sec === 'quiz') { body.innerHTML = '<div id="g-mock"></div>'; renderMock($('g-mock'), i, g, { items: allTech, requestText, openItem, renderSight, leaveSight }); }
+  else if (S.sec === 'quiz') { body.innerHTML = '<div id="g-mock"></div>'; renderMock($('g-mock'), i, g, { items: allTech, requestText, openItem, sequence: x => ({ notes: x.e.build(x.e.forms?.[0], x.e.octs ? { octs: x.e.octs } : {}).rh, target: x.e.tempo || x.r.tempo, floor: listenFloor(x.e.instrument) }), renderSight, leaveSight }); }
   else if (S.sec === 'theory') { body.innerHTML = '<div id="g-theory"></div>'; renderTheory($('g-theory'), i, g); }
   else if (S.sec === 'plan') { body.innerHTML = '<div id="g-plan"></div>'; renderPlan($('g-plan'), i); }
   else if (S.sec === 'pieces') { body.innerHTML = '<div id="g-pieces"></div>'; renderPieces($('g-pieces'), i); }
@@ -103,7 +107,7 @@ function techHtml(i, g) {
     ${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
     <div class="keys">${r.entries.map((e, ei) => e.study
       ? `<span class="key study">${esc(e.label)}</span>`
-      : `<button class="key ${data.secure[e.id] ? 'ok' : ''}" data-r="${ri}" data-e="${ei}">${esc(e.label)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</button>`).join('')}</div>
+      : `<button class="key ${mark(e.id)}" data-r="${ri}" data-e="${ei}">${esc(e.label)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</button>`).join('')}</div>
   </div>`).join('');
 }
 
@@ -118,7 +122,7 @@ function chordsHtml(i, g) {
   ${rows.map((r, ri) => `<div class="card trow">
     <div class="trow-h"><h3>${esc(r.title)}</h3>${srcTag(r.src)}</div>
     <p class="small">${esc(r.spec)}</p>
-    <div class="keys">${r.entries.map((e, ei) => `<button class="key ${data.secure[e.id] ? 'ok' : ''}" data-cr="${ri}" data-e="${ei}">${esc(e.label)}${e.roman ? `<small>${esc(e.roman)}</small>` : ''}</button>`).join('')}</div>
+    <div class="keys">${r.entries.map((e, ei) => `<button class="key ${mark(e.id)}" data-cr="${ri}" data-e="${ei}">${esc(e.label)}${e.roman ? `<small>${esc(e.roman)}</small>` : ''}</button>`).join('')}</div>
   </div>`).join('')}`;
 }
 
@@ -353,7 +357,7 @@ function openItem(e, r, preset = {}) {
       ${e.checkHint ? `<p class="small">${esc(e.checkHint)}</p>` : ''}
       <div id="it-strip" class="strip" hidden>${b.rh.map((m, k) => `<i data-k="${k}">${esc(names[k])}</i>`).join('')}</div>
       <p id="it-msg" class="feedback" role="status"></p>
-      <label class="tog secure"><input type="checkbox" id="it-secure" ${data.secure[e.id] ? 'checked' : ''}> Secure: I can play this fluently at exam speed</label>`;
+      <p class="secure small" id="it-state">${stateLine(e.id, HOW)}</p>`;
     body.querySelectorAll('[data-sl]').forEach(x => { x.scrollLeft = +x.dataset.sl; });
     if (e.forms) segSet(body.querySelector('#it-form'), form);
     if (e.octs && !b.box) segSet(body.querySelector('#it-oct'), sh.octs);
@@ -466,9 +470,14 @@ function openItem(e, r, preset = {}) {
             let text = res.complete ? 'Finished. ' : `Stopped after ${res.reached} of ${sh.b.rh.length} notes. `;
             text += res.wrong || res.missed ? `${res.wrong} wrong, ${res.missed} missed. ` : res.complete ? 'Every note right. ' : '';
             if (got && target) text += `Speed about ${got} (exam ${target.bpm}).`;
-            const good = res.complete && !res.wrong && !res.missed && got && target && got >= target.bpm * 0.92;
+            const whole = !e.octs || sh.octs >= e.octs, clean = res.complete && res.wrong + res.missed <= Math.floor(sh.b.rh.length / 16);
+            const fast = !target || (got && got >= target.bpm * 0.92), good = clean && fast;
+            // a pass needs the exam's range and speed; only a finished attempt with real mistakes counts against a check that is due
+            const said = good && whole ? record(e.id, true) : res.complete && !clean ? record(e.id, false) : '';
             msg.className = 'feedback ' + (good ? 'good' : res.complete ? '' : 'bad');
-            msg.textContent = text + (good ? ' That is exam standard: tick Secure if it feels reliable.' : '');
+            msg.textContent = text + (good ? (whole ? ' Exam standard. ' + said : ` Exam standard for ${sh.octs} octave${sh.octs > 1 ? 's' : ''}: the exam asks for ${e.octs}.`) : clean && target ? ' Clean. Now bring it up to exam speed.' : said ? ' ' + said : '');
+            const line = body.querySelector('#it-state'); if (line) line.innerHTML = stateLine(e.id, HOW);
+            renderGrades();
           },
         });
         btn.textContent = 'Stop checking';
@@ -482,10 +491,6 @@ function openItem(e, r, preset = {}) {
     if (ev.target.id === 'it-whole') { sh.whole = data.prefs.wholeNeck = ev.target.checked; save(); render(); return; }
     if (ev.target.dataset.ps) { pianoShow()[ev.target.dataset.ps] = ev.target.checked; save(); render(); return; }
     if (ev.target.id === 'it-pos') { cleanup(); stopPlayback(); sh.pos = ev.target.value; render(); return; }
-    if (ev.target.id !== 'it-secure') return;
-    if (ev.target.checked) data.secure[e.id] = dayKey(); else delete data.secure[e.id];
-    save();
-    renderGrades();
   });
 }
 
@@ -543,18 +548,39 @@ function openChord(e, r) {
     <div class="chips">${names.map((n, k) => `<span class="chip ${k === 0 ? 'root' : ''}">${esc(n)}</span>`).join('')}</div>
     ${v.html}
     <div class="btns"><button id="ch-play" class="primary">Hear it</button></div>
-    <label class="tog secure"><input type="checkbox" id="it-secure" ${data.secure[e.id] ? 'checked' : ''}> Secure: I know this chord</label>`);
+    <div class="secure" id="ch-test"></div>`);
   body.addEventListener('click', ev => {
     const s = ev.target.closest('[data-shape]');
     if (s && v.shapes) { play(chordEvents(i, shapeMidis(v.shapes[+s.dataset.shape].frets).filter(m => m !== null), 0), { voice: VOICE[i] }); return; }
     if (ev.target.closest('#ch-play')) play(chordEvents(i, v.notes, 0, v.arp), { voice: VOICE[i] });
   });
-  body.addEventListener('change', ev => {
-    if (ev.target.id !== 'it-secure') return;
-    if (ev.target.checked) data.secure[e.id] = dayKey(); else delete data.secure[e.id];
-    save();
-    renderGrades();
-  });
+  chordTest(body, e, names, i);
+}
+
+// Knowing a chord is tested by its notes: everything that shows them is hidden while the test is open.
+function chordTest(body, e, names, inst) {
+  const box = body.querySelector('#ch-test'), hide = on => { for (const x of body.children) if (x !== box && !x.classList.contains('trow-h')) x.hidden = on; };
+  const flat = names.some(n => n.includes('♭')), std = flat ? ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'] : ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const label = std.map((n, k) => names.find(x => ((parseNote(x).pc % 12) + 12) % 12 === k) || n), right = new Set(names.map(x => ((parseNote(x).pc % 12) + 12) % 12));
+  const idle = msg => {
+    hide(false);
+    box.innerHTML = `${msg ? `<p class="feedback ${msg[1]}" role="status">${esc(msg[0])}</p>` : ''}<p class="small">${stateLine(e.id, 'Press Test me and pick its notes without looking.')}</p><div class="btns"><button id="ch-go">Test me</button></div>`;
+    box.querySelector('#ch-go').onclick = ask;
+  };
+  const ask = () => {
+    stopPlayback(); hide(true);
+    box.innerHTML = `<p>Which ${names.length} notes are in <b>${esc(e.label)}</b>?</p><div class="answers notes12">${label.map((n, k) => `<button data-n="${k}" aria-pressed="false">${esc(n)}</button>`).join('')}</div><div class="btns"><button id="ch-ok" class="primary">Check</button><button id="ch-stop">Not now</button></div>`;
+    box.onclick = ev => { const b = ev.target.closest('[data-n]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+    box.querySelector('#ch-stop').onclick = () => idle();
+    box.querySelector('#ch-ok').onclick = () => {
+      const got = [...box.querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.n), ok = got.length === right.size && got.every(k => right.has(k));
+      if (!got.length) return;
+      const said = record(e.id, ok);
+      renderGrades();
+      idle([ok ? 'Right. ' + said : `Not this time: it is ${names.join(', ')}. ${said}`, ok ? 'good' : 'bad']);
+    };
+  };
+  idle();
 }
 
 function openSeq(e, r) {
@@ -715,7 +741,9 @@ export function weakSpots(i) {
   const weak = items.map(x => ({ x, s: st[x.e.id] })).filter(y => y.s && 2 * y.s.miss + y.s.slip > y.s.ok)
     .sort((a, b) => (2 * b.s.miss + b.s.slip - b.s.ok) - (2 * a.s.miss + a.s.slip - a.s.ok)).slice(0, 3);
   if (weak.length) out.push({ key: 'weak', t: `Scales that slipped: ${weak.map(y => name(y.x)).join('; ')}`, why: 'From your scales trainer marks', link: 'quiz' });
-  else {
+  const due = items.filter(x => isDue(x.e.id));
+  if (due.length) out.push({ key: 'due', t: `Check again: ${due.slice(0, 2).map(name).join('; ')}${due.length > 2 ? ` and ${due.length - 2} more` : ''}`, why: 'Secure scales come back now and then, to stay secure', link: 'scales' });
+  if (!weak.length) {
     const todo = items.filter(x => !data.secure[x.e.id]);
     if (todo.length) out.push({ key: 'learn', t: `Learn next: ${todo.slice(0, 2).map(name).join('; ')}`, why: `${items.length - todo.length} of ${items.length} secure so far`, link: 'scales' });
   }
@@ -738,5 +766,8 @@ export function weakSpots(i) {
     const w = Object.entries(th.stats).filter(([k, s]) => k.startsWith(`${th.grade}:`) && s.n >= 5).map(([k, s]) => [k.split(':')[1], s.ok / s.n]).sort((a, b) => a[1] - b[1])[0];
     if (w && w[1] < 0.75) out.push({ key: 'theory', t: `Theory: ten questions on ${TN[w[0]].toLowerCase()} (${Math.round(w[1] * 100)}% so far)`, why: `Grade ${th.grade} theory`, link: 'theory' });
   }
-  return out.slice(0, 4);
+  // 6. aural: the test with the most recent wrong answers
+  const au = auralWeak(i, g);
+  if (au) out.push({ key: 'aural', t: `Aural: ${au.name.toLowerCase()} (${au.ok} of the last ${au.n} right)`, why: 'From your recent answers', link: 'aural' });
+  return out.slice(0, 5);
 }

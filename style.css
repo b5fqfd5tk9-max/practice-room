@@ -915,3 +915,10 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .smart small { color: var(--muted); font-size: 14px; }
 .smart .chg { opacity: 1; }
 @media (max-width: 600px) { #o-sub button { font-size: 14px; padding-left: 2px; padding-right: 2px; letter-spacing: -0.01em; } }
+.key.due { border-style: dashed; border-color: var(--accent, var(--good)); }
+.key.due::before { content: "↻ "; }
+.key.half::before { content: "◐ "; color: var(--good); }
+.fld { display: grid; gap: 4px; margin: 10px 0; }
+.fld input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
+.notes12 button[aria-pressed="true"] { outline: 2px solid var(--good); font-weight: 700; }
+.answers.notes12 { grid-template-columns: repeat(4, 1fr); margin: 10px 0 14px; }
