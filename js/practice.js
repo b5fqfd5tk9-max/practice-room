@@ -4,6 +4,7 @@ import { esc } from './draw.js';
 import { TARGETS, linkFor, autoLink, describe, go, jamLink } from './links.js';
 import { renderPlanToday } from './plan.js';
 import { weakSpots } from './grades.js';
+import { initGuide, renderGuide } from './guide.js';
 
 const $ = id => document.getElementById(id);
 let tick = null;
@@ -39,10 +40,10 @@ let changing = null;
 
 function renderSmart() {
   const inst = data.prefs.instrument, hid = (data.smartHide || {})[dayKey()] || [];
-  const list = weakSpots(inst).filter(x => !hid.includes(x.key));
+  const list = weakSpots(inst).filter(x => !hid.includes(x.key) && /^(exam|mock)/.test(x.key)); // the guided session looks after the rest
   const have = (data.routines[inst] || []).map(x => x.t);
   $('p-smart').hidden = !list.length;
-  $('p-smart').innerHTML = list.length ? `<h3>Suggested for today</h3><ul>${list.map(x => `<li><div><span>${esc(x.t)}</span><small>${esc(x.why)}</small></div>
+  $('p-smart').innerHTML = list.length ? `<h3>From your exam plan and mock exams</h3><ul>${list.map(x => `<li><div><span>${esc(x.t)}</span><small>${esc(x.why)}</small></div>
     <div class="golinks"><button class="golink" data-sgo="${x.link}">Open ›</button>${have.includes(x.t) ? '' : `<button class="chg" data-sadd="${esc(x.key)}">Add to routine</button>`}<button class="chg" data-shide="${esc(x.key)}">Not today</button></div></li>`).join('')}</ul>` : '';
   $('p-smart').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -129,6 +130,7 @@ export function renderPractice() {
   renderInst();
   $('p-focus').value = data.prefs.focus;
   renderTimer();
+  renderGuide();
   renderRoutine();
   renderPlanToday($('p-plancard'), data.prefs.instrument);
   renderWeek();
@@ -164,6 +166,7 @@ export function initPractice(toast) {
     if (data.timer) data.timer.inst = b.dataset.v;
     save();
     renderInst();
+    renderGuide();
     renderRoutine();
     renderPlanToday($('p-plancard'), data.prefs.instrument);
   });
@@ -171,6 +174,19 @@ export function initPractice(toast) {
     data.prefs.focus = e.target.value;
     if (data.timer) data.timer.focus = e.target.value;
     save();
+  });
+
+  initGuide({
+    start() { if (!data.timer) data.timer = { running: true, start: Date.now(), acc: 0, began: Date.now() }; else if (!data.timer.running) { data.timer.start = Date.now(); data.timer.running = true; } renderTimer(); },
+    finish(note, inst, all) {
+      const t = data.timer; if (!t) return;
+      const secs = elapsed(), min = Math.max(1, Math.round(secs / 60)), began = new Date(t.began || Date.now());
+      data.timer = null;
+      if (secs >= 60 || note) addSession({ day: dayKey(began), at: began.toTimeString().slice(0, 5), inst, focus: 'Guided session', min, note });
+      else save();
+      renderTimer(); renderRoutine(); renderPlanToday($('p-plancard'), data.prefs.instrument);
+      toastFn(secs < 60 && !note ? 'Session stopped' : `${all ? 'Session finished' : 'Session stopped'}: ${min} minute${min === 1 ? '' : 's'} saved`);
+    },
   });
 
   $('p-start').addEventListener('click', () => {

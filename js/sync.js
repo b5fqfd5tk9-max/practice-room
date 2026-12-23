@@ -3,7 +3,7 @@
 import { data, replaceAll, onSave } from './store.js';
 
 const KEY = 'practice-room.sync', BASE = 'practice-room.base', FILE = 'practice-progress.json', API = 'https://api.github.com/repos/';
-const LOCAL = ['prefs', 'timer', 'size', 'smartHide']; // choices for one device, and a running timer
+const LOCAL = ['prefs', 'timer', 'guide', 'size', 'smartHide']; // choices for one device, and a running timer
 const WHOLE = ['routines', 'grades', 'ticks', 'plan', 'plans']; // on first linking the shared copy of these wins
 const COUNTS = /^(scaleStats|aural|stats)$/;
 

@@ -502,6 +502,15 @@ function onChange(e, el) {
   updateEst(f);
 }
 
+// The parts of today's plan for the guided session, leaving out what is already ticked.
+export function planParts(inst) {
+  const p = plan(inst), k = dayKey(), s = p && k <= p.exam ? sessionFor(p, k) : null;
+  if (!s || s.exam) return null;
+  const d = done(inst, k), out = s.blocks.filter(b => b.min && !d[b.id]).map(b => ({ k: b.id, t: b.title, why: b.items?.length ? b.items.map(x => x.label).join(', ') : b.detail.split(/(?<=[.:]) /)[0], min: b.min, go: b.items?.[0]?.link || b.link || { v: 'grades', sec: 'plan' }, focus: /^Pieces|songs/i.test(b.title) ? 'Pieces and songs' : /scale|technical/i.test(b.title) ? 'Technique' : /sight/i.test(b.title) ? 'Reading' : 'Ear and tuning' }));
+  return out.length ? out : null;
+}
+export function planTick(inst, id) { tick(`${inst}|${dayKey()}|${id}`, true); }
+
 function tick(ref, on) {
   const [inst, k, id] = ref.split('|');
   const p = plan(inst);

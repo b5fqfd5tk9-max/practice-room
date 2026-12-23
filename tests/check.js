@@ -1,6 +1,6 @@
-// node tests/check.js [logic|play|pages|sync] [folder for screenshots]
+// node tests/check.js [logic|play|guide|pages|sync] [folder for screenshots]
 // Needs Playwright. logic: what makes an item secure, and combining two devices. play: the microphone check, chords, aural and reading.
-// pages: every page at phone and computer sizes. sync: linking and reminders, with a stand-in for GitHub.
+// guide: today's session. pages: every page at phone and computer sizes. sync: linking and reminders, with a stand-in for GitHub.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), only = process.argv[2] && !/[/.]/.test(process.argv[2]) ? process.argv[2] : '', shots = process.argv.slice(2).find(a => /[/.]/.test(a));
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
@@ -64,7 +64,7 @@ srv.listen(0, async () => {
         await p.evaluate(() => { window.__off += 864e5; }); await run(it.notes, it.d);
         await p.waitForFunction(() => /Next check on/.test(document.querySelector('#it-state').textContent), null, { timeout: 12000 }).catch(() => {});
         const d = await saved(p); const two = d.secure[it.id] === '2026-03-02' && d.tests[it.id].b === 2; ok(two, 'a second day makes it secure' + (two ? '' : ': ' + JSON.stringify(d.tests[it.id]) + (await p.innerText('#it')).slice(-420))); if (shots) await p.screenshot({ path: shots + '/pr-secure.png' });
-        await p.evaluate(() => { window.__off += 9 * 864e5; }); const no = [...it.notes]; no[2] += 1; no[5] += 1; await p.keyboard.press('Escape'); await p.click('#sheet-back', { force: true }).catch(() => {}); await p.reload(); await p.evaluate(() => { window.__off += 10 * 864e5; }); await p.goto(base + '#today'); await p.goto(base + '#tech/scales'); await p.waitForSelector(key);
+        await p.evaluate(() => { window.__off += 9 * 864e5; }); const no = [...it.notes]; no[2] += 1; no[5] += 1; await p.keyboard.press('Escape'); await p.click('#sheet-back', { force: true }).catch(() => {}); await p.reload(); await p.evaluate(() => { window.__off += 10 * 864e5; }); await p.goto(base + '#today'); await p.waitForSelector('#v-today:not([hidden])'); await p.goto(base + '#tech/scales'); await p.waitForSelector(key + '.due', { timeout: 4000 }).catch(() => {});
         ok(/due/.test(await p.getAttribute(key, 'class')), 'and it is shown when due for a check'); await p.click(key); await run(no, it.d);
         await p.waitForFunction(() => /Passed once|Not secure/.test(document.querySelector('#it-state').textContent), null, { timeout: 12000 }).catch(() => {}); ok(!(await saved(p)).secure[it.id], 'wrong notes in a due check take it back');
       };
@@ -92,6 +92,30 @@ srv.listen(0, async () => {
         ok(w.every(Boolean), 'aural results are kept and the weak test reaches Today: ' + w);
       };
       await Promise.all([scale(), chord(), trainer(), small()]);
+    },
+
+    async guide() {
+      // each part of the session opens the right place; checks come first; the time and the log are kept
+      const p0 = await open('today', { w: 390, h: 844, c: 'light', day: '2026-03-02T10:00:00', seed: { prefs: { instrument: 'piano' }, grades: { piano: 3, guitar: 1, bass: 1 }, secure: {}, sessions: [], ticks: {}, routines: {}, drill: {}, plans: { piano: { inst: 'piano', grade: 3, start: '2026-02-02', exam: '2026-05-04', days: [0, 1, 2, 3, 4, 5, 6], minutes: 30, mode: 'face', pieces: {}, done: {} } } } });
+      ok(/from your exam plan/.test(await p0.innerText('#p-guide')) && !await p0.locator('#gd-len').count(), 'with an exam plan, the session is the plan'); const parts = await p0.locator('.gsteps li').count();
+      await p0.click('[data-g="start"]'); for (let k = 0; k < parts; k++) { await p0.click('#gbar [data-g="next"]'); await p0.waitForTimeout(100); }
+      const d0 = await saved(p0); ok(parts >= 3 && Object.keys(d0.plans.piano.done['2026-03-02'] || {}).length === parts && d0.sessions.length === 1, 'and each part is ticked off in the plan: ' + parts);
+      const seed = { prefs: { instrument: 'piano', guide: 20 }, grades: { piano: 1, guitar: 1, bass: 1 }, secure: {}, sessions: [], ticks: {}, routines: {}, drill: {}, pieces: [{ id: 'p1', inst: 'piano', title: 'Minuet in G', count: 1, last: '2026-02-20', stage: 1 }, { id: 'p2', inst: 'piano', title: 'Old song', count: 1, last: '2026-02-01', stage: 1 }] };
+      await Promise.all([[390, 844, 'light'], [320, 640, 'dark'], [1360, 850, 'light']].map(async ([w, h, c]) => {
+        const p = await open('today', { w, h, c, seed, day: '2026-03-02T10:00:00' });
+        const lens = await p.evaluate(async () => { const G = await import('./js/guide.js'), o = []; for (const i of ['piano', 'guitar', 'bass']) for (const m of [10, 20, 30, 45]) { const s = G.build(i, m); o.push(s.reduce((a, x) => a + x.min, 0) === m && s.every(x => x.min > 0 && x.go && x.t)); } return o; });
+        ok(lens.every(Boolean), w + ' the parts add up to the time chosen, for every instrument');
+        const due = await p.evaluate(async () => { const { data, save } = await import('./js/store.js'), B = await import('./js/grades.js'), G = await import('./js/guide.js'); const x = B.techItems('piano')[4].e.id; data.secure[x] = '2026-01-01'; data.tests = { [x]: { b: 2, due: '2026-03-01', day: '', t: 1 } }; save(); G.renderGuide(); return G.build('piano', 20)[0].k === 'sc:' + x; }); ok(due, w + ' a scale due for a check comes first');
+        ok(/Old song/.test(await p.innerText('#p-guide')) && !/Minuet/.test(await p.innerText('#p-guide')), w + ' the piece left longest is chosen');
+        if (shots) await p.screenshot({ path: `${shots}/pr-guide-${w}.png` });
+        await p.click('[data-g="start"]'); await p.waitForSelector('#it-check'); ok(/Part 1 of/.test(await p.innerText('#gbar')), w + ' it opens the scale itself'); await p.waitForTimeout(150);
+        const clear = await p.evaluate(() => { const g = document.querySelector('#gbar').getBoundingClientRect(), s = document.querySelector('#sheet').getBoundingClientRect(), b = document.querySelector('.sheet-close').getBoundingClientRect(); return g.bottom <= s.top + 1 || g.bottom <= b.top + 1; }); ok(clear, w + ' the strip does not cover the panel'); if (shots) await p.screenshot({ path: `${shots}/pr-guide-run-${w}.png` });
+        await p.evaluate(() => { window.__off += 6 * 6e4; }); const n = await p.evaluate(async () => (await import('./js/store.js')).data.guide.steps.length);
+        for (let k = 1; k < n; k++) { await p.click('#gbar [data-g="next"]'); await p.waitForTimeout(120); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) ok(false, w + ' part ' + (k + 1) + ' is too wide'); }
+        ok(await p.innerText('#gbar .primary') === 'Finish' && !await p.locator('#sheet').isVisible(), w + ' the last part says Finish'); await p.click('#gbar .primary'); await p.waitForTimeout(200);
+        const d = await saved(p); ok(d.sessions.length === 1 && d.sessions[0].min >= 6 && /Old song/.test(d.sessions[0].note) && !d.timer && !await p.locator('#gbar').isVisible(), w + ' the session is logged with what was done'); ok(d.pieces.find(x => x.id === 'p2').last === '2026-03-02' && d.pieces.find(x => x.id === 'p1').count === 1, w + ' and the piece counts as practised');
+        await p.click('[data-g="start"]'); await p.waitForTimeout(100); await p.reload(); await p.waitForSelector('#gbar:not([hidden])'); await p.goto(base + '#today'); await p.click('#p-guide [data-g="stop"]'); ok(!await p.locator('#gbar').isVisible() && (await saved(p)).sessions.length === 1, w + ' it survives a reload, and stopping at once logs nothing');
+      }));
     },
 
     async pages() {

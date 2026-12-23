@@ -501,7 +501,7 @@ body.sheet-open { overflow: hidden; }
   .card { padding: 20px 22px; }
 
   /* Today: a dashboard */
-  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "b b" "g g" "x x" "t r" "w r" "l r"; align-items: start; }
+  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "b b" "u u" "g g" "x x" "t r" "w r" "l r"; align-items: start; }
   #p-plancard { grid-area: x; }
   #p-plancard .plblocks { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 24px; }
   #p-plancard .plblocks > li { align-content: start; border-bottom: 0; border-top: 1px solid var(--line); }
@@ -558,7 +558,7 @@ body.sheet-open { overflow: hidden; }
 @media (min-width: 1280px) {
   .sheet { top: 0; bottom: 0; right: 0; left: auto; transform: none; width: var(--panel); max-height: none; border-radius: 0; border: 0; border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgb(0 0 0 / 0.08); animation: none; }
   .sheet-back { display: none; }
-  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "b b b" "g g g" "x x x" "t r l" "w r l"; }
+  #v-today { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "b b b" "u u u" "g g g" "x x x" "t r l" "w r l"; }
   body.sheet-open { overflow: auto; }
   body.sheet-open main { margin-right: var(--panel); }
   body.sheet-open .top { padding-right: calc(var(--panel) + 40px); }
@@ -761,7 +761,7 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
   .bantext small { font-size: 14px; opacity: 0.9; }
   .banprog { display: flex; align-items: center; gap: 10px; font-style: normal; font-size: 14px; opacity: 0.9; margin-top: 4px; }
   .banprog i { display: block; width: 120px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #e0b043 var(--w), rgb(255 255 255 / 0.25) var(--w)); }
-  #v-today, #v-today:has(#p-plancard) { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); grid-template-areas: "b b" "x x" "r t" "r w" "r l"; }
+  #v-today, #v-today:has(#p-plancard) { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); grid-template-areas: "b b" "u t" "u w" "u l" "x l" "r l"; grid-template-rows: auto auto auto 1fr auto auto; }
   #p-routcard { align-self: stretch; }
   .timer { padding: 16px 20px; display: grid; gap: 10px; }
   .timer .clock { font-size: 60px; padding: 2px 0; }
@@ -922,3 +922,43 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .fld input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
 .notes12 button[aria-pressed="true"] { outline: 2px solid var(--good); font-weight: 700; }
 .answers.notes12 { grid-template-columns: repeat(4, 1fr); margin: 10px 0 14px; }
+
+/* Today's session, and the strip shown while it runs */
+@media (min-width: 1024px) { #p-guide { grid-area: u; } }
+.gsteps { list-style: none; margin: 0; padding: 0; }
+.gsteps li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.gsteps li:first-child { border-top: 0; }
+.gsteps b { display: block; font-weight: 600; }
+.gsteps small, .gsteps em { color: var(--muted); font-size: 14px; font-style: normal; }
+.gn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+.gsteps .done .gn { background: var(--good); border-color: var(--good); color: var(--card); }
+.gsteps .done b { color: var(--muted); }
+.gsteps .now .gn { background: var(--accent); color: var(--card); }
+.guide .trow-h { align-items: baseline; }
+.gbar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; align-items: center; gap: 10px; padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px; min-height: 56px; background: var(--card); border-bottom: 2px solid var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / 0.15); }
+.gbar[hidden] { display: none; }
+.gb-t { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 2px 0; display: grid; }
+.gb-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.gb-t small { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.gbar.over small { color: var(--accent); }
+.gbar .primary { flex: none; min-width: 84px; }
+body.guided { padding-top: calc(58px + env(safe-area-inset-top, 0px)); }
+body.guided .top { padding-top: 12px; }
+@media (max-width: 1023px) { body.guided .sheet { max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px)); } }
+@media (min-width: 1024px) { body.guided .tabs { top: 58px; } }
+@media (min-width: 1024px) and (max-width: 1279px) { body.guided .sheet { top: calc(50% + 29px); max-height: calc(100dvh - 80px); } }
+@media (min-width: 1280px) { body.guided .sheet { top: 58px; } body.sheet-open .ghead { grid-template-columns: minmax(0, 1fr); } }
+.card > p { margin-block: 0; } /* the card's own gap does the spacing */
+@media (max-width: 699px) {
+  #p-grades { display: none; } /* the switch above shows the same */
+  #t-sub button, .seg.small.jtabs button { flex: 1 1 auto; min-width: 0; padding-inline: 5px; font-size: 14px; }
+  #t-sub button { white-space: nowrap; }
+  .seg.small.jtabs { flex-wrap: wrap; }
+}
+.golink, .chg { min-height: 40px; }
+.seg.small button { flex: 1 1 auto; }
+.gradebar { flex-wrap: wrap; }
+.gradebar select { flex: 1 1 160px; }
+.tabs a[aria-current=page] { color: light-dark(#805a04, #e0b043); }
+.info { position: relative; }
+.info::after { content: ""; position: absolute; inset: -10px; } /* a larger area to tap */

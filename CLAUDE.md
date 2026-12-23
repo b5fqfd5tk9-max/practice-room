@@ -7,3 +7,7 @@
 - `si-progress/reminders.json` and the sender (`reminders/send.mjs`) belong to the Learn-Italian repository. It reads `practice-progress.json`, so keep `data.sessions[].day`.
 - British English, no long dashes, targets of about 44 px. Check 320 px, 390 px and a computer, light and dark.
 - Tests: `node tests/check.js logic`, `play`, `pages` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone.
+
+## Today's session
+
+`js/guide.js` chooses what to practise (`build`), opens each part, keeps the time and logs it. Order: checks that are due, slips, scales passed once, new ones; then reading and listening; then the piece left longest. With an exam plan it uses that day's parts (`planParts`) and ticks them. `data.guide` is the session in progress and stays on the device. Test: `node tests/check.js guide`.

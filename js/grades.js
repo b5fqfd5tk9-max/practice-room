@@ -51,6 +51,9 @@ function allTech(i, g) {
   return out;
 }
 
+export const techItems = i => allTech(i, data.grades[i] ?? 1);
+export const itemName = x => { const t = requestText(x.e, x.r); return t.main.trim(); };
+
 function progress() {
   const items = allTech(inst(), grade());
   const done = items.filter(x => data.secure[x.e.id]).length;
@@ -697,6 +700,12 @@ export function gotoGrades(t, instId, navigate) {
     if (it.two && !x.e.movable && i !== 'piano') notes.push('Two positions: try it again further up the neck.');
     const form = it.type === 'hminor' ? 'harmonic' : it.type === 'mminor' ? 'melodic' : undefined;
     openItem(x.e, x.r, { octs: it.octs, form, note: notes.join(' ') });
+    return true;
+  }
+  if (t.id) {
+    const x = allTech(i, g).find(y => y.e.id === t.id);
+    S.sec = 'tech'; navigate(); renderGrades();
+    if (x) openItem(x.e, x.r);
     return true;
   }
   S.sec = t.sec || 'tech';
