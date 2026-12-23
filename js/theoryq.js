@@ -3,6 +3,7 @@ import { data, save } from './store.js';
 import { esc } from './draw.js';
 import { clef as clefGlyph, acc as accGlyph } from './glyphs.js';
 import { spellScale, parseNote } from './music.js';
+import { theoryNote, whyHtml } from './why.js';
 
 const LET = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NAT = [0, 2, 4, 5, 7, 9, 11];
@@ -84,7 +85,7 @@ export const T = {
     const ans = nm(l, a);
     const opts = new Set([ans]);
     while (opts.size < 4) opts.add(nm(l + pick([-2, -1, 1, 2]), a === 0 ? 0 : pick([a, 0, -a])));
-    return { topic: 'notes', q: `Name this note (${clef} clef).`, svg: stave(clef, { notes: [{ d, a, show: a !== 0 }] }), options: shuffle([...opts]), answer: ans, why: `It is ${ans}${a ? '' : ''}, on the ${pos % 2 ? 'space' : 'line'} ${pos < 0 ? 'below' : pos > 8 ? 'above' : 'of'} the stave.` };
+    return { topic: 'notes', x: { l }, q: `Name this note (${clef} clef).`, svg: stave(clef, { notes: [{ d, a, show: a !== 0 }] }), options: shuffle([...opts]), answer: ans, why: `It is ${ans}${a ? '' : ''}, on the ${pos % 2 ? 'space' : 'line'} ${pos < 0 ? 'below' : pos > 8 ? 'above' : 'of'} the stave.` };
   },
   keys(g) {
     const minor = g >= 2 && Math.random() < 0.45;
@@ -96,7 +97,7 @@ export const T = {
     if (minor) pool.push(`${MAJ[k]} major`); else if (g >= 2 && MIN[k]) pool.push(`${MIN[k]} minor`);
     const opts = [ans, ...shuffle([...new Set(pool)]).slice(0, 3)];
     const n = Math.abs(k);
-    return { topic: 'keys', q: `Which ${minor ? 'minor' : 'major'} key has this key signature?`, svg: stave(clef, { sig: k }), options: shuffle(opts), answer: ans, why: n ? `${n} ${k > 0 ? 'sharp' : 'flat'}${n > 1 ? 's' : ''}: ${ans}${minor ? ` (the relative minor of ${MAJ[k]} major)` : ''}.` : `No sharps or flats: ${ans}.` };
+    return { topic: 'keys', x: { k, minor, MAJ, MIN }, q: `Which ${minor ? 'minor' : 'major'} key has this key signature?`, svg: stave(clef, { sig: k }), options: shuffle(opts), answer: ans, why: n ? `${n} ${k > 0 ? 'sharp' : 'flat'}${n > 1 ? 's' : ''}: ${ans}${minor ? ` (the relative minor of ${MAJ[k]} major)` : ''}.` : `No sharps or flats: ${ans}.` };
   },
   intervals(g) {
     const clef = pick(['treble', 'bass']);
@@ -110,7 +111,7 @@ export const T = {
       const d = REF[clef] + ((lowL - REF[clef] % 7 + 7) % 7);
       const notes = [{ d, a: lowA, show: lowA !== 0 }, { d: d + n, a: hi.acc, show: hi.acc !== 0 }];
       const ans = NUM[n];
-      return { topic: 'intervals', q: `In ${MAJ[k]} major, what is the number of this interval?`, svg: stave(clef, { notes }), options: shuffle([ans, ...shuffle(NUM.slice(1).filter(x => x !== ans)).slice(0, 3)]), answer: ans, why: `Count the letter names from the lower note, including both: ${ans}.` };
+      return { topic: 'intervals', x: { scale: spellScale(MAJ[k], 'major') }, q: `In ${MAJ[k]} major, what is the number of this interval?`, svg: stave(clef, { notes }), options: shuffle([ans, ...shuffle(NUM.slice(1).filter(x => x !== ans)).slice(0, 3)]), answer: ans, why: `Count the letter names from the lower note, including both: ${ans}.` };
     }
     const quals = g >= 4 ? ['major', 'minor', 'perfect', 'augmented', 'diminished'] : ['major', 'minor', 'perfect'];
     let q;
@@ -128,11 +129,11 @@ export const T = {
     const ans = `${q} ${NUM[n]}`;
     const opts = new Set([ans]);
     while (opts.size < 4) {
-      const n2 = Math.max(1, Math.min(7, n + pick([-1, 0, 0, 1])));
+      const n2 = Math.max(1, Math.min(7, n + pick(n === 7 ? [-2, -1, 0] : [-1, 0, 0, 1]))); // an octave has nothing above it, so look further down
       const q2 = pick(quals.filter(x => (PERF.includes(n2) ? ['perfect', 'augmented', 'diminished'] : ['major', 'minor', 'augmented', 'diminished']).includes(x)));
       opts.add(`${q2} ${NUM[n2]}`);
     }
-    return { topic: 'intervals', q: 'Describe this interval.', svg: stave(clef, { notes }), options: shuffle([...opts]), answer: ans, why: `${nm(lowL, lowA)} up to ${nm(lowL + n, hiA)} is ${semis} semitones: a ${ans}.` };
+    return { topic: 'intervals', x: { low: nm(lowL, lowA), n }, q: 'Describe this interval.', svg: stave(clef, { notes }), options: shuffle([...opts]), answer: ans, why: `${nm(lowL, lowA)} up to ${nm(lowL + n, hiA)} is ${semis} semitones: a ${ans}.` };
   },
   values() {
     const V = [['semibreve', 8], ['dotted minim', 6], ['minim', 4], ['dotted crotchet', 3], ['crotchet', 2], ['quaver', 1], ['semiquaver', 0.5]];
@@ -141,7 +142,7 @@ export const T = {
     const ans = String(a[1] / b[1]);
     const opts = new Set([ans]);
     while (opts.size < 4) opts.add(String(Math.max(2, +ans + pick([-2, -1, 1, 2, 4]))));
-    return { topic: 'values', q: `How many ${b[0]}s make one ${a[0]}?`, options: shuffle([...opts]), answer: ans, why: `A ${a[0]} lasts as long as ${ans} ${b[0]}s.` };
+    return { topic: 'values', x: { V, unit: b[1], name: b[0] }, q: `How many ${b[0]}s make one ${a[0]}?`, options: shuffle([...opts]), answer: ans, why: `A ${a[0]} lasts as long as ${ans} ${b[0]}s.` };
   },
   time(g) {
     const S = [['2/4', 'two crotchet'], ['3/4', 'three crotchet'], ['4/4', 'four crotchet']];
@@ -151,14 +152,14 @@ export const T = {
     const [ts, beat] = pick(S);
     const ans = ts;
     const opts = [ans, ...shuffle(S.filter(x => x[0] !== ts).map(x => x[0])).slice(0, 3)];
-    return { topic: 'time', q: `Which time signature has ${beat} beats in a bar?`, options: shuffle(opts), answer: ans, why: `${ts}: ${beat} beats in each bar${/\/8|6\/4|6\/16/.test(ts) && !['3/8', '7/8'].includes(ts) ? ' (compound time)' : ''}.` };
+    return { topic: 'time', x: { S }, q: `Which time signature has ${beat} beats in a bar?`, options: shuffle(opts), answer: ans, why: `${ts}: ${beat} beats in each bar${/\/8|6\/4|6\/16/.test(ts) && !['3/8', '7/8'].includes(ts) ? ' (compound time)' : ''}.` };
   },
   terms(g) {
     const pool = TERMS.filter(t => t[0] <= g);
     const [, it, en] = pick(pool);
     const opts = new Set([en]);
     while (opts.size < 4) opts.add(pick(pool)[2]);
-    return { topic: 'terms', q: `What does “${it}” mean?`, options: shuffle([...opts]), answer: en, why: `${it}: ${en}.` };
+    return { topic: 'terms', x: { pool }, q: `What does “${it}” mean?`, options: shuffle([...opts]), answer: en, why: `${it}: ${en}.` };
   },
   degrees(g) {
     const NAMES = ['tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading note'];
@@ -167,13 +168,13 @@ export const T = {
     const i = Math.floor(Math.random() * 7);
     const ans = sc[i];
     const opts = [ans, ...shuffle(sc.filter(x => x !== ans)).slice(0, 3)];
-    return { topic: 'degrees', q: `In ${MAJ[k]} major, which note is the ${NAMES[i]}?`, options: shuffle(opts), answer: ans, why: `The ${NAMES[i]} is degree ${i + 1} of the scale: ${ans}.` };
+    return { topic: 'degrees', x: { sc, key: MAJ[k] }, q: `In ${MAJ[k]} major, which note is the ${NAMES[i]}?`, options: shuffle(opts), answer: ans, why: `The ${NAMES[i]} is degree ${i + 1} of the scale: ${ans}.` };
   },
   chords(g) {
     if (g >= 5 && Math.random() < 0.35) {
       const C = [['V – I', 'perfect'], ['IV – I', 'plagal'], ['I – V (or II – V, IV – V)', 'imperfect'], ['V – VI', 'interrupted']];
       const [prog, ans] = pick(C);
-      return { topic: 'chords', q: `Which cadence is ${prog}?`, options: shuffle(C.map(c => c[1])), answer: ans, why: `${prog} is a ${ans} cadence.` };
+      return { topic: 'chords', x: { C }, q: `Which cadence is ${prog}?`, options: shuffle(C.map(c => c[1])), answer: ans, why: `${prog} is a ${ans} cadence.` };
     }
     const k = pick(sigsFor(g));
     const sc = spellScale(MAJ[k], 'major');
@@ -184,7 +185,7 @@ export const T = {
     const opts = new Set([ans]);
     for (const j of shuffle([0, 1, 2, 3, 4, 5, 6])) { if (opts.size < 4) opts.add(tri(j)); }
     const R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-    return { topic: 'chords', q: g >= 5 ? `Which notes make chord ${R[deg]} in ${MAJ[k]} major?` : `Which notes make the tonic triad of ${MAJ[k]} major?`, options: shuffle([...opts]), answer: ans, why: `Root, 3rd and 5th from ${sc[deg]}: ${ans}.` };
+    return { topic: 'chords', x: { sc, key: MAJ[k] }, q: g >= 5 ? `Which notes make chord ${R[deg]} in ${MAJ[k]} major?` : `Which notes make the tonic triad of ${MAJ[k]} major?`, options: shuffle([...opts]), answer: ans, why: `Root, 3rd and 5th from ${sc[deg]}: ${ans}.` };
   },
 };
 const TOPICS = { notes: ['Note names', 1], keys: ['Key signatures', 1], intervals: ['Intervals', 1], values: ['Note values', 1], time: ['Time signatures', 1], terms: ['Terms and signs', 1], degrees: ['Scale degrees', 4], chords: ['Chords and cadences', 1] };
@@ -218,7 +219,7 @@ export function renderTheory(el, inst, examGrade) {
     <p class="small">${inst === 'piano' ? 'ABRSM asks for Grade 5 Theory (or Practical Musicianship or a jazz grade) before you take piano Grade 6, 7 or 8. ' : ''}Short questions on the topics of ABRSM's theory grades.</p>
     <div class="thq"><p class="thask">${esc(Q.q)}</p>${Q.svg || ''}
     <div class="thopts">${Q.options.map((o, i) => `<button data-o="${i}" class="${Q.done ? (o === Q.answer ? 'ok' : o === Q.chosen ? 'bad' : '') : ''}" ${Q.done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-    ${Q.done ? `<p class="feedback ${Q.chosen === Q.answer ? 'good' : 'bad'}">${Q.chosen === Q.answer ? 'Right. ' : 'Not quite. '}${esc(Q.why)}</p><div class="btns"><button id="th-next" class="primary">Next question</button></div>` : ''}</div>
+    ${Q.done ? `<p class="feedback ${Q.chosen === Q.answer ? 'good' : 'bad'}">${Q.chosen === Q.answer ? 'Right. ' : 'Not quite. '}${esc(Q.why)}${whyHtml(theoryNote(Q, Q.chosen))}</p><div class="btns"><button id="th-next" class="primary">Next question</button></div>` : ''}</div>
     <p class="small">This session: ${session.ok} of ${session.n} right.</p></div>
     <div class="card"><h2>How you're doing at Grade ${g}</h2><ul class="thstats">${avail.map(t => { const s = stat(t); const pct = s ? Math.round((100 * s.ok) / s.n) : null; return `<li><span>${TOPICS[t][0]}</span><i><b style="width:${pct ?? 0}%"></b></i><small>${s ? `${pct}% of ${s.n}` : 'not tried'}</small></li>`; }).join('')}</ul></div>`;
   el.onchange = e => {

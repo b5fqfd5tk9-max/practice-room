@@ -9,6 +9,8 @@ import { micError } from './listen.js';
 import { esc } from './draw.js';
 import { data, save } from './store.js';
 import { segSet, play, stopPlayback, pick } from './ui.js';
+import { plainName } from './music.js';
+import { termHtml } from './why.js';
 
 const GRADE = g => (g === 0 ? 'Initial' : `Grade ${g}`);
 const VOICE = { piano: 'piano', guitar: 'guitar', bass: 'bass' };
@@ -45,7 +47,7 @@ function cleanup() {
   stopPlayback();
 }
 
-function fb(t, cls = '') { const f = S.root.querySelector('#sr-fb'); f.textContent = t; f.className = 'feedback ' + cls; }
+function fb(t, cls = '') { const f = S.root.querySelector('#sr-fb'); f.innerHTML = termHtml(t); f.className = 'feedback ' + cls; }
 
 function markNote(k, cls) {
   S.root.querySelectorAll(`#sr-score [data-k="${k}"]`).forEach(n => { n.classList.remove('good', 'bad', 'now'); if (cls) n.classList.add(cls); });
@@ -168,7 +170,7 @@ async function playIt(btn) {
       onNote(k, ok, heard) {
         if (ok) { markNote(k, 'good'); pairs.push({ tick: ticks[k], time: performance.now() / 1000 }); markNote(k + 1, 'now'); }
         else if (heard === null) markNote(k, 'bad');
-        else { wrongs++; S.root.querySelector(`#sr-score [data-k="${k}"]`)?.classList.add('bad'); }
+        else { wrongs++; fb(`Heard {${plainName(heard, p.key.keyAcc.some(x => x < 0))}}: look again at the note in red.`, 'bad'); S.root.querySelector(`#sr-score [data-k="${k}"]`)?.classList.add('bad'); }
       },
       onDone(res) {
         S.check = null;

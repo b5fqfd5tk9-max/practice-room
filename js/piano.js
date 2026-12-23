@@ -5,6 +5,7 @@ import { listen, stopListening, micError } from './listen.js';
 import { makeStabiliser } from './pitch.js';
 import { midiToFreq, freqToMidi, noteName, noteNameOct, pc, SHARPS, FLATS } from './theory.js';
 import { data, save } from './store.js';
+import { missedAccidental, termHtml } from './why.js';
 
 const $ = id => document.getElementById(id);
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
@@ -104,7 +105,7 @@ function answer(midi, fromMic = false) {
     if (fromMic && performance.now() < S.cool) return;
     S.cool = performance.now() + 900;
     S.wrong++; S.streak = 0;
-    setFeedback(`That was ${noteName(midi, S.q.name.includes('♭'))}. Try again.`, 'bad');
+    setFeedback(`That was {${noteName(midi, S.q.name.includes('♭'))}}.${S.mode === 'read' && missedAccidental(pc(midi), S.q.step, S.q.acc) ? ' The right letter, but look at the {accidental}.' : ''} Try again.`, 'bad');
     S.marks = new Map([[keyOnScreen(midi), { cls: 'bad', label: noteName(midi) }]]);
     drawKeyboard();
   }
@@ -113,7 +114,7 @@ function answer(midi, fromMic = false) {
 
 function setFeedback(text, cls = '') {
   const f = $('k-feedback');
-  f.textContent = text;
+  f.innerHTML = termHtml(text);
   f.className = 'feedback ' + cls;
 }
 

@@ -8,6 +8,7 @@ import { audio, click } from './audio.js';
 import { listenFloor } from './tuning.js';
 import { micError } from './listen.js';
 import { esc } from './draw.js';
+import { auralNote, whyHtml, gapNote } from './why.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { $, segSet, segOn, play, stopPlayback, pick, shuffle } from './ui.js';
 
@@ -189,7 +190,7 @@ const TESTS = [
       const durs = rhythm(4, 2, g);
       const degs = melody(k, durs, 5);
       const ev = [...progression(k, ['I', 'IV', 'V', 'I'], 0, 1.1), ...toEvents(k, t, degs, durs, 0.55, { start: 0 })];
-      return { events: ev, answers: ['Major', 'Minor'], correct: k.minor ? 'Minor' : 'Major', reveal: `It was in ${keyName(k)}.` };
+      return { events: ev, key: k, answers: ['Major', 'Minor'], correct: k.minor ? 'Minor' : 'Major', reveal: `It was in ${keyName(k)}.` };
     },
   },
   {
@@ -231,7 +232,7 @@ const TESTS = [
       const deg = ans.startsWith('I') && ans.length === 2 && ans !== 'IV' ? 'I' : ans;
       const inv = ans === 'Ib' ? 1 : ans === 'Ic' ? 2 : 0;
       const ev = [...progression(k, ['I'], 0, 1.2), ...progression(k, [deg], 1.6, 1.5, [inv])];
-      return { events: ev, answers: opts, correct: ans, reveal: `It was ${ans} in ${keyName(k)}.` };
+      return { events: ev, key: k, answers: opts, correct: ans, reveal: `It was ${ans} in ${keyName(k)}.` };
     },
   },
   {
@@ -244,7 +245,7 @@ const TESTS = [
       const shift = { Dominant: [7, k.minor], Subdominant: [5, k.minor], 'Relative minor': [9, true], 'Relative major': [3, false] }[ans];
       const k2 = { tonic: plainName(k.pc + shift[0], false), pc: (k.pc + shift[0]) % 12, minor: shift[1] };
       const ev = [...progression(k, ['I', 'IV', 'V7', 'I'], 0, 0.85), ...progression(k2, ['V7', 'I', 'IV', 'V7', 'I'], 4 * 0.85, 0.85)];
-      return { events: ev, answers: opts, correct: ans, reveal: `${keyName(k)} to ${ans.toLowerCase()} (${plainName(k2.pc, /♭/.test(k.tonic) || k2.pc === 5)} ${k2.minor ? 'minor' : 'major'}).` };
+      return { events: ev, key: k, answers: opts, correct: ans, reveal: `${keyName(k)} to ${ans.toLowerCase()} (${plainName(k2.pc, /♭/.test(k.tonic) || k2.pc === 5)} ${k2.minor ? 'minor' : 'major'}).` };
     },
   },
   {
@@ -333,7 +334,7 @@ function names() {
   return q.degs.map(d => sc[((d % 7) + 7) % 7]);
 }
 
-function fb(t, cls = '') { const f = $('a-fb'); if (f) { f.textContent = t; f.className = 'feedback ' + cls; } }
+function fb(t, cls = '', why = '') { const f = $('a-fb'); if (f) { f.innerHTML = esc(t) + whyHtml(why); f.className = 'feedback ' + cls; } }
 
 function mark(ok) {
   const t = test();
@@ -379,7 +380,8 @@ export function initAural() {
       if (!ok) for (const x of $('a-card').querySelectorAll('[data-a]')) if (x.dataset.a === q.correct) x.classList.add('right');
       S.answered = true;
       mark(ok);
-      fb((ok ? 'Yes. ' : 'Not this time. ') + q.reveal, ok ? 'good' : 'bad');
+      fb((ok ? 'Yes. ' : 'Not this time. ') + q.reveal, ok ? 'good' : 'bad', ok ? '' : auralNote(S.test, q, b.dataset.a));
+      $('a-fb').scrollIntoView({ block: 'nearest' }); // it can be behind the tabs on a phone
       return;
     }
     if (b.id === 'a-show') {
@@ -405,7 +407,7 @@ export function initAural() {
             const cell = strip.querySelector(`[data-k="${k}"]`);
             if (ok) { cell.className = 'good'; cell.textContent = nm[k]; strip.querySelector(`[data-k="${k + 1}"]`)?.classList.add('next'); }
             else if (heard === null) { cell.className = 'miss'; cell.textContent = nm[k]; }
-            else { cell.classList.add('bad'); fb(`Heard ${plainName(heard, nm.some(n => n.includes('♭')))} at note ${k + 1}.`, 'bad'); }
+            else { cell.classList.add('bad'); fb(`Heard ${plainName(heard, nm.some(n => n.includes('♭')))} at note ${k + 1}.`, 'bad', `That is ${gapNote(heard, q.seq[k])}.`); }
           },
           onDone(res) {
             S.check = null;

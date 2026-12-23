@@ -11,6 +11,7 @@ import { listen, stopListening, micError } from './listen.js';
 import { makeStabiliser } from './pitch.js';
 import { data, save } from './store.js';
 import { segSet, pick } from './ui.js';
+import { missedAccidental, termHtml } from './why.js';
 
 const NAT = [0, 2, 4, 5, 7, 9, 11];
 const ACC = { '-2': '𝄫', '-1': '♭', 0: '♮', 1: '♯', 2: '𝄪' };
@@ -257,7 +258,7 @@ function draw(state = '') {
 
 function feedback(t, cls = '') {
   const f = S.root.querySelector('#r-fb');
-  f.textContent = t;
+  f.innerHTML = termHtml(t);
   f.className = 'feedback ' + cls;
 }
 
@@ -288,7 +289,8 @@ function answer(midi, where, fromMic) {
     if (fromMic && performance.now() < S.cool) return;
     S.cool = performance.now() + 900;
     S.wrong++; S.streak = 0;
-    let t = `That was ${nm(midi)}.`;
+    let t = `That was {${nm(midi)}}.`;
+    if (missedAccidental(pc(midi), q.step, q.acc)) t += ` The right letter, but look at the {${q.acc === q.key.keyAcc[q.step % 7] ? 'key signature' : 'accidental'}}.`;
     if ((S.inst !== 'piano' || exact) && pc(midi) === pc(q.midi)) t = `Right letter, wrong octave: it ${S.inst === 'piano' ? 'is' : 'sounds'} ${midi > q.midi ? 'lower' : 'higher'} than that.`;
     feedback(t + ' Try again.', 'bad');
     if (S.inst === 'piano') S.marks = new Map([[where ?? 60 + pc(midi), { cls: 'bad', label: nm(midi) }]]);
