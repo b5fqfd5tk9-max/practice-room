@@ -11,6 +11,7 @@ import { data, save, INSTRUMENTS } from './store.js';
 import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings, reminderDue } from './settings.js';
+import { initRemind, renderRemind, checkRemind } from './remind.js';
 import { initSlow, stopSlow, renderSlow } from './slowdown.js';
 import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
@@ -180,7 +181,7 @@ function route() {
   if (view === 'aural') renderAural();
   if (view === 'explore') showSub('explore', sec);
   if (view === 'tools') showSub('tools', sec);
-  if (view === 'settings') { renderSettings(); fillSounds(); }
+  if (view === 'settings') { renderSettings(); renderRemind(); fillSounds(); }
   if (view === 'settings') $('gear').setAttribute('aria-current', 'page'); else $('gear').removeAttribute('aria-current');
   syncSide();
 }
@@ -197,6 +198,7 @@ initAural();
 initBacking();
 initSlow();
 initRecorder();
+initRemind();
 initSettings(v => { const t = document.getElementById('t-a4'); if (t) t.textContent = v; });
 segOn('x-sub', v => showSub('explore', v));
 segOn('o-sub', v => showSub('tools', v));
@@ -279,4 +281,5 @@ document.addEventListener('visibilitychange', () => {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkRemind(toast);
 }

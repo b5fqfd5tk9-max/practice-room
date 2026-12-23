@@ -1,10 +1,10 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
-const CACHE = 'practice-room-v41';
+const CACHE = 'practice-room-v42';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'img/piano.webp', 'img/piano-s.webp', 'img/guitar.webp', 'img/guitar-s.webp', 'img/bass.webp', 'img/bass-s.webp',
   'js/app.js', 'js/glyphs.js', 'js/audio.js', 'js/chords.js', 'js/draw.js', 'js/listen.js', 'js/metronome.js',
   'js/piano.js', 'js/pitch.js', 'js/practice.js', 'js/store.js', 'js/theory.js', 'js/tuner.js',
-  'js/ui.js', 'js/music.js', 'js/syllabus.js', 'js/bank.js', 'js/grades.js', 'js/reading.js', 'js/aural.js', 'js/seqcheck.js', 'js/neck.js', 'js/tuning.js', 'js/settings.js', 'js/notation.js', 'js/sight.js', 'js/backing.js', 'js/rec.js', 'js/pieces.js', 'js/links.js', 'js/side.js', 'js/shapes.js', 'js/plan.js', 'js/rockplan.js', 'js/repertoire.js', 'js/why.js', 'js/mock.js', 'js/slowdown.js', 'js/theoryq.js',
+  'js/ui.js', 'js/music.js', 'js/syllabus.js', 'js/bank.js', 'js/grades.js', 'js/reading.js', 'js/aural.js', 'js/seqcheck.js', 'js/neck.js', 'js/tuning.js', 'js/settings.js', 'js/notation.js', 'js/sight.js', 'js/backing.js', 'js/rec.js', 'js/pieces.js', 'js/links.js', 'js/side.js', 'js/shapes.js', 'js/plan.js', 'js/rockplan.js', 'js/repertoire.js', 'js/why.js', 'js/remind.js', 'js/mock.js', 'js/slowdown.js', 'js/theoryq.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -28,4 +28,18 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+
+// Morning reminder (js/remind.js).
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* an empty message still gets the usual words */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'Practice room', { body: d.body || 'Time for a little practice.', icon: 'icons/icon-192.png', tag: 'reminder' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(all => {
+    const w = all.find(c => c.url.startsWith(self.registration.scope));
+    return w ? w.focus() : self.clients.openWindow(self.registration.scope);
+  }));
 });
