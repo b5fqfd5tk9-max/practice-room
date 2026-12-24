@@ -4,7 +4,7 @@ import { TRP, GRADE_NAMES } from './syllabus.js';
 import { spellScale, parseNote, plainName } from './music.js';
 import { pc } from './theory.js';
 import { checkSequence } from './seqcheck.js';
-import { audio, click } from './audio.js';
+import { audio, click, startMic, stopMic } from './audio.js';
 import { listenFloor } from './tuning.js';
 import { micError } from './listen.js';
 import { esc } from './draw.js';
@@ -12,6 +12,7 @@ import { auralNote, whyHtml, gapNote } from './why.js';
 import { data, save, INSTRUMENTS } from './store.js';
 import { $, segSet, segOn, play, stopPlayback, pick, shuffle } from './ui.js';
 import { note, lately } from './master.js';
+import { stave, sigOf } from './theoryq.js';
 
 const MAJ = [0, 2, 4, 5, 7, 9, 11], HMIN = [0, 2, 3, 5, 7, 8, 11];
 const MAJOR_KEYS = ['C', 'G', 'F', 'D', 'B♭', 'A', 'E♭', 'E', 'A♭', 'B', 'D♭'];
@@ -134,7 +135,7 @@ export const TESTS = [
         ev.push({ t: b * beats * beat, m: v.notes[0], d: beats * beat * 0.9, g: 0.34 });
         ev.push({ t: b * beats * beat, m: v.up, d: 0.35, g: 0.12 });
       }
-      return { events: ev, answers: opts, correct: ans, reveal: `It was in ${ans}.` };
+      return { events: ev, answers: opts, correct: ans, reveal: `It was in ${ans}.`, pulse: { beat, beats, bars } };
     },
   },
   {
@@ -206,6 +207,36 @@ export const TESTS = [
       const len = durs.reduce((a, b) => a + b, 0) * 0.55 + 1.2;
       const ev = [...progression(k, ['I'], 0, 1.4), { t: 1.6, m: degMidi(k, t, degs[0]), d: 0.8 }, ...mel.map(e => ({ ...e, t: e.t + 2.8 })), ...mel.map(e => ({ ...e, t: e.t + 2.8 + len }))];
       return { events: ev, seq: degs.map(d => degMidi(k, t, d)), key: k, degs, reveal: `In ${keyName(k)}` };
+    },
+  },
+  {
+    id: 'sightsing', name: 'Sing from the score', src: 'ABRSM', from: 4, to: 8,
+    about: 'Sight-singing: you hear the key chord and the first note, then sing the notes shown (any octave). Grade 4: five notes; Grade 5: six; from Grade 6, a longer phrase. The app follows each note.',
+    make(g) {
+      const k = randomKey(Math.min(g, 5), g >= 5);
+      const t = tonicMidi(k, inst() === 'bass' ? 48 : 60);
+      const n = g <= 4 ? 5 : g === 5 ? 6 : 8;
+      const [lo, hi] = g <= 4 ? [-2, 2] : g === 5 ? [-3, 4] : [-4, 7];
+      const degs = [0];
+      while (degs.length < n) {
+        const last = degs[degs.length - 1];
+        const step = g >= 6 && Math.random() < 0.25 ? pick([-2, 2, 3, -3]) : pick([-1, 1, 1, -1, 2, -2]);
+        const d = Math.max(lo, Math.min(hi, last + step));
+        if (d !== last) degs.push(d);
+      }
+      if (g <= 5) degs[n - 1] = 0; // ends on the key note
+      const seq = degs.map(d => degMidi(k, t, d));
+      // the notes on a stave, spelt in the key
+      const sc = spellScale(k.tonic, k.minor ? 'harmonic' : 'major'), clef = inst() === 'bass' ? 'bass' : 'treble';
+      const nat = spellScale(k.tonic, k.minor ? 'natural' : 'major');
+      // written in the octave that centres the phrase on the stave (any octave may be sung)
+      const mid = seq.reduce((x, y) => x + y, 0) / seq.length, shift = 12 * Math.round(((clef === 'bass' ? 50 : 71) - mid) / 12);
+      const notes = degs.map((d, i) => {
+        const nm = sc[((d % 7) + 7) % 7], p = parseNote(nm), m = seq[i] + shift;
+        const oct = Math.floor((m - p.acc) / 12) - 1;
+        return { d: p.letter + 7 * oct, a: p.acc, show: nm !== nat[((d % 7) + 7) % 7] };
+      });
+      return { events: [...progression(k, ['I'], 0, 1.4), { t: 1.7, m: seq[0], d: 0.9 }], seq, key: k, degs, svg: stave(clef, { sig: sigOf(k.tonic, k.minor), notes }), reveal: `In ${keyName(k)}` };
     },
   },
   {
@@ -321,7 +352,8 @@ function newQuestion() {
   const sc = S.score[t.id] || { r: 0, n: 0 };
   $('a-card').innerHTML = `<div class="trow-h"><h3>${esc(t.name)}</h3><span class="src">${esc(t.src)}</span></div>
     <p class="small">${esc(t.about)}</p>
-    <div class="btns"><button id="a-play" class="primary big">Play</button><button id="a-new" class="big">New question</button></div>
+    ${S.q.svg ? `<div class="astave">${S.q.svg}</div>` : ''}
+    <div class="btns"><button id="a-play" class="primary big">Play</button><button id="a-new" class="big">New question</button>${S.q.pulse ? '<button id="a-clap" class="big">Clap along</button>' : ''}</div>
     ${S.q.answers ? `<div class="answers">${S.q.answers.map(a => `<button data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`
       : `<div class="btns"><button id="a-listen">Sing or play it back</button><button id="a-show">Show the notes</button></div>
          <div id="a-strip" class="strip" hidden>${S.q.seq.map((m, k) => `<i data-k="${k}">${k + 1}</i>`).join('')}</div>`}
@@ -357,7 +389,53 @@ export function auralWeak(i, g) {
     .filter(x => x.n >= 4 && x.ok / x.n < 0.7).sort((a, b) => a.ok / a.n - b.ok / b.n)[0] || null;
 }
 
-function cancelCheck() { S.check?.cancel(); S.check = null; }
+function cancelCheck() { S.check?.cancel(); S.check = null; S.clapStop?.(); }
+
+// Clap along on the beat while the music plays: the microphone hears the claps (sharp, high sounds),
+// then says how many beats you caught and whether you stressed the strong beat.
+async function clapAlong(btn) {
+  if (S.clapStop) { S.clapStop(); return; }
+  const q = S.q, P = q.pulse, a = audio();
+  let m;
+  try { m = await startMic(); } catch (err) { fb(micError(err), 'bad'); return; }
+  const src = a.createMediaStreamSource(m.stream), hp = a.createBiquadFilter(), an = a.createAnalyser();
+  hp.type = 'highpass'; hp.frequency.value = 2500; an.fftSize = 1024;
+  src.connect(hp).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const t0 = a.currentTime + 0.1 + 4 * P.beat; // a bar of clicks first, then the music
+  for (let n = 0; n < 4; n++) click(a.currentTime + 0.1 + n * P.beat, n === 0 ? 1 : 0);
+  setTimeout(() => play(q.events, { voice: inst() === 'piano' ? 'piano' : inst() }), (t0 - a.currentTime) * 1000);
+  const claps = [], lat = (a.outputLatency || a.baseLatency || 0) + 0.03;
+  let floor = 0.003, last = -1, quiet = 0;
+  const timer = setInterval(() => {
+    an.getFloatTimeDomainData(buf);
+    let s = 0; for (let i = buf.length - 256; i < buf.length; i++) s += buf[i] * buf[i];
+    const rms = Math.sqrt(s / 256), now = a.currentTime;
+    if (rms < floor * 2) { floor = floor * 0.95 + rms * 0.05; quiet++; }
+    if (rms > Math.max(0.02, floor * 6) && quiet >= 2 && now - last > 0.12) { last = now; quiet = 0; claps.push({ t: now - lat - t0, v: rms }); }
+    else if (rms > floor * 2) quiet = 0;
+  }, 8);
+  const total = P.beats * P.bars;
+  const end = setTimeout(() => S.clapStop?.(), (t0 - a.currentTime + total * P.beat + 0.6) * 1000);
+  btn.textContent = 'Stop';
+  fb('A bar of clicks, then clap on every beat, a little louder on the first beat of each bar. Headphones help.');
+  S.clapStop = () => {
+    clearInterval(timer); clearTimeout(end); S.clapStop = null;
+    try { src.disconnect(); } catch { /* gone */ }
+    stopMic(); stopPlayback();
+    btn.textContent = 'Clap along';
+    const tol = Math.min(0.13, P.beat * 0.3);
+    const hit = new Map();
+    for (const c of claps) { const n = Math.round(c.t / P.beat); if (n >= 0 && n < total && Math.abs(c.t - n * P.beat) <= tol && !hit.has(n)) hit.set(n, c.v); }
+    const stray = claps.filter(c => c.t > -tol).length - hit.size;
+    if (!claps.length) { fb('No claps heard. Clap closer to the phone, or turn the microphone sensitivity up in Settings.', 'bad'); return; }
+    const strong = [...hit].filter(([n]) => n % P.beats === 0).map(x => x[1]), weak = [...hit].filter(([n]) => n % P.beats !== 0).map(x => x[1]);
+    const avg = v => v.reduce((x, y) => x + y, 0) / (v.length || 1);
+    const stressed = strong.length && weak.length && avg(strong) > avg(weak) * 1.15;
+    const good = hit.size >= total * 0.75 && stray <= total * 0.25;
+    fb(`${hit.size} of ${total} beats clapped in time${stray > 0 ? `, ${stray} extra` : ''}. ${strong.length && weak.length ? (stressed ? 'You stressed the strong beat.' : 'Make the first beat of each bar a little louder.') : ''}`, good ? 'good' : '');
+  };
+}
 
 export function leaveAural() { cancelCheck(); stopPlayback(); }
 
@@ -385,6 +463,7 @@ export function initAural() {
       return;
     }
     if (b.id === 'a-new') { newQuestion(); return; }
+    if (b.id === 'a-clap') { clapAlong(b); return; }
     if (b.dataset.a !== undefined) {
       if (S.answered) return;
       const ok = b.dataset.a === q.correct;

@@ -109,7 +109,7 @@ export async function initSlow() {
     const r = e.currentTarget.getBoundingClientRect();
     if (el.duration) { el.currentTime = ((e.clientX - r.left) / r.width) * el.duration; tick(); }
   });
-  addEventListener('resize', () => { if (!$('v-slow').hidden) drawWave(); });
+  addEventListener('resize', () => { if ($('v-slow') && !$('v-slow').hidden && $('sd-wave')) drawWave(); });
   const last = await lastFile();
   if (last) load(last.blob, last.name);
 }

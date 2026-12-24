@@ -4,6 +4,7 @@ import { esc } from './draw.js';
 import { TARGETS, linkFor, autoLink, describe, go, jamLink } from './links.js';
 import { renderPlanToday } from './plan.js';
 import { weakSpots } from './grades.js';
+import { openReport } from './report.js';
 import { initGuide, renderGuide } from './guide.js';
 
 const $ = id => document.getElementById(id);
@@ -152,6 +153,7 @@ function csv() {
 
 export function initPractice(toast) {
   toastFn = toast;
+  $('p-report').addEventListener('click', openReport);
   const opts = FOCUS.map(f => `<option>${f}</option>`).join('');
   $('p-focus').innerHTML = opts;
   $('pp-focus').innerHTML = opts;

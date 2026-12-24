@@ -12,6 +12,7 @@ import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.j
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings, reminderDue } from './settings.js';
 import { initRemind, renderRemind, checkRemind } from './remind.js';
+import { renderFretGame, leaveFretGame } from './fretgame.js';
 import { initSlow, stopSlow, renderSlow } from './slowdown.js';
 import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
@@ -27,7 +28,7 @@ const TABS = {
   today: { name: 'Today' },
   exam: { name: 'Exam', pages: [['plan', 'Plan', 'grades', 'plan'], ['pieces', 'Pieces', 'grades', 'pieces'], ['mock', 'Mock exam', 'grades', 'quiz']] },
   tech: { name: 'Technique', pages: [['scales', 'Scales', 'grades', 'tech'], ['chords', 'Chords', 'grades', 'chords'], ['ref', 'Reference', 'explore', 'chords']] },
-  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['theory', 'Theory', 'grades', 'theory'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano']] },
+  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['theory', 'Theory', 'grades', 'theory'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano'], ['neck', 'Fretboard', 'explore', 'neck']] },
   tools: { name: 'Tools', pages: [['metronome', 'Metronome', 'tools', 'metronome'], ['tuner', 'Tuner', 'tools', 'tuner'], ['backing', 'Jam', 'tools', 'backing'], ['record', 'Record', 'tools', 'record'], ['slow', 'Slow down', 'tools', 'slow']] },
   settings: { name: 'Settings' },
 };
@@ -91,7 +92,7 @@ function renderGradeCards() {
 }
 
 function leave(name) {
-  if (name === 'explore') leavePiano();
+  if (name === 'explore') { leavePiano(); leaveFretGame(); }
   if (name === 'tools') { stopTuner(); stopBacking(); stopRec(); stopSlow(); }
   if (name === 'grades') leaveGrades();
   if (name === 'aural') leaveAural();
@@ -104,6 +105,8 @@ function showSub(view, v) {
     $('v-chords').hidden = v !== 'chords';
     $('v-piano').hidden = v !== 'piano';
     if (v !== 'piano') leavePiano();
+    $('v-neck').hidden = v !== 'neck';
+    if (v !== 'neck') leaveFretGame(); else renderFretGame($('v-neck'), data.prefs.instrument);
   } else {
     segSet('o-sub', v);
     $('v-metronome').hidden = v !== 'metronome';
@@ -139,6 +142,7 @@ function setInstrument(v) {
   if (current === 'today') { renderPractice(); renderGradeCards(); }
   if (current === 'grades') renderGrades();
   if (current === 'aural') renderAural();
+  if (current === 'explore' && sub.explore === 'neck') renderFretGame($('v-neck'), v);
 }
 
 function parseHash() {

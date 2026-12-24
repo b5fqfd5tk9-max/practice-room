@@ -16,7 +16,7 @@ const nm = (l, a) => LET[((l % 7) + 7) % 7] + ACC[a];
 const G = 10; // gap between stave lines
 const REF = { treble: 30, bass: 18, alto: 24, tenor: 22 }; // diatonic number of the bottom line
 const SHARP_POS = [8, 5, 9, 6, 3, 7, 4], FLAT_POS = [4, 7, 3, 6, 2, 5, 1]; // treble positions (0 = bottom line)
-function stave(clef, { sig = 0, notes = [] } = {}) {
+export function stave(clef, { sig = 0, notes = [] } = {}) {
   const top = 50, bottom = top + 4 * G;
   const shift = clef === 'bass' ? -2 : 0;
   const ks = Math.abs(sig);
@@ -238,4 +238,11 @@ export function renderTheory(el, inst, examGrade) {
     }
     if (e.target.id === 'th-next') { next(); Q.g = g; renderTheory(el, inst, examGrade); }
   };
+}
+
+// Number of sharps (positive) or flats (negative) in a key, e.g. sigOf('E♭', false) = -3.
+export function sigOf(tonic, minor) {
+  const t = minor ? MIN : MAJ;
+  const k = Object.keys(t).find(x => t[x] === tonic);
+  return k === undefined ? 0 : +k;
 }

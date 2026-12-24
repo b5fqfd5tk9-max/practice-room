@@ -780,3 +780,9 @@ export function weakSpots(i) {
   if (au) out.push({ key: 'aural', t: `Aural: ${au.name.toLowerCase()} (${au.ok} of the last ${au.n} right)`, why: 'From your recent answers', link: 'aural' });
   return out.slice(0, 5);
 }
+
+// Names of the scales and arpeggios that became secure on or after a day (for the weekly summary).
+export function securedSince(i, since) {
+  const g = data.grades[i] ?? 1;
+  return allTech(i, g).filter(x => data.secure[x.e.id] && data.secure[x.e.id] >= since).map(x => requestText(x.e, x.r).main.replace(/\s+$/, ''));
+}
