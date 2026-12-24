@@ -58,7 +58,7 @@ function clave(g) {
 // Chord tones: R root, 3, 5, 8 octave, 10 (3rd up an octave), 6, 7 (the chord's 7th), b7, ap (a semitone from the next root).
 // Drums: k kick, q soft kick, s snare, g ghost, r rim, h hat, f hat pedal, o open hat, d ride, x shaker, c crash.
 const GENRES = {
-  rock: { name: 'Rock', keys: 'piano', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 110, prog: 'rock', gen(g, P) {
+  rock: { name: 'Rock', keys: 'piano', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 110, prog: 'rock', gstyle: 'pow', gen(g, P) {
     for (const b of g.beats) {
       for (const o of Q(b)) { P.d(b.s + o, 'h'); P.b(b.s + o, 'R', QL(b)); }
       if (b.kick) P.d(b.s, 'k');
@@ -70,7 +70,7 @@ const GENRES = {
     if (g.steps === 16 && !g.compound) { P.c(0, 6, { pow: true }); P.c(6, 10, { pow: true }); } // 1, then the push on the and of 2
     else kicks.forEach((b, j) => P.c(b.s, (kicks[j + 1]?.s ?? g.steps) - b.s, { pow: true }));
   } },
-  pop: { name: 'Pop', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 96, prog: 'pop4', gen(g, P) {
+  pop: { name: 'Pop', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 96, prog: 'pop4', gstyle: 'strum', gen(g, P) {
     g.beats.forEach((b, j) => {
       for (const o of Q(b)) P.d(b.s + o, 'h');
       if (b.kick) { P.d(b.s, 'k'); P.b(b.s, 'R', b.L + QL(b)); }
@@ -82,7 +82,7 @@ const GENRES = {
     });
     if (g.steps === 16 && !g.compound) { P.c(0, 6); P.c(6, 6, { short: 0.9 }); P.c(12, 4, { short: 0.9 }); }
   } },
-  ballad: { name: 'Ballad', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '6/8', bpm: 50, prog: '50s', gen(g, P) {
+  ballad: { name: 'Ballad', keys: 'piano', gtr: 'steel', prefer: 'keys', bs: 'finger', meter: '6/8', bpm: 50, prog: '50s', gstyle: 'strum', gen(g, P) {
     const ARP = ['R', '5', '8', '10', '8', '5'];
     let n = 0;
     for (const b of g.beats) {
@@ -92,7 +92,7 @@ const GENRES = {
       P.b(b.s, b.kick ? 'R' : b.back ? '5' : '3', b.L);
     }
   } },
-  heavy: { name: 'Heavy rock (half time)', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 76, prog: 'min3', gen(g, P) {
+  heavy: { name: 'Heavy rock', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 76, prog: 'min3', gstyle: 'pow', gen(g, P) {
     const m = mid(g);
     for (const b of g.beats) {
       for (const o of Q(b)) P.d(b.s + o, 'h');
@@ -102,7 +102,7 @@ const GENRES = {
     P.b(0, 'R', m.s); P.b(m.s, 'R', g.steps - m.s);
     P.c(0, m.s, { pow: true }); P.c(m.s, g.steps - m.s, { pow: true });
   } },
-  metal: { name: 'Metal (double kick)', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 110, prog: 'andal', gen(g, P) {
+  metal: { name: 'Metal', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 110, prog: 'andal', gstyle: 'pow', gen(g, P) {
     for (const b of g.beats) {
       for (const o of ALL(b)) P.d(b.s + o, 'k');
       P.d(b.s, 'd');
@@ -110,7 +110,7 @@ const GENRES = {
       for (const o of Q(b)) { P.b(b.s + o, 'R', QL(b)); P.c(b.s + o, QL(b), { pow: true, short: 0.55 }); }
     }
   } },
-  shuffle: { name: 'Blues shuffle', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '12/8', bpm: 90, prog: 'blues', swing: 1, gen(g, P) {
+  shuffle: { name: 'Blues', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '12/8', bpm: 90, prog: 'blues', swing: 1, gen(g, P) {
     const WALK = [['R', '3'], ['5', '6'], ['b7', '6'], ['5', '3']];
     for (const b of g.beats) {
       const a = AND(b), w = WALK[b.i % 4];
@@ -120,7 +120,7 @@ const GENRES = {
       P.b(b.s, w[0], a); P.b(b.s + a, w[1], b.L - a);
     }
   } },
-  jazz: { name: 'Jazz swing', keys: 'piano', gtr: 'clean', prefer: 'keys', bs: 'upright', meter: '4/4', bpm: 130, prog: '251', swing: 1, sev: 'jazz', gen(g, P) {
+  jazz: { name: 'Jazz', keys: 'piano', gtr: 'clean', prefer: 'keys', bs: 'upright', meter: '4/4', bpm: 130, prog: '251', swing: 1, sev: 'jazz', gen(g, P) {
     const WALK = ['R', '3', '5', '8', '5', '3'];
     const n = g.beats.length;
     for (const b of g.beats) {
@@ -134,7 +134,7 @@ const GENRES = {
     const last = g.beats[n - 1];
     P.d(last.s + AND(last), 'g');
   } },
-  bossa: { name: 'Bossa nova', keys: 'epiano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '4/4', bpm: 120, prog: '251', sev: 'jazz', fill: false, gen(g, P) {
+  bossa: { name: 'Bossa nova', keys: 'epiano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '4/4', bpm: 120, prog: '251', sev: 'jazz', fill: false, gstyle: 'strum', gen(g, P) {
     g.beats.forEach((b, j) => {
       P.d(b.s, 'q');
       if (b.L >= 4) P.d(b.s + b.L - 1, 'q');
@@ -145,7 +145,7 @@ const GENRES = {
     });
     for (const s of clave(g)) { P.d(s, 'r'); P.c(s, 2, { short: 0.85 }); }
   } },
-  samba: { name: 'Samba', keys: 'piano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '2/4', bpm: 96, prog: 'turn', fill: false, gen(g, P) {
+  samba: { name: 'Samba', keys: 'piano', gtr: 'nylon', prefer: 'gtr', bs: 'upright', meter: '2/4', bpm: 96, prog: 'turn', fill: false, gstyle: 'strum', gen(g, P) {
     for (const b of g.beats) {
       P.d(b.s, b.i % 2 ? 'k' : 'q');
       if (b.L >= 4) P.d(b.s + b.L - 1, 'q');
@@ -157,7 +157,7 @@ const GENRES = {
     for (const s of SYNC) P.d(s, 'v');
     for (const s of g.steps === 8 && !g.compound ? [0, 3, 6] : clave(g)) P.c(s, 2, { short: 0.6 });
   } },
-  reggae: { name: 'Reggae (one drop)', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 76, prog: 'reggae', swing: 0.3, gen(g, P) {
+  reggae: { name: 'Reggae', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 76, prog: 'reggae', swing: 0.3, gen(g, P) {
     const m = mid(g);
     for (const b of g.beats) for (const o of Q(b)) P.d(b.s + o, 'h');
     P.d(m.s, 'kr');
@@ -218,9 +218,9 @@ const GENRES = {
       P.c(b.s, b.L, { short: 0.9 });
     }
   } },
-  bluesrock: { name: 'Blues rock', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 92, prog: 'mixo', gen(g, P) { GENRES.rock.gen(g, P); } },
-  shred: { name: 'Shred (rock soloing)', keys: 'strings', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 132, prog: 'min3', gen(g, P) { GENRES.rock.gen(g, P); } },
-  country: { name: 'Country (train beat)', keys: 'piano', gtr: 'steel', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 110, prog: 'country', gen(g, P) {
+  bluesrock: { name: 'Blues rock', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 92, prog: 'mixo', gstyle: 'pow', gen(g, P) { GENRES.rock.gen(g, P); } },
+  shred: { name: 'Shred (rock soloing)', keys: 'strings', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 132, prog: 'min3', gstyle: 'pow', gen(g, P) { GENRES.rock.gen(g, P); } },
+  country: { name: 'Country', keys: 'piano', gtr: 'steel', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 110, prog: 'country', gstyle: 'strum', gen(g, P) {
     let j = 0;
     for (const b of g.beats) {
       for (const o of ALL(b)) P.d(b.s + o, b.back && o === 0 ? 's' : 'g');
@@ -257,6 +257,150 @@ const GEN = { motown: (g, P) => GENRES.oldmotown.gen(g, P) };
 // gtr, keys, horn and pad lines: C loud chord, c chord, m a muted scratch (guitar), n a high single note, a the next
 // note of an arpeggio, = holds the one before.
 const FEELS = {
+  rock: {
+    straight: { name: 'Straight rock (about 116)', bpm: 116, meter: '4/4',
+      k: 'X-----x-X------- X-----x-X-x-----', s: '----X-------X--- ----X-------X---', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', c: 'X--------------- ----------------',
+      bass: '0 ^R 2, 2 R 2, 4 R 2, 6 R 2, 8 R 2, 10 R 2, 12 R 2, 14 R 2, 16 ^R 2, 18 R 2, 20 R 2, 22 R 2, 24 5 2, 26 5 2, 28 8 2, 30 ap 2',
+      gtr: 'C=====C========= C=====C=====C===', keys: 'C=======C======= C=======C=======' },
+    driving: { name: 'Driving, 16th hi-hat (about 138)', bpm: 138, meter: '4/4',
+      k: 'X-x---x-X-x---x- X-x---x-X-x-x---', s: '----X-------X--- ----X-------X-X-', h: 'xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx', c: 'X--------------- ----------------',
+      bass: '0 ^R 2, 2 R 2, 4 R 2, 6 R 2, 8 R 2, 10 R 2, 12 R 2, 14 R 2, 16 ^R 2, 18 R 2, 20 R 2, 22 R 2, 24 R 2, 26 R 2, 28 R 2, 30 R 2',
+      gtr: 'mmmmmmmmmmmmmmmm C=======C=======', keys: 'C=============== C===============' },
+    boogie: { name: 'Rock and roll boogie in 12/8 (about 132)', bpm: 132, meter: '12/8', unison: true,
+      k: 'X-----X----- X-----X--x--', s: '---X-----X-- ---X-----X-X', h: 'x-xx-xx-xx-x x-xx-xx-xx-x', c: 'X----------- ------------',
+      bass: '0 ^R 2, 2 R 1, 3 3 2, 5 3 1, 6 5 2, 8 5 1, 9 6 2, 11 6 1, 12 b7 2, 14 b7 1, 15 6 2, 17 6 1, 18 5 2, 20 5 1, 21 3 2, 23 ap 1',
+      gtr: '------------ ------------', keys: 'cc-cc-cc-cc- cc-cc-cc-cc-' },
+  },
+  pop: {
+    modern: { name: 'Modern pop (about 100)', bpm: 100, meter: '4/4',
+      k: 'X-------X-x----- X-------X-----x-', s: '----X-------X--- ----X-------X---', h: 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.',
+      bass: '0 ^R 3, 3 R 1, 6 R 2, 8 5 2, 10 R 2, 12 R 2, 14 8 2, 16 ^R 3, 19 R 1, 22 R 2, 24 5 2, 26 6 2, 28 5 2, 30 3 2',
+      gtr: 'C-c-c-cc-cc-c-c- C-c-c-cc-cc-c-c-', keys: 'C=====c=====c=== C=====c=====c===' },
+    sixties: { name: 'Sixties beat with tambourine (about 126)', bpm: 126, meter: '4/4',
+      k: 'X---x---X---x--- X---x---X-x-x---', s: '----X-------X--- ----X-------X---', t: 'x-x-X-x-x-x-X-x- x-x-X-x-x-x-X-x-', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 2, 2 R 2, 4 5 2, 6 5 2, 8 8 2, 10 8 2, 12 5 2, 14 3 2, 16 ^R 2, 18 R 2, 20 3 2, 22 5 2, 24 6 2, 26 5 2, 28 3 2, 30 ap 2',
+      gtr: 'C-c-C-c-C-c-C-c- C-c-C-c-C-c-C-c-', keys: 'c---c---c---c--- c---c---c---c---' },
+    halftime: { name: 'Half-time pop ballad (about 76)', bpm: 76, meter: '4/4',
+      k: 'X-----x---x----- X-----x-X-------', s: '--------X------- --------X-------', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 6, 6 R 2, 8 5 4, 12 3 4, 16 ^R 6, 22 R 2, 24 8 4, 28 5 4',
+      gtr: 'a-a-a-a-a-a-a-a- a-a-a-a-a-a-a-a-', keys: 'C=======c======= C=======c=======', pad: 'C=============== C===============' },
+  },
+  ballad: {
+    sixeight: { name: 'Piano ballad in 6/8 (about 50)', bpm: 50, meter: '6/8',
+      k: 'X----- X-----', r: '---x-- ---x--', h: 'x..x.. x..x..',
+      bass: '0 ^R 3, 3 5 3, 6 ^R 3, 9 3 3',
+      gtr: 'aaaaaa aaaaaa', keys: 'aaaaaa aaaaaa', pad: 'C===== C=====' },
+    power: { name: 'Power ballad in 4/4 (about 68)', bpm: 68, meter: '4/4',
+      k: 'X-------X-x----- X-------X-------', s: '----X-------X--- ----X-------X-.X', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', c: 'X--------------- ----------------',
+      bass: '0 ^R 8, 8 5 4, 12 8 4, 16 ^R 8, 24 5 4, 28 ap 4',
+      gtr: 'C=============== C===============', keys: 'C=======c======= C=======c=======', pad: 'C=============== C===============' },
+  },
+  heavy: {
+    halftime: { name: 'Half-time heavy (about 76)', bpm: 76, meter: '4/4', unison: true,
+      k: 'X-x----XX-x----- X-x----XX-x--x--', s: '--------X------- --------X-----..', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-o-', c: 'X--------------- ----------------',
+      bass: '0 ^R 3, 3 R 1, 4 x 2, 6 b3 2, 8 R 4, 12 4 2, 14 b3 2, 16 ^R 3, 19 R 1, 20 x 2, 22 b7 2, 24 R 4, 28 L7 2, 30 L6 2',
+      gtr: 'C--------------- C---------------', keys: 'C=============== C===============' },
+    gallop: { name: 'Gallop (about 150)', bpm: 150, meter: '4/4', unison: true,
+      k: 'X-x-X-x-X-x-X-x- X-x-X-x-X-x-X-x-', s: '----X-------X--- ----X-------X---', d: 'x---x---x---x--- x---x---x---x---', c: 'X--------------- ----------------',
+      bass: '0 ^R 2, 2 R 1, 3 R 1, 4 R 2, 6 R 1, 7 R 1, 8 R 2, 10 R 1, 11 R 1, 12 R 2, 14 R 1, 15 R 1, 16 ^R 2, 18 R 1, 19 R 1, 20 R 2, 22 R 1, 23 R 1, 24 b7 2, 26 b7 1, 27 b7 1, 28 L7 2, 30 L6 1, 31 L6 1',
+      gtr: '---------------- ----------------', keys: 'C=============== C===============' },
+  },
+  metal: {
+    double: { name: 'Double kick (about 110)', bpm: 110, meter: '4/4', unison: true,
+      k: 'XxxxXxxxXxxxXxxx XxxxXxxxXxxxXxxx', s: '----X-------X--- ----X-------X---', d: 'x---x---x---x--- x---x---x---x---', c: 'X--------------- ----------------',
+      bass: '0 ^R 1, 1 x 1, 2 R 1, 3 x 1, 4 R 2, 6 R 1, 7 x 1, 8 ^R 1, 9 x 1, 10 R 1, 11 x 1, 12 b3 2, 14 R 2, 16 ^R 1, 17 x 1, 18 R 1, 19 x 1, 20 R 2, 22 R 1, 23 x 1, 24 ^R 1, 25 x 1, 26 R 1, 27 x 1, 28 b5 2, 30 4 2',
+      gtr: '---------------- ----------------', keys: 'C=============== C===============' },
+    thrash: { name: 'Thrash (about 180)', bpm: 180, meter: '4/4', unison: true,
+      k: 'X---X---X---X--- X---X---X---X---', s: '--X---X---X---X- --X---X---X---X-', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', c: 'X--------------- ----------------',
+      bass: '0 ^R 2, 2 R 2, 4 R 2, 6 R 2, 8 R 2, 10 R 2, 12 b3 2, 14 R 2, 16 ^R 2, 18 R 2, 20 R 2, 22 R 2, 24 b5 2, 26 4 2, 28 b3 2, 30 2 2',
+      gtr: '---------------- ----------------', keys: 'C=============== C===============' },
+  },
+  shuffle: {
+    texas: { name: 'Texas shuffle (about 112)', bpm: 112, meter: '12/8',
+      k: 'X-----X----- X-----X--x--', s: '---X-----X-- ---X-----X.X', h: 'x-xx-xx-xx-x x-xx-xx-xx-x',
+      bass: '0 ^R 2, 2 R 1, 3 3 2, 5 3 1, 6 5 2, 8 5 1, 9 6 2, 11 6 1, 12 b7 2, 14 b7 1, 15 6 2, 17 6 1, 18 5 2, 20 5 1, 21 3 2, 23 ap 1',
+      gtr: '---C-----C-- ---C-----C-C', keys: 'C=========== C===========' },
+    slow: { name: 'Slow blues in 12/8 (about 58)', bpm: 58, meter: '12/8',
+      k: 'X-----X----- X-----X--x-x', s: '---X-----X-- ---X-----X..', d: 'xxxxxxxxxxxx xxxxxxxxxxxx',
+      bass: '0 ^R 2, 2 R 1, 3 3 2, 5 4 1, 6 5 2, 8 6 1, 9 b7 2, 11 6 1, 12 ^R 2, 14 R 1, 15 3 2, 17 5 1, 18 6 2, 20 5 1, 21 3 2, 23 ap 1',
+      gtr: 'n-----n----- ------n--n--', keys: 'C=====C===== C=====c=c=c=' },
+    boogie: { name: 'Boogie-woogie (about 120)', bpm: 120, meter: '12/8',
+      k: 'X--X--X--X-- X--X--X--X--', s: '---X-----X-- ---X-----X--', h: 'x-xx-xx-xx-x x-xx-xx-xx-x',
+      bass: '0 ^R 2, 2 3 1, 3 5 2, 5 6 1, 6 b7 2, 8 6 1, 9 5 2, 11 3 1, 12 ^R 2, 14 3 1, 15 5 2, 17 6 1, 18 b7 2, 20 6 1, 21 5 2, 23 ap 1',
+      gtr: '---c-----c-- ---c-----c--', keys: 'c--c--c--c-- c--c--c--c--' },
+  },
+  jazz: {
+    swing: { name: 'Medium swing, walking bass (about 130)', bpm: 130, meter: '4/4', swing: 1,
+      d: 'X---X-x-X---X-x- X---X-x-X---X-x-', f: '----x-------x--- ----x-------x---', k: '.---.---.---.--- .---.---.---.---', s: '----------.----- ------.-------.-',
+      bass: '0 ^R 4, 4 3 4, 8 5 4, 12 ap 4, 16 ^R 4, 20 5 4, 24 6 4, 28 ap 4',
+      gtr: 'c---c---c---c--- c---c---c---c---', keys: 'c=====c--------- ---c=-----c=----' },
+    ballad: { name: 'Jazz ballad, two feel (about 66)', bpm: 66, meter: '4/4', swing: 0.7,
+      d: '.---.-..---.-.-- .---.-..---.-.--', f: '----x-------x--- ----x-------x---',
+      bass: '0 ^R 8, 8 5 8, 16 ^R 8, 24 ap 8',
+      gtr: 'c=======c======= c=======c=======', keys: 'C=======------c= ========c=======' },
+    waltz: { name: 'Jazz waltz in 3/4 (about 150)', bpm: 150, meter: '3/4', swing: 1,
+      d: 'X---x-x-x--- X---x-x-x---', f: '----x---x--- ----x---x---', k: '.----------- .-----------',
+      bass: '0 ^R 4, 4 5 4, 8 3 4, 12 ^R 4, 16 5 4, 20 ap 4',
+      gtr: 'c---c---c--- c---c---c---', keys: 'c-------c=-- ----c=------' },
+  },
+  bossa: {
+    classic: { name: 'Bossa nova (about 120)', bpm: 120, meter: '4/4',
+      k: 'X--xX--xX--xX--x X--xX--xX--xX--x', r: 'x--x--x---x--x-- --x--x---x--x---', x: 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.',
+      bass: '0 ^R 6, 6 5 2, 8 5 6, 14 R 2, 16 ^R 6, 22 5 2, 24 5 6, 30 ap 2',
+      gtr: 'c--c--c---c--c-- --c--c---c--c---', keys: 'C=======--c===== C=======--c=====' },
+    slow: { name: 'Slow and soft (about 92)', bpm: 92, meter: '4/4',
+      k: 'X--xX--xX--xX--x X--xX--xX--xX--x', r: 'x--x--x---x--x-- --x--x---x--x---', d: '.-.-.-.-.-.-.-.- .-.-.-.-.-.-.-.-',
+      bass: '0 ^R 6, 6 5 2, 8 5 6, 14 R 2, 16 ^R 6, 22 5 2, 24 5 6, 30 ap 2',
+      gtr: 'c--c--c---c--c-- --c--c---c--c---', keys: 'C=============== C===============', pad: 'C=============== C===============' },
+  },
+  samba: {
+    samba: { name: 'Samba (about 96)', bpm: 96, meter: '2/4',
+      k: '.---X--- .---X---', x: 'Xxx.Xxx. Xxx.Xxx.', r: 'x-x--x-x --x-x--x', t: '--x---x- --x---xx',
+      bass: '0 ^R 3, 3 R 1, 4 5 3, 7 5 1, 8 ^R 3, 11 R 1, 12 5 3, 15 ap 1',
+      gtr: 'c-cc-c-c -c-cc-c-', keys: 'c--c--c- -c--c-c-' },
+    partido: { name: 'Partido alto, laid back (about 84)', bpm: 84, meter: '2/4',
+      k: 'X---x--- X---x--x', x: 'x.x.x.x. x.x.x.x.', r: '-x--x-x- x--x-x--',
+      bass: '0 ^R 3, 3 5 1, 4 8 2, 6 5 2, 8 ^R 2, 10 R 1, 11 5 2, 13 6 1, 14 ap 2',
+      gtr: '-c--c-c- c--c-c--', keys: 'C======= ------c=' },
+  },
+  reggae: {
+    onedrop: { name: 'One drop (about 76)', bpm: 76, meter: '4/4', swing: 0.35,
+      k: '--------X------- --------X-------', r: '--------x------- --------x-------', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-xo',
+      bass: '0 ^R 4, 6 5 1, 7 6 1, 8 8 4, 14 5 2, 16 ^R 4, 22 3 1, 23 5 1, 24 R 4, 30 ap 2',
+      gtr: '----c-------c--- ----c-------c---', keys: '--cc--cc--cc--cc --cc--cc--cc--cc' },
+    steppers: { name: 'Steppers, kick on every beat (about 80)', bpm: 80, meter: '4/4', swing: 0.3,
+      k: 'X---X---X---X--- X---X---X---X---', r: '--------x------- --------x-------', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 3, 3 R 1, 6 5 2, 8 8 3, 11 8 1, 12 5 2, 14 3 2, 16 ^R 3, 19 R 1, 22 5 2, 24 6 3, 27 5 1, 28 3 2, 30 ap 2',
+      gtr: '--c---c---c---c- --c---c---c---c-', keys: '--cc--cc--cc--cc --cc--cc--cc--cc' },
+    rockers: { name: 'Rockers (about 84)', bpm: 84, meter: '4/4', swing: 0.3,
+      k: 'X-------X------- X-------X-----x-', s: '----X-------X--- ----X-------X---', h: 'xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx',
+      bass: '0 ^R 2, 3 R 1, 4 5 2, 6 8 2, 8 R 2, 11 R 1, 12 5 2, 14 3 2, 16 ^R 2, 19 R 1, 20 5 2, 22 6 2, 24 8 2, 27 6 1, 28 5 2, 30 ap 2',
+      gtr: '--c---c---c---c- --c---c---c---c-', keys: '--cc--cc--cc--cc --cc--cc--cc--cc' },
+  },
+  rnb: {
+    neosoul: { name: 'Neo-soul, laid back (about 84)', bpm: 84, meter: '4/4', swing16: 0.5, late: 0.022,
+      k: 'X-----x-X--x---- X--x--x---x-----', s: '----X-------X--- ----X-------X-.-', h: 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.',
+      bass: '0 ^R 3, 3 x 1, 6 R 2, 8 5 3, 11 6 1, 12 b7 2, 14 8 2, 16 ^R 3, 19 R 1, 22 3 1, 23 4 1, 24 5 2, 26 6 2, 28 b7 1, 29 8 1, 30 ap 2',
+      gtr: '----n-------n--- ------n-----n-n-', keys: 'C=====c=====c=== C=====c=====c===' },
+    nineties: { name: 'Nineties R&B (about 92)', bpm: 92, meter: '4/4', swing16: 0.3,
+      k: 'X--x--x---x--x-- X--x--x-X-----x-', s: '----X-------X--- ----X-------X---', p: '----x-------x--- ----x-------x---', h: 'xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxo',
+      bass: '0 ^R 3, 3 R 1, 6 R 2, 10 5 2, 13 R 3, 16 ^R 3, 19 R 1, 22 8 2, 26 5 2, 28 6 2, 30 ap 2',
+      gtr: '--c---c---c---c- --c---c---c---c-', keys: 'C=======C======= C=======C=======', pad: 'C=============== C===============' },
+  },
+  country: {
+    train: { name: 'Train beat (about 110)', bpm: 110, meter: '4/4',
+      k: 'X-------X------- X-------X-------', s: '....X.......X... ....X.......X...',
+      bass: '0 ^R 8, 8 5 8, 16 ^R 8, 24 L5 2, 26 L6 2, 28 L7 2, 30 ap 2',
+      gtr: '----C-c-----C-c- ----C-c-----C-c-', keys: 'c---c---c---c--- c---c---c---c---' },
+    twostep: { name: 'Two-step (about 160)', bpm: 160, meter: '4/4',
+      k: 'X-------X------- X-------X-------', s: '----X-------X--- ----X-------X---', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 4, 4 5 4, 8 R 4, 12 5 4, 16 ^R 4, 20 5 4, 24 3 4, 28 ap 4',
+      gtr: '----C-------C--- ----C-------C---', keys: '--c---c---c---c- --c---c---c---c-' },
+    shuffle: { name: 'Country shuffle in 12/8 (about 104)', bpm: 104, meter: '12/8',
+      k: 'X-----X----- X-----X-----', s: '---X-----X-- ---X-----X--', h: 'x-xx-xx-xx-x x-xx-xx-xx-x',
+      bass: '0 ^R 3, 3 5 3, 6 R 3, 9 5 3, 12 ^R 3, 15 5 3, 18 3 2, 20 4 1, 21 ap 3',
+      gtr: '---C-----C-- ---C-----C--', keys: '-cc-cc-cc-cc -cc-cc-cc-cc' },
+  },
   disco: {
     chic: { name: 'Chic-style (about 112)', bpm: 112, meter: '4/4',
       k: 'X---X---X---X--- X---X---X---X---', s: '----X-------X--- ----X-------X--.', h: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o.',
@@ -336,7 +480,7 @@ function feelOf(style, id) { const F = FEELS[style]; if (!F) return null; return
 function compilePattern(g, P, F) {
   P.len = g.steps * 2;
   P.dv = {}; P.lines = { gtr: {}, keys: {}, horn: {}, pad: {} };
-  for (const d of 'kshdrtpxc') {
+  for (const d of 'kshdrtpxcfvwb') {
     if (!F[d]) continue;
     [...clean(F[d])].forEach((ch, s) => {
       if (ch === '-') return;
@@ -809,14 +953,14 @@ function playLines(F, P, kk, t, c, tp, stepDur, inRange, G, p, inst, pos) {
   // a bass player hears both the guitar and the keyboard parts; others hear the part they do not play
   if (inst === 'bass') jobs.push([other, CHORD_SOUNDS[other === 'keys' ? G.keys : G.gtr], 0.75]);
   jobs.push(['horn', { voice: 'horns', fam: 'horn' }, 1], ['pad', { voice: 'strings', fam: 'pad' }, 1]);
-  const heavy = /bluesrock|shred/.test(p.style);
+  const gs = G.gstyle || 'top';
   if (S.vBar2 !== S.curBar || !S.keys) { S.vBar2 = S.curBar; S.keys = keysVoicing(c.iv.map(x => (tp + c.off + x) % 12), S.keys); }
   for (const [line, I, lv] of jobs) {
     for (const [len, o] of P.lines[line][kk] || []) {
       const at = t + jit(line === 'pad' ? 20 : 8), v = o.v * lv * (0.9 + Math.random() * 0.15);
       const dur = len > 1 ? len * stepDur * 0.95 : stepDur * (o.kind === 'm' ? 0.4 : 0.9);
       const play = (ms, gain, gap = 0, d = dur) => ms.forEach((m, i) => tone(midiToFreq(m), { voice: I.voice, sound: I.sound, when: at + i * gap, dur: Math.max(0.04, d - i * gap), gain: gain * v }));
-      if (o.kind === 'a') { S.arp = ((S.arp ?? -1) + 1) % ARP.length; play([inRange(52, c.off) + semis(ARP[S.arp], c)], 0.2, 0, stepDur * 2.5); continue; }
+      if (o.kind === 'a') { S.arp ||= {}; S.arp[line] = ((S.arp[line] ?? -1) + 1) % ARP.length; play([inRange(52, c.off) + semis(ARP[S.arp[line]], c)], 0.2, 0, stepDur * 2.5); continue; }
       if (line === 'horn') {
         const tb = inRange(46, c.off), a = inRange(60, c.off + c.iv[1]), b = a + ((((c.off + c.iv[2] + tp) - a) % 12) + 12) % 12, top = b + (((tp + c.off - b) % 12) + 12) % 12 || b + 12;
         play([tb, a, b, top], 0.14, 0, len > 1 ? dur : 0.24);
@@ -824,7 +968,14 @@ function playLines(F, P, kk, t, c, tp, stepDur, inRange, G, p, inst, pos) {
       }
       if (line === 'pad') { play(S.keys.map(m => m + 12), 0.07, 0); continue; }
       if (I.fam === 'gtr') {
-        if (heavy) { const r = inRange(40, c.off); play([r, r + 7, r + 12], 0.15, 0.006); continue; }
+        if (gs === 'pow') { const r = inRange(40, c.off); play([r, r + 7, r + 12], o.kind === 'm' ? 0.08 : 0.15, 0.006, o.kind === 'm' ? 0.07 : dur); continue; }
+        if (gs === 'strum' && o.kind !== 'n') {
+          const shape = guitarVoicing(inRange(40, c.off), c.iv);
+          if (o.kind === 'm') { play(shape.slice(-4), 0.05, 0.004, 0.035); continue; }
+          const down = pos.o % 4 === 0 || (pos.o === 2 && len > 1);
+          play(down ? shape : shape.slice(-4).reverse(), down ? 0.11 : 0.08, (down ? 0.011 : 0.008) + Math.random() * 0.004, len > 1 ? dur : stepDur * 1.8);
+          continue;
+        }
         const top = topVoicing(c, tp);
         if (o.kind === 'm') { play(top, 0.05, 0.003, 0.035); continue; }
         if (o.kind === 'n') { play([top[0] + 12, top[top.length - 1]], 0.1, 0.05, stepDur * 1.6); continue; }
@@ -853,9 +1004,10 @@ function schedule() {
     const pos = g.pos[k];
     const L2 = P.len || g.steps, kk = ((S.step % L2) + L2) % L2, F = P.feel;
     if (pos.L === 4) { // swing: off-beat quavers late, towards a triplet
-      if (G.swing && pos.o === 2) t += (G.swing * stepDur * 2) / 3;
-      if (G.swing && pos.o === 3) t += (G.swing * stepDur) / 3;
-      if (G.swing16 && pos.o % 2) t += (G.swing16 * stepDur) / 3;
+      const sw = F ? F.swing || 0 : G.swing, sw16 = F ? F.swing16 || 0 : G.swing16;
+      if (sw && pos.o === 2) t += (sw * stepDur * 2) / 3;
+      if (sw && pos.o === 3) t += (sw * stepDur) / 3;
+      if (sw16 && pos.o % 2) t += (sw16 * stepDur) / 3;
     }
     if (bar < 0) { // count-in: sticks on the beats
       if (pos.o === 0) drum('r', t, k === 0 ? 1 : 0.75);
