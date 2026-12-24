@@ -1030,3 +1030,26 @@ body.guided .top { padding-top: 12px; }
 .wcheck input[type=checkbox] { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; }
 .wtask > label { display: flex; align-items: center; gap: 8px; }
 .thstats li button.golink { border: 0; background: none; padding: 0; min-height: 0; text-align: left; font-weight: 600; color: var(--accent); }
+
+/* Writing answers on the stave */
+.wstave { overflow-x: auto; }
+.wstave .tstave { height: 160px; width: auto; max-width: none; min-width: 0; display: block; cursor: pointer; touch-action: manipulation; }
+.tstave .sth.mine { fill: var(--accent); }
+.tstave .sth.ghost { fill: none; stroke: var(--muted); stroke-dasharray: 2 2; }
+.tstave .sth.hol { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.tstave .stem { stroke: var(--ink); stroke-width: 1.3; }
+.tstave .flag { fill: var(--ink); }
+.tstave .tsig { font: 700 19px Georgia, serif; fill: var(--ink); text-anchor: middle; }
+.tstave .gap { fill: transparent; cursor: pointer; }
+@media (hover: hover) { .tstave .gap:hover { fill: var(--line); opacity: 0.6; } }
+.tstave .bline { stroke: var(--accent); stroke-width: 2; }
+#th-write.wok .sth.mine, #th-write.wok .bline { fill: var(--good); stroke: var(--good); }
+#th-write.wbad .sth.mine, #th-write.wbad .bline { fill: var(--bad); stroke: var(--bad); }
+.wacc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.wacc button { min-width: 52px; min-height: 44px; font-size: 18px; }
+.wacc button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.hear { min-height: 44px; }
+.tstave .sth.right { fill: var(--good); }
+.tstave .bline.right { stroke: var(--good); }
+.wanswer { display: block; margin: 6px 0; }
+.wanswer .tstave { cursor: default; height: 130px; }

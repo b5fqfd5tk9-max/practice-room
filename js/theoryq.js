@@ -3,8 +3,10 @@ import { data, save } from './store.js';
 import { esc } from './draw.js';
 import { clef as clefGlyph, acc as accGlyph } from './glyphs.js';
 import { spellScale, parseNote } from './music.js';
-import { makePiece, drawPiece, LADDER } from './notation.js';
+import { makePiece, drawPiece, LADDER, pieceEvents } from './notation.js';
+import { W, midiOf } from './theorywrite.js';
 import { theoryNote, whyHtml } from './why.js';
+import { play } from './ui.js';
 
 const LET = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NAT = [0, 2, 4, 5, 7, 9, 11];
@@ -17,12 +19,12 @@ const nm = (l, a) => LET[((l % 7) + 7) % 7] + ACC[a];
 const G = 10; // gap between stave lines
 const REF = { treble: 30, bass: 18, alto: 24, tenor: 22 }; // diatonic number of the bottom line
 const SHARP_POS = [8, 5, 9, 6, 3, 7, 4], FLAT_POS = [4, 7, 3, 6, 2, 5, 1]; // treble positions (0 = bottom line)
-export function stave(clef, { sig = 0, notes = [] } = {}) {
+export function stave(clef, { sig = 0, notes = [], minW = 0 } = {}) {
   const top = 50, bottom = top + 4 * G;
   const shift = clef === 'bass' ? -2 : 0;
   const ks = Math.abs(sig);
   const x0 = 46 + ks * 11;
-  const W = x0 + Math.max(1, notes.length) * 46 + 20;
+  const W = Math.max(minW, x0 + Math.max(1, notes.length) * 46 + 20);
   let s = '';
   for (let i = 0; i < 5; i++) s += `<line x1="4" x2="${W - 4}" y1="${top + i * G}" y2="${top + i * G}" class="stl"/>`;
   s += clefGlyph(clef, 10, bottom, G);
@@ -41,7 +43,7 @@ export function stave(clef, { sig = 0, notes = [] } = {}) {
       // a note a step above its neighbour sits to the right of the stem
       const nx = group.some((m, k) => k !== j && m.d === n.d - 1 && j % 2 === 1) ? x + 12 : x;
       if (n.a !== undefined && n.a !== null && n.show) s += accGlyph(n.a, x - 16 - (group.length > 1 ? 8 * (j % 2) : 0), y, G);
-      s += `<ellipse cx="${nx}" cy="${y}" rx="6.2" ry="4.4" transform="rotate(-20 ${nx} ${y})" class="sth"/>`;
+      s += `<ellipse cx="${nx}" cy="${y}" rx="6.2" ry="4.4" transform="rotate(-20 ${nx} ${y})" class="sth ${n.cls || n0.cls || ''}"/>`;
       lowY = Math.max(lowY, y + 14);
     });
     if (n0.label) s += `<text x="${x}" y="${Math.max(bottom + 26, yOf(lo) + 22)}" class="stlab" text-anchor="middle">${n0.label}</text>`;
@@ -98,7 +100,7 @@ export const T = {
     const ans = nm(l, a);
     const opts = new Set([ans]);
     while (opts.size < 4) opts.add(nm(l + pick([-2, -1, 1, 2]), a === 0 ? 0 : pick([a, 0, -a])));
-    return { topic: 'notes', x: { l }, q: `Name this note (${clef} clef).`, svg: stave(clef, { notes: [{ d, a, show: a !== 0 }] }), options: shuffle([...opts]), answer: ans, why: `It is ${ans}${a ? '' : ''}, on the ${pos % 2 ? 'space' : 'line'} ${pos < 0 ? 'below' : pos > 8 ? 'above' : 'of'} the stave.` };
+    return { topic: 'notes', notes: [{ d, a }], x: { l }, q: `Name this note (${clef} clef).`, svg: stave(clef, { notes: [{ d, a, show: a !== 0 }] }), options: shuffle([...opts]), answer: ans, why: `It is ${ans}${a ? '' : ''}, on the ${pos % 2 ? 'space' : 'line'} ${pos < 0 ? 'below' : pos > 8 ? 'above' : 'of'} the stave.` };
   },
   keys(g) {
     const minor = g >= 2 && Math.random() < 0.45;
@@ -124,7 +126,7 @@ export const T = {
       const d = REF[clef] + ((lowL - REF[clef] % 7 + 7) % 7);
       const notes = [{ d, a: lowA, show: lowA !== 0 }, { d: d + n, a: hi.acc, show: hi.acc !== 0 }];
       const ans = NUM[n];
-      return { topic: 'intervals', x: { scale: spellScale(MAJ[k], 'major') }, q: `In ${MAJ[k]} major, what is the number of this interval?`, svg: stave(clef, { notes }), options: shuffle([ans, ...shuffle(NUM.slice(1).filter(x => x !== ans)).slice(0, 3)]), answer: ans, why: `Count the letter names from the lower note, including both: ${ans}.` };
+      return { topic: 'intervals', notes, x: { scale: spellScale(MAJ[k], 'major') }, q: `In ${MAJ[k]} major, what is the number of this interval?`, svg: stave(clef, { notes }), options: shuffle([ans, ...shuffle(NUM.slice(1).filter(x => x !== ans)).slice(0, 3)]), answer: ans, why: `Count the letter names from the lower note, including both: ${ans}.` };
     }
     const quals = g >= 4 ? ['major', 'minor', 'perfect', 'augmented', 'diminished'] : ['major', 'minor', 'perfect'];
     let q;
@@ -146,7 +148,7 @@ export const T = {
       const q2 = pick(quals.filter(x => (PERF.includes(n2) ? ['perfect', 'augmented', 'diminished'] : ['major', 'minor', 'augmented', 'diminished']).includes(x)));
       opts.add(`${q2} ${NUM[n2]}`);
     }
-    return { topic: 'intervals', x: { low: nm(lowL, lowA), n }, q: 'Describe this interval.', svg: stave(clef, { notes }), options: shuffle([...opts]), answer: ans, why: `${nm(lowL, lowA)} up to ${nm(lowL + n, hiA)} is ${semis} semitones: a ${ans}.` };
+    return { topic: 'intervals', notes, x: { low: nm(lowL, lowA), n }, q: 'Describe this interval.', svg: stave(clef, { notes }), options: shuffle([...opts]), answer: ans, why: `${nm(lowL, lowA)} up to ${nm(lowL + n, hiA)} is ${semis} semitones: a ${ans}.` };
   },
   values() {
     const V = [['semibreve', 8], ['dotted minim', 6], ['minim', 4], ['dotted crotchet', 3], ['crotchet', 2], ['quaver', 1], ['semiquaver', 0.5]];
@@ -284,7 +286,7 @@ Object.assign(T, {
       () => ({ q: 'The last note is which degree of the scale?', a: last.name === p.key.tonic ? 'the tonic (1st)' : 'not the tonic', w: [last.name === p.key.tonic ? 'not the tonic' : 'the tonic (1st)', 'the leading note (7th)', 'the subdominant (4th)'].filter((x, i, a) => a.indexOf(x) === i && x !== (last.name === p.key.tonic ? 'the tonic (1st)' : 'not the tonic')), why: `It ends on ${last.name}; the tonic of ${k} is ${p.key.tonic}.` }),
     ];
     let o; do { o = pick(Qs)(); } while (o.w.length < 2);
-    return { topic: 'score', q: `Music in context. ${o.q}`, score: drawPiece(p, { barsPerLine: 2, width: 340 }), options: shuffle([o.a, ...o.w.slice(0, 3)]), answer: o.a, why: o.why };
+    return { topic: 'score', piece: p, q: `Music in context. ${o.q}`, score: drawPiece(p, { barsPerLine: 2, width: 340 }), options: shuffle([o.a, ...o.w.slice(0, 3)]), answer: o.a, why: o.why };
   },
   harmony(g) {
     const minor = g >= 7 && Math.random() < 0.4;
@@ -302,7 +304,7 @@ Object.assign(T, {
     const opts = new Set([lab]);
     while (opts.size < 4) opts.add(`${R7[pick(minor ? [0, 3, 4, 5] : [0, 1, 3, 4, 5])]}${seventh && Math.random() < 0.5 ? '7' : ''}${'abc'[Math.floor(Math.random() * 3)]}`);
     const FIG = seventh ? ['7', '6/5', '4/3', '4/2'][inv2] : ['5/3', '6 (6/3)', '6/4'][inv2];
-    return { topic: 'harmony', q: `Name this chord in ${tonic} ${minor ? 'minor' : 'major'} (a = root position, b = first inversion, c = second${seventh ? ', d = third' : ''}).`, svg: stave('bass', { sig: sigOf(tonic, minor), notes: [{ chord }] }), options: shuffle([...opts]), answer: lab, why: `${order.join(' ')} from the bass: chord ${R7[deg]}${seventh ? '7' : ''} (${tones.join(' ')}) with ${order[0]} in the bass, so ${lab}; figures ${FIG}.` };
+    return { topic: 'harmony', notes: [{ chord }], q: `Name this chord in ${tonic} ${minor ? 'minor' : 'major'} (a = root position, b = first inversion, c = second${seventh ? ', d = third' : ''}).`, svg: stave('bass', { sig: sigOf(tonic, minor), notes: [{ chord }] }), options: shuffle([...opts]), answer: lab, why: `${order.join(' ')} from the bass: chord ${R7[deg]}${seventh ? '7' : ''} (${tones.join(' ')}) with ${order[0]} in the bass, so ${lab}; figures ${FIG}.` };
   },
   figured(g) {
     const F = [['6/3 (or just 6)', 'first inversion'], ['6/4', 'second inversion'], ['5/3 (often no figure)', 'root position'], ['7', 'root-position seventh chord'], ['6/5', 'first-inversion seventh'], ['4/3', 'second-inversion seventh'], ['4/2 (or 2)', 'third-inversion seventh'], ['a sharp on its own', 'raise the 3rd above the bass'], ['a dash after a figure', 'keep that note sounding'], ['6/4 then 5/3 over the same bass', 'a cadential 6/4 resolving to V']];
@@ -348,9 +350,32 @@ export const TOPICS = {
   terms: ['Terms and signs', 1, 8], ornaments: ['Ornaments', 4, 8], instruments: ['Instruments', 4, 8], score: ['Music in context', 1, 8],
   harmony: ['Chords and inversions', 6, 8], figured: ['Figured bass', 6, 8], cadences: ['Cadences', 5, 8], modulation: ['Modulation', 7, 8], chromatic: ['Chromatic chords', 8, 8],
 };
+// ---------- sounds: what each question sounds like (some only after you answer, so they do not give it away) ----------
+const seq = (ms, step = 0.6, d = 0.55) => ms.map((m, i) => ({ t: i * step, m, d }));
+const fromNotes = notes => notes.flatMap((n, i) => (n.chord ? [{ t: i * 1.1, m: n.chord.map(c => midiOf(c.d, c.a || 0)), d: 1 }] : [{ t: i * 0.6, m: midiOf(n.d, n.a || 0), d: 0.55 }]));
+const scaleMidis = (tonic, type) => { const names = spellScale(tonic, type); let last = 59; return [...names, names[0]].map((n, i) => { const p = parseNote(n); let m = 12 * 4 + NAT[p.letter] + p.acc + 12; while (m <= last && i) m += 12; if (!i) m = 60 + ((NAT[p.letter] + p.acc) % 12 + 12) % 12; last = m; return m; }); };
+const CAD = { 'perfect': [[55, 59, 62, 67], [48, 60, 64, 67]], 'plagal': [[53, 60, 65, 69], [48, 60, 64, 67]], 'imperfect': [[48, 60, 64, 67], [43, 59, 62, 67]], 'interrupted': [[43, 59, 62, 65], [45, 60, 64, 69]], 'perfect (with a cadential 6/4)': [[43, 60, 64, 67], [43, 59, 62, 65], [48, 60, 64, 67]], 'Phrygian (imperfect)': [[48, 57, 63, 69], [50, 57, 62, 66]] };
+function addSound(q, g) {
+  if (q.sound || q.written) return q;
+  const t = q.topic;
+  if (q.notes) q.sound = () => fromNotes(q.notes);
+  if (t === 'keys' || t === 'scales') { const m = q.answer.match(/^(\S+) (major|minor|harmonic minor|melodic minor|natural minor)/); if (m) { q.sound = () => seq(scaleMidis(m[1], m[2] === 'major' ? 'major' : m[2] === 'minor' ? 'harmonic' : m[2].split(' ')[0]), 0.32, 0.3); q.soundAfter = true; } }
+  if (t === 'intervals' && q.notes) { const [a, b] = q.notes.map(n => midiOf(n.d, n.a || 0)); q.sound = () => [{ t: 0, m: a, d: 0.6 }, { t: 0.7, m: b, d: 0.6 }, { t: 1.5, m: [a, b], d: 1.1 }]; }
+  if ((t === 'chords' || t === 'cadences') && CAD[q.answer]) q.sound = () => CAD[q.answer].map((c, i) => ({ t: i * 1.1, m: c, d: 1 }));
+  if (t === 'chords' && !CAD[q.answer] && /^[A-G]/.test(q.answer)) { const ms = scaleMidis(q.answer.split(' ')[0], 'major'); q.sound = () => [{ t: 0, m: [ms[0], ms[2], ms[4]], d: 1.2 }]; q.soundAfter = true; }
+  if (t === 'score' && q.piece) q.sound = () => pieceEvents(q.piece, 84).ev;
+  return q;
+}
+// some questions in these topics are written on the stave, as in the exam
+const WRITE = { notes: [g => W.note(g), 0.4, 1], intervals: [g => W.interval(g), 0.4, 3], scales: [g => W.scale(g), 0.45, 1], time: [g => W.bars(g), 0.45, 1] };
 export const topicsFor = g => Object.keys(TOPICS).filter(t => TOPICS[t][1] <= g && g <= TOPICS[t][2]);
 export const MARKS = { max: g => (g <= 5 ? 75 : 100), pass: g => (g <= 5 ? 50 : 66), merit: g => (g <= 5 ? 60 : 80), dist: g => (g <= 5 ? 68 : 90), mins: g => (g <= 3 ? 90 : g <= 5 ? 120 : 180) };
-export function makeQ(topic, g) { const q = T[topic](g); q.topic = topic; q.done = false; return q; }
+export function makeQ(topic, g, { written = true } = {}) {
+  const w = WRITE[topic];
+  const q = written && w && g >= w[2] && Math.random() < w[1] ? w[0](g) : T[topic](g);
+  q.topic = topic; q.done = false;
+  return addSound(q, g);
+}
 
 // ---------- the page ----------
 const st = () => (data.theory ||= { grade: 0, topic: 'mixed', stats: {} });
@@ -380,18 +405,23 @@ export function renderTheory(el, inst, examGrade, opts = {}) {
     <label>Topic <select id="th-topic"><option value="mixed">Mixed (weaker topics more often)</option>${avail.map(t => `<option value="${t}" ${th.topic === t ? 'selected' : ''}>${TOPICS[t][0]}</option>`).join('')}</select></label></div>
     <p class="small">${inst === 'piano' ? 'ABRSM asks for Grade 5 Theory (or Practical Musicianship or a jazz grade) before you take piano Grade 6, 7 or 8. ' : ''}Short questions on the topics of ABRSM's theory grades.</p>
     <div class="thq"><p class="thask">${esc(Q.q)}</p>${Q.svg || ''}${Q.score ? `<div class="scorewrap">${Q.score}</div>` : ''}
-    <div class="thopts">${Q.options.map((o, i) => `<button data-o="${i}" class="${Q.done ? (o === Q.answer ? 'ok' : o === Q.chosen ? 'bad' : '') : ''}" ${Q.done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-    ${Q.done ? `<p class="feedback ${Q.chosen === Q.answer ? 'good' : 'bad'}">${Q.chosen === Q.answer ? 'Right. ' : 'Not quite. '}${esc(Q.why)}${whyHtml(theoryNote(Q, Q.chosen))}</p><div class="btns"><button id="th-next" class="primary">Next question</button></div>` : ''}</div>
+    ${Q.written ? `<div id="th-write" class="${Q.done ? (Q.chosen === 'ok' ? 'wok' : 'wbad') : ''}"></div>${Q.done ? '' : '<div class="btns"><button id="th-check" class="primary" disabled>Check</button></div>'}`
+      : `<div class="thopts">${Q.options.map((o, i) => `<button data-o="${i}" class="${Q.done ? (o === Q.answer ? 'ok' : o === Q.chosen ? 'bad' : '') : ''}" ${Q.done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`}
+    ${Q.sound && (!Q.soundAfter || Q.done) ? '<div class="btns"><button id="th-hear" class="hear">▶ Hear it</button></div>' : ''}
+    ${Q.done ? `<p class="feedback ${Q.chosen === Q.answer ? 'good' : 'bad'}">${Q.chosen === Q.answer ? 'Right. ' : 'Not quite. '}${esc(Q.why)}${whyHtml(theoryNote(Q, Q.chosen))}</p>${Q.written && Q.chosen !== Q.answer && Q.answerSvg ? `<div class="wstave wanswer"><p class="small">The answer:</p>${Q.answerSvg()}</div>` : ''}<div class="btns"><button id="th-next" class="primary">Next question</button></div>` : ''}</div>
     <p class="small">This session: ${session.ok} of ${session.n} right.</p></div>
     <div class="card"><h2>How you're doing at Grade ${g}</h2><ul class="thstats">${avail.map(t => { const s = stat(t); const pct = s ? Math.round((100 * s.ok) / s.n) : null; return `<li><span>${TOPICS[t][0]}</span><i><b style="width:${pct ?? 0}%"></b></i><small>${s ? `${pct}% of ${s.n}` : 'not tried'}</small></li>`; }).join('')}</ul></div>`;
+  if (Q.written) Q.write(el.querySelector('#th-write'), ok => { const c = el.querySelector('#th-check'); if (c) c.disabled = Q.chosen == null; void ok; });
   el.onchange = e => {
     if (e.target.id === 'th-grade') { th.grade = +e.target.value; th.topic = 'mixed'; Q = null; save(); renderTheory(el, inst, examGrade, { ...opts, grade: 0 }); }
     if (e.target.id === 'th-topic') { th.topic = e.target.value; save(); next(); Q.g = g; renderTheory(el, inst, examGrade, { ...opts, grade: 0 }); }
   };
   el.onclick = e => {
-    const b = e.target.closest('[data-o]');
+    if (e.target.id === 'th-hear') { play(Q.sound(), { voice: 'piano' }); return; }
+    const b = e.target.closest('[data-o]') || (e.target.id === 'th-check' ? e.target : null);
     if (b && !Q.done) {
-      Q.chosen = Q.options[+b.dataset.o]; Q.done = true;
+      if (!Q.written) Q.chosen = Q.options[+b.dataset.o];
+      Q.done = true;
       const k = `${g}:${Q.topic}`, s = (th.stats[k] ||= { ok: 0, n: 0 });
       s.n++; session.n++;
       if (Q.chosen === Q.answer) { s.ok++; session.ok++; }

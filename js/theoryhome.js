@@ -4,7 +4,8 @@
 import { data, save, dayKey, newId } from './store.js';
 import { esc } from './draw.js';
 import { TOPICS, topicsFor, makeQ, MARKS, renderTheory } from './theoryq.js';
-import { LESSONS, WRITING } from './theorylessons.js';
+import { LESSONS, WRITING, HEAR } from './theorylessons.js';
+import { play } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const th = () => {
@@ -105,10 +106,12 @@ function learn(el, topic) {
   const L = LESSONS[cur];
   t.read[`${g}:${cur}`] = Date.now(); save();
   const i = list.indexOf(cur), nxt = list[i + 1];
+  setTimeout(() => { const h = $('tl-hear'); if (h) h.onclick = () => play(HEAR[cur][1], { voice: 'piano' }); }, 0);
   el.innerHTML = `<div class="card lesson"><p class="small"><button class="golink" data-go="learn">‹ All lessons</button></p>
     <h2>${TOPICS[cur][0]}</h2><p>${esc(L.intro)}</p>
     <ul>${L.points.filter(p => p[0] <= g).map(p => `<li class="${p[0] === g ? 'newg' : ''}">${p[0] === g && g > 1 ? '<em>New at Grade ' + g + ':</em> ' : ''}${esc(p[1])}</li>`).join('')}</ul>
     ${L.example ? `<div class="lexample">${L.example()}</div>` : ''}
+    ${HEAR[cur] ? `<div class="btns"><button class="hear" id="tl-hear">▶ Hear it</button><span class="small">${esc(HEAR[cur][0])}</span></div>` : ''}
     <p class="tip"><b>Tip.</b> ${esc(L.tip)}</p>
     <div class="btns"><button class="primary" data-go="practice/${cur}">Practise ${TOPICS[cur][0].toLowerCase()}</button>${nxt ? `<button data-go="learn/${nxt}">Next: ${TOPICS[nxt][0]} ›</button>` : ''}</div></div>`;
 }
@@ -156,7 +159,7 @@ function mock(el) {
   if (q) {
     el.innerHTML = `<div class="card mockq"><div class="mkbar"><span>${esc(q.sect)} · question ${M.i + 1} of ${M.qs.length}</span><span id="tm-clock">${clockTxt()}</span></div>
       <p class="thask">${esc(q.q)}</p>${q.svg || ''}${q.score ? `<div class="scorewrap">${q.score}</div>` : ''}
-      <div class="thopts ${q.options.some(o => o.length > 24) ? 'long' : ''}">${q.options.map((o, i) => `<button data-mo="${i}" aria-pressed="${q.chosen === o}">${esc(o)}</button>`).join('')}</div>
+      ${q.written ? '<div id="tm-write"></div>' : `<div class="thopts ${q.options.some(o => o.length > 24) ? 'long' : ''}">${q.options.map((o, i) => `<button data-mo="${i}" aria-pressed="${q.chosen === o}">${esc(o)}</button>`).join('')}</div>`}
       <div class="btns"><button id="tm-back" ${M.i ? '' : 'disabled'}>Back</button><button id="tm-next" class="primary">${M.i === M.qs.length - 1 ? (M.writing.length ? 'On to Section B' : 'Finish and mark') : 'Next'}</button><button id="tm-quit">Stop the paper</button></div>
       <p class="small">Unanswered questions score nothing. You can go back and change answers until you finish.</p></div>`;
   } else {
@@ -168,6 +171,7 @@ function mock(el) {
         <label>Your mark <input type="number" min="0" max="${x.marks}" data-wm="${i}" value="${x.mark ?? Math.round((x.marks * x.ticks.length) / x.check.length)}"> / ${x.marks}</label></div>`).join('')}
       <div class="btns"><button id="tm-back">Back to Section A</button><button id="tm-next" class="primary">Finish and mark</button></div></div>`;
   }
+  if (q?.written) q.write($('tm-write'), () => {});
   mockTimer = setInterval(() => { if ($('tm-clock')) $('tm-clock').textContent = clockTxt(); else clearInterval(mockTimer); }, 1000);
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -200,7 +204,7 @@ function mockResult(el) {
   el.innerHTML = `<div class="card"><h2>${M.score} / ${MARKS.max(g)}: ${band(g, M.score)}</h2>
     <p class="small">Pass ${MARKS.pass(g)}, merit ${MARKS.merit(g)}, distinction ${MARKS.dist(g)}.${M.writing.length ? ` Section A ${M.auto} / 40 (marked here); Section B ${M.self} / 60 (your marks).` : ''}</p>
     <table class="rep">${Object.entries(by).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v.got} / ${v.of}</td></tr>`).join('')}</table>
-    ${wrong.length ? `<h3>To look at again</h3><ul class="thwrong">${wrong.map(q => `<li><b>${esc(q.q)}</b><br>${q.chosen ? `You chose ${esc(q.chosen)}. ` : 'Not answered. '}${esc(q.why)} <button class="golink" data-go="learn/${q.topic}">Lesson ›</button></li>`).join('')}</ul>` : '<p>Every question in Section A right.</p>'}
+    ${wrong.length ? `<h3>To look at again</h3><ul class="thwrong">${wrong.map(q => `<li><b>${esc(q.q)}</b><br>${q.written ? (q.chosen ? 'Your answer on the stave was not right. ' : 'Not answered. ') + (q.answerSvg ? `<span class="wstave wanswer">${q.answerSvg()}</span>` : '') : q.chosen ? `You chose ${esc(q.chosen)}. ` : 'Not answered. '}${esc(q.why)} <button class="golink" data-go="learn/${q.topic}">Lesson ›</button></li>`).join('')}</ul>` : '<p>Every question in Section A right.</p>'}
     <div class="btns"><button id="tm-again" class="primary">Another paper</button><button data-go="home">Back to Theory today</button></div></div>`;
   $('tm-again').onclick = () => { M = null; mock(el); };
 }

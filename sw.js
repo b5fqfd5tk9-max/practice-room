@@ -1,10 +1,10 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
-const CACHE = 'practice-room-v47';
+const CACHE = 'practice-room-v48';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'img/piano.webp', 'img/piano-s.webp', 'img/guitar.webp', 'img/guitar-s.webp', 'img/bass.webp', 'img/bass-s.webp',
   'js/app.js', 'js/glyphs.js', 'js/audio.js', 'js/chords.js', 'js/draw.js', 'js/listen.js', 'js/metronome.js',
   'js/piano.js', 'js/pitch.js', 'js/practice.js', 'js/store.js', 'js/theory.js', 'js/tuner.js',
-  'js/ui.js', 'js/music.js', 'js/syllabus.js', 'js/bank.js', 'js/grades.js', 'js/reading.js', 'js/aural.js', 'js/seqcheck.js', 'js/neck.js', 'js/tuning.js', 'js/settings.js', 'js/notation.js', 'js/sight.js', 'js/backing.js', 'js/rec.js', 'js/pieces.js', 'js/links.js', 'js/side.js', 'js/shapes.js', 'js/plan.js', 'js/rockplan.js', 'js/repertoire.js', 'js/why.js', 'js/remind.js', 'js/master.js', 'js/guide.js', 'js/sync.js', 'js/mock.js', 'js/slowdown.js', 'js/theoryq.js', 'js/fretgame.js', 'js/report.js', 'js/theoryhome.js', 'js/theorylessons.js',
+  'js/ui.js', 'js/music.js', 'js/syllabus.js', 'js/bank.js', 'js/grades.js', 'js/reading.js', 'js/aural.js', 'js/seqcheck.js', 'js/neck.js', 'js/tuning.js', 'js/settings.js', 'js/notation.js', 'js/sight.js', 'js/backing.js', 'js/rec.js', 'js/pieces.js', 'js/links.js', 'js/side.js', 'js/shapes.js', 'js/plan.js', 'js/rockplan.js', 'js/repertoire.js', 'js/why.js', 'js/remind.js', 'js/master.js', 'js/guide.js', 'js/sync.js', 'js/mock.js', 'js/slowdown.js', 'js/theoryq.js', 'js/fretgame.js', 'js/report.js', 'js/theoryhome.js', 'js/theorylessons.js', 'js/theorywrite.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

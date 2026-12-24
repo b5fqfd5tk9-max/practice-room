@@ -184,3 +184,24 @@ export const WRITING = {
     { title: 'Compose for an ensemble', marks: 20, task: 'Write a short passage for a named group of instruments.', check: ['Every part in range and correctly transposed', 'Texture varies', 'Directions and articulations suit each instrument'] },
   ],
 };
+
+// Sounds for the lessons: [caption, events]. Events are {t (seconds), m (MIDI note or chord), d (seconds)}.
+const run = (ms, step = 0.4, d = 0.38) => ms.map((m, i) => ({ t: i * step, m, d }));
+const chords = (cs, step = 1.1) => cs.map((m, i) => ({ t: i * step, m, d: 1 }));
+export const HEAR = {
+  notes: ['The five notes above: E G B D F', run([64, 67, 71, 74, 77], 0.6, 0.55)],
+  values: ['A semibreve, two minims, four crotchets, eight quavers (the same total time)', [{ t: 0, m: 60, d: 2.3 }, { t: 2.4, m: 62, d: 1.1 }, { t: 3.6, m: 62, d: 1.1 }, ...run([64, 64, 64, 64], 0.6, 0.5).map(e => ({ ...e, t: e.t + 4.8 })), ...run([65, 65, 65, 65, 65, 65, 65, 65], 0.3, 0.25).map(e => ({ ...e, t: e.t + 7.2 }))]],
+  time: ['2 time, then 3 time, then 6/8: listen for the strong first beat', [...[0, 1, 2, 3].map(i => ({ t: i * 0.5, m: i % 2 ? 60 : [48, 60], d: 0.4 })), ...[0, 1, 2, 3, 4, 5].map(i => ({ t: 2.4 + i * 0.5, m: i % 3 ? 60 : [48, 60], d: 0.4 })), ...[0, 1, 2, 3, 4, 5].map(i => ({ t: 5.8 + i * 0.25, m: i % 3 ? 67 : [55, 67], d: 0.22 }))]],
+  keys: ['A major, the key with three sharps', run([57, 59, 61, 62, 64, 66, 68, 69])],
+  scales: ['C major, then A natural, harmonic and melodic minor', [...run([60, 62, 64, 65, 67, 69, 71, 72], 0.3, 0.28), ...run([57, 59, 60, 62, 64, 65, 67, 69], 0.3, 0.28).map(e => ({ ...e, t: e.t + 2.8 })), ...run([57, 59, 60, 62, 64, 65, 68, 69], 0.3, 0.28).map(e => ({ ...e, t: e.t + 5.6 })), ...run([57, 59, 60, 62, 64, 66, 68, 69], 0.3, 0.28).map(e => ({ ...e, t: e.t + 8.4 }))]],
+  intervals: ['E up to B, apart and together: a perfect 5th', [{ t: 0, m: 64, d: 0.6 }, { t: 0.7, m: 71, d: 0.6 }, { t: 1.5, m: [64, 71], d: 1.2 }]],
+  chords: ['The tonic triad of C major, then chords IV, V and I', chords([[48, 60, 64, 67], [53, 60, 65, 69], [55, 59, 62, 67], [48, 60, 64, 67]])],
+  degrees: ['C major, with the tonic and dominant held longer', [{ t: 0, m: 60, d: 0.9 }, ...run([62, 64, 65], 0.4).map(e => ({ ...e, t: e.t + 1 })), { t: 2.2, m: 67, d: 0.9 }, ...run([69, 71, 72], 0.4).map(e => ({ ...e, t: e.t + 3.2 }))]],
+  transpose: ['A phrase, then the same a perfect 5th higher', [...run([60, 62, 64, 60], 0.4), ...run([67, 69, 71, 67], 0.4).map(e => ({ ...e, t: e.t + 2 }))]],
+  ornaments: ['A trill, then a turn, on D', [...run([74, 76, 74, 76, 74, 76, 74, 76, 74], 0.09, 0.09), ...run([76, 74, 72, 74], 0.13, 0.13).map(e => ({ ...e, t: e.t + 1.2 })), { t: 1.75, m: 74, d: 0.6 }]],
+  harmony: ['C major chord in root position, first inversion, second inversion (Ia, Ib, Ic)', chords([[48, 52, 55], [52, 55, 60], [43, 48, 52]])],
+  figured: ['5/3, then 6/3, then 6/4 above the bass C, E and G', chords([[48, 52, 55], [52, 55, 60], [55, 60, 64]])],
+  cadences: ['Perfect, plagal, imperfect and interrupted cadences in C major', chords([[55, 59, 62, 67], [48, 60, 64, 67], [41, 60, 65, 69], [48, 60, 64, 67], [48, 60, 64, 67], [43, 59, 62, 67], [43, 59, 62, 65], [45, 60, 64, 69]], 0.95)],
+  modulation: ['C major moving to G major (the dominant): listen for the F sharp', chords([[48, 60, 64, 67], [45, 60, 64, 69], [50, 57, 62, 66], [43, 59, 62, 67], [50, 57, 62, 66], [43, 55, 59, 67]])],
+  chromatic: ['In C minor: the Neapolitan 6th, then V and I', chords([[53, 61, 65, 68], [55, 59, 62, 67], [48, 60, 63, 67]])],
+};
