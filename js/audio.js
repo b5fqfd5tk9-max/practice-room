@@ -55,6 +55,7 @@ export const SOUNDS = {
   organ: [{ id: 'organ', name: 'Organ', dir: 'mk/drawbar_organ', lo: 36, hi: 88, step: 2 }],
   strings: [{ id: 'strings', name: 'Strings', dir: 'real/strings', keys: ['36_0', '36_1', '40_0', '40_1', '43_0', '43_1', '47_0', '47_1', '48_0', '48_1', '50_0', '50_1', '52_0', '52_1', '53_0', '53_1', '55_0', '55_1', '57_0', '57_1', '59_0', '59_1', '60_0', '60_1', '62_0', '62_1', '64_0', '64_1', '65_0', '65_1', '66_0', '66_1', '67_0', '67_1', '69_0', '69_1', '71_0', '71_1', '72_0', '72_1', '74_0', '74_1', '76_0', '76_1', '77_0', '77_1', '79_0', '79_1', '83_0', '83_1', '86_0', '86_1'], split: 0.15 }],
   upright: [{ id: 'upright', name: 'Upright bass', dir: 'real/upright', keys: ['28_0', '28_1', '30_0', '30_1', '31_0', '31_1', '34_0', '34_1', '36_0', '36_1', '38_0', '40_0', '40_1', '42_0', '44_0', '45_0', '49_0', '52_0', '56_0', '59_0'], split: 0.43 }],
+  horns: [{ id: 'horns', name: 'Horn section', dir: 'real/horns', keys: ['41_0', '41_1', '46_0', '46_1', '53_0', '53_1', '57_0', '57_1', '58_0', '58_1', '60_0', '60_1', '63_0', '63_1', '65_0', '65_1', '67_0', '67_1', '70_0', '70_1', '74_0', '74_1', '77_0', '77_1', '81_0', '81_1', '84_0', '84_1'], split: 0.15 }],
   synthbass: [{ id: 'synth', name: 'Synth bass', dir: 'mk/synth_bass_1', lo: 24, hi: 60, step: 2 }],
 };
 // Drum pieces and their loudness layers, each a list of alternate takes.
@@ -172,10 +173,10 @@ function amp() {
 // Output: each voice has its own tone shaping and a send to a small-room reverb, then a gentle limiter.
 let master = null, verb = null, post = null;
 const voiceBus = {};
-const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, epiano: 0.2, organ: 0.14, strings: 0.32, upright: 0.05, synthbass: 0.02, other: 0.1 };
+const SEND = { piano: 0.2, guitar: 0.16, bass: 0.03, drums: 0.07, epiano: 0.2, organ: 0.14, strings: 0.32, horns: 0.2, upright: 0.05, synthbass: 0.02, other: 0.1 };
 // Where each part sits, left (-1) to right (1); drum pieces are placed one by one in drum().
-const PAN = { piano: -0.22, epiano: -0.25, organ: -0.2, strings: 0, guitar: 0.28, bass: 0, upright: 0, synthbass: 0, drums: 0 };
-const RELEASE = { piano: 0.45, epiano: 0.4, organ: 0.06, strings: 0.6, guitar: 0.14, bass: 0.07, upright: 0.12, synthbass: 0.05 };
+const PAN = { piano: -0.22, epiano: -0.25, organ: -0.2, strings: 0, horns: 0.15, guitar: 0.28, bass: 0, upright: 0, synthbass: 0, drums: 0 };
+const RELEASE = { piano: 0.45, epiano: 0.4, organ: 0.06, strings: 0.6, horns: 0.08, guitar: 0.14, bass: 0.07, upright: 0.12, synthbass: 0.05 };
 
 function roomImpulse(a, secs = 1.4) {
   const len = Math.floor(a.sampleRate * secs);

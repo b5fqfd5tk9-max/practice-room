@@ -168,7 +168,9 @@ const GENRES = {
     const last = g.beats[g.beats.length - 1];
     if (last !== m) P.b(last.s + AND(last), '8', QL(last));
   } },
-  motown: { name: 'Soul / Motown', keys: 'piano', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 112, prog: '50s', gen(g, P) {
+  motown: { name: 'Motown', keys: 'piano', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 120, prog: '50s', gen(g, P) { GEN.motown(g, P); } },
+  soul: { name: 'Soul', keys: 'organ', gtr: 'clean', prefer: 'keys', bs: 'finger', meter: '4/4', bpm: 96, prog: 'reggae', gen(g, P) { GEN.motown(g, P); } },
+  oldmotown: { hidden: true, name: '', gen(g, P) {
     const LINE = ['R', null, '8', '5', '6', '5', '3', '5'];
     let n = 0;
     for (const b of g.beats) {
@@ -193,7 +195,7 @@ const GENRES = {
     if (b0.L >= 4) P.d(b0.s + 3, 'k');
     P.c(0, g.steps, { short: 0.98 });
   } },
-  funk: { name: 'Funk', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 100, prog: 'dorian', sev: 'dom', gen(g, P) {
+  funk: { name: 'Funk', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 108, prog: 'dorian', sev: 'dom', gen(g, P) {
     const n = g.beats.length, last = g.beats[n - 1];
     const at = (b, o) => b.s + Math.min(o, b.L - 1);
     for (const b of g.beats) {
@@ -208,14 +210,16 @@ const GENRES = {
     if (g.beats[1]) P.b(at(g.beats[1], 2), 'R', 1);
     if (n > 2) { P.b(at(last, 1), '8', 1); P.b(at(last, 2), 'b7', 1); }
   } },
-  disco: { name: 'Disco', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'synth', meter: '4/4', bpm: 120, prog: 'disco', fill: false, gen(g, P) {
+  disco: { name: 'Disco', keys: 'epiano', gtr: 'clean', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 112, prog: 'disco', sev: 'jazz', fill: false, gen(g, P) {
     for (const b of g.beats) {
-      P.d(b.s, 'kh'); P.d(b.s + AND(b), 'o');
+      P.d(b.s, 'k'); for (const o of ALL(b)) P.d(b.s + o, o === AND(b) ? 'o' : 'h');
       if (b.back) P.d(b.s, 'sp');
       Q(b).forEach((o, j) => P.b(b.s + o, j % 2 ? '8' : 'R', QL(b)));
-      P.c(b.s + AND(b), QL(b), { short: 0.6 });
+      P.c(b.s, b.L, { short: 0.9 });
     }
   } },
+  bluesrock: { name: 'Blues rock', keys: 'organ', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 92, prog: 'mixo', gen(g, P) { GENRES.rock.gen(g, P); } },
+  shred: { name: 'Shred (rock soloing)', keys: 'strings', gtr: 'drive', prefer: 'gtr', bs: 'pick', meter: '4/4', bpm: 132, prog: 'min3', gen(g, P) { GENRES.rock.gen(g, P); } },
   country: { name: 'Country (train beat)', keys: 'piano', gtr: 'steel', prefer: 'gtr', bs: 'finger', meter: '4/4', bpm: 110, prog: 'country', gen(g, P) {
     let j = 0;
     for (const b of g.beats) {
@@ -241,6 +245,124 @@ const GENRES = {
     P.c(0, g.steps, { add8: true, short: 0.97 });
   } },
 };
+
+const GEN = { motown: (g, P) => GENRES.oldmotown.gen(g, P) };
+
+// ---------- hand-written two-bar grooves, with feels ----------
+// Each feel is two bars on a grid of semiquavers (4/4: 16 a bar) or triplet quavers (12/8: 12 a bar). Spaces are ignored.
+// Drum lines: X loud, x normal, . soft (on the snare line a ghost note); on the hat line o is an open hat.
+// Drum names: k kick, s snare, h hat, d ride, r rim, t tambourine, p clap, x shaker, c crash.
+// bass: 'step tone length' items; ^ before the tone accents it, x is a dead (muted) note.
+// Extra tones for these lines: b3, 4, b5, 2, and L5, L6, L7 for the 5th, 6th and ♭7th below the root.
+// gtr, keys, horn and pad lines: C loud chord, c chord, m a muted scratch (guitar), n a high single note, a the next
+// note of an arpeggio, = holds the one before.
+const FEELS = {
+  disco: {
+    chic: { name: 'Chic-style (about 112)', bpm: 112, meter: '4/4',
+      k: 'X---X---X---X--- X---X---X---X---', s: '----X-------X--- ----X-------X--.', h: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o.',
+      bass: '0 ^R 2, 3 R 1, 4 8 2, 7 R 1, 8 R 2, 10 8 1, 11 R 1, 12 b7 2, 14 8 2, 16 ^R 2, 19 R 1, 20 8 2, 22 x 1, 24 5 2, 27 5 1, 28 b7 1, 29 8 1, 30 ap 2',
+      gtr: 'Cmmc mmcm Cmmc mcmc Cmmc mmcm Cmmc mCmc', keys: 'C=======--c===== C=======------c=', pad: 'C=============== C===============', horn: '---------------- ----------C--C--' },
+    philly: { name: 'Philly, strings and horns (about 124)', bpm: 124, meter: '4/4',
+      k: 'X---X---X---X--- X---X---X---X---', s: '----X-------X--- ----X-------X---', p: '----x-------x--- ----x-------x---', h: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o.', t: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 2, 2 8 2, 4 R 2, 6 8 2, 8 R 2, 10 8 2, 12 R 2, 14 8 2, 16 ^R 2, 18 8 2, 20 R 2, 22 8 2, 24 5 2, 26 6 2, 28 b7 2, 30 ap 2',
+      gtr: 'mmcm mmcm mmcm mmcm mmcm mmcm mmcm mmCm', keys: 'C=======C======= C=======C=======', pad: 'C=============== C===============', horn: 'C-----C---C----- ----------------' },
+  },
+  funk: {
+    jb: { name: 'Tight and sparse, James Brown style (about 108)', bpm: 108, meter: '4/4',
+      k: 'X------x--X----- X-x----x--X--x--', s: '-.--X-.-.-.-X-.- -.--X-.-.--.X-.X', h: 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.o.',
+      bass: '0 ^R 2, 3 x 1, 6 8 1, 7 b7 1, 10 R 1, 11 5 1, 14 R 1, 15 ap 1, 16 ^R 3, 22 8 1, 23 x 1, 24 b7 2, 27 5 1, 28 6 1, 29 b7 1, 30 8 2',
+      gtr: 'm-Cm mCmm m-Cm mCmm m-Cm mCmm mmCm Cm-m', keys: '------c-------c- ---c--c---------', horn: '---------------- ----------C--C-C' },
+    tower: { name: 'Busy, Tower of Power style (about 104)', bpm: 104, meter: '4/4',
+      k: 'X--x--X---X--x-- X--x--X-x-X---x-', s: '-.-.X.-.-.-.X.-. -.-.X.-.-..-X.X.', h: 'XxXxXxXxXxXxXxXx XxXxXxXxXxXxXxXo',
+      bass: '0 ^R 1, 2 x 1, 3 R 1, 5 8 1, 6 R 1, 8 b7 1, 9 8 1, 10 R 1, 11 x 1, 12 5 1, 13 6 1, 14 b7 1, 15 R 1, 16 ^R 1, 18 x 1, 19 R 1, 21 8 1, 22 b7 1, 23 5 1, 24 R 1, 26 L7 1, 27 R 1, 28 b3 1, 29 4 1, 30 b5 1, 31 5 1',
+      gtr: '-CmC -mC- mCmC -mCm -CmC -mC- mCmC -mCm', keys: 'c-c- -c-c -c-- c-c- c-c- -c-c -c-- c-c-', horn: '--------------C- C-C---C---C-C-C-' },
+  },
+  motown: {
+    motown: { name: 'Driving, with a busy bass (about 120)', bpm: 120, meter: '4/4',
+      k: 'X---x---X---x--- X---x---X---x---', s: 'x---X---x---X--- x---X---x---X---', t: 'x-x-X-x-x-x-X-x- x-x-X-x-x-x-X-x-', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 3, 3 R 1, 4 5 2, 6 6 2, 8 8 3, 11 8 1, 12 5 2, 14 ap 2, 16 ^R 2, 18 3 1, 19 x 1, 20 5 2, 22 6 1, 23 b7 1, 24 8 2, 26 5 1, 27 3 1, 28 R 2, 30 ap 2',
+      gtr: '----C-------C--- ----C-------C---', keys: 'c---c---c---c--- c---c---c---c---', horn: '---------------- --------C---C=--' },
+    stomp: { name: 'Four on the floor, stomps and claps (about 126)', bpm: 126, meter: '4/4',
+      k: 'X---X---X---X--- X---X---X---X---', s: '----X-------X--- ----X-------X---', p: '----X-------X--- ----X-------X---', t: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 2, 2 R 2, 4 5 2, 6 R 2, 8 8 2, 10 R 2, 12 5 2, 14 ap 2, 16 ^R 2, 18 R 2, 20 5 2, 22 6 2, 24 8 2, 26 6 2, 28 5 2, 30 ap 2',
+      gtr: '----C-------C--- ----C-------C---', keys: 'c-c-c-c-c-c-c-c- c-c-c-c-c-c-c-c-', horn: '---------------- ------------C---' },
+  },
+  soul: {
+    stax: { name: 'Memphis groove, Stax style (about 96)', bpm: 96, meter: '4/4', late: 0.018,
+      k: 'X-----X-X------- X-----X---X-----', s: '----X-------X--- ----X-------X---', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 4, 6 R 1, 8 5 3, 11 6 1, 12 8 2, 14 5 2, 16 ^R 4, 22 R 1, 24 5 2, 26 6 2, 28 b7 2, 30 ap 2',
+      gtr: '----C-------C--- ----C-----n-C-n-', keys: 'C=======C======= C=======--C=====', horn: '---------------- C=------C-C=----' },
+    ballad: { name: 'Soul ballad in 12/8 (about 58)', bpm: 58, meter: '12/8',
+      k: 'X-----X--X-- X-----X-----', s: '---X-----X-- ---X-----X-X', h: 'x..x..x..x.. x..x..x..x..',
+      bass: '0 ^R 5, 6 5 2, 8 6 1, 9 8 3, 12 ^R 6, 18 3 2, 20 4 1, 21 ap 3',
+      gtr: 'aaaaaaaaaaaa aaaaaaaaaaaa', keys: 'cccccccccccc cccccccccccc', pad: 'C=========== C===========' },
+    upbeat: { name: 'Upbeat soul, horns up front (about 120)', bpm: 120, meter: '4/4', late: 0.012,
+      k: 'X--x--X-X--x---- X--x--X-X-------', s: '----X-------X--- ----X-------X-.X', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', t: '----x-------x--- ----x-------x---',
+      bass: '0 ^R 2, 3 R 1, 6 5 1, 8 6 2, 11 b7 1, 12 8 2, 14 5 2, 16 ^R 2, 19 R 1, 22 3 1, 24 4 2, 26 b5 1, 27 5 1, 28 6 2, 30 ap 2',
+      gtr: '----C-------C--- ----C-------C---', keys: 'C=======C======= C=======C=======', horn: 'C--C------C----- C--C------C-C---' },
+  },
+  bluesrock: {
+    riff: { name: 'Heavy straight riff (about 92)', bpm: 92, meter: '4/4', unison: true,
+      k: 'X-----X-X--X---- X-----X-X-------', s: '----X-------X--- ----X-------X-XX', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', c: 'X--------------- ----------------',
+      bass: '0 ^R 3, 3 b3 1, 4 R 2, 6 4 1, 7 b5 1, 8 4 2, 10 b3 2, 12 R 4, 16 ^R 3, 19 b3 1, 20 R 2, 22 L7 2, 24 L5 4, 28 x 2, 30 L7 2',
+      gtr: 'C--------------- C---------------', keys: 'C=============== C===============' },
+    shuffle: { name: 'Blues-rock shuffle in 12/8 (about 100)', bpm: 100, meter: '12/8', unison: true,
+      k: 'X-----X----- X-----X--x--', s: '---X-----X-- ---X-----X.X', d: 'x-xx-xx-xx-x x-xx-xx-xx-x',
+      bass: '0 ^R 2, 2 R 1, 3 5 2, 5 5 1, 6 6 2, 8 6 1, 9 b7 2, 11 6 1, 12 ^R 2, 14 R 1, 15 5 2, 17 5 1, 18 6 2, 20 6 1, 21 5 2, 23 ap 1',
+      gtr: '------------ ------------', keys: 'C=========== C===========' },
+    halftime: { name: 'Half-time stomp, big drums (about 72)', bpm: 72, meter: '4/4', unison: true,
+      k: 'X------XX-----x- X------XX-x-----', s: '--------X------- --------X-----..', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-o-', c: 'X--------------- ----------------',
+      bass: '0 ^R 6, 6 b7 2, 8 R 4, 12 b3 2, 14 4 2, 16 ^R 6, 22 L7 2, 24 L5 4, 28 L7 2, 30 R 2',
+      gtr: 'C--------------- C---------------', keys: 'C=============== C===============' },
+  },
+  shred: {
+    drive: { name: 'Driving rock for soloing (about 132)', bpm: 132, meter: '4/4',
+      k: 'X-x---x-X-x---x- X-x---x-X-x-x-x-', s: '----X-------X--- ----X-------X---', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-', c: 'X--------------- ----------------',
+      bass: '0 ^R 2, 2 R 2, 4 R 2, 6 R 2, 8 R 2, 10 R 2, 12 R 2, 14 R 2, 16 ^R 2, 18 R 2, 20 R 2, 22 R 2, 24 R 2, 26 R 2, 28 8 2, 30 5 2',
+      gtr: 'C=======C======= C=======C=======', keys: 'C=============== C===============', pad: 'C=============== C===============' },
+    boogie: { name: 'Fast shuffle boogie in 12/8 (about 132)', bpm: 132, meter: '12/8', unison: true,
+      k: 'X--X--X--X-- X--X--X--X--', s: '---X-----X-- ---X-----X-X', d: 'x-xx-xx-xx-x x-xx-xx-xx-x',
+      bass: '0 ^R 2, 2 R 1, 3 5 2, 5 5 1, 6 6 2, 8 6 1, 9 5 2, 11 5 1, 12 ^R 2, 14 R 1, 15 5 2, 17 5 1, 18 6 2, 20 b7 1, 21 6 2, 23 5 1',
+      gtr: '------------ ------------', keys: 'C=========== C===========' },
+    ballad: { name: 'Melodic ballad (about 70)', bpm: 70, meter: '4/4',
+      k: 'X-------X-x----- X-------X-------', s: '----X-------X--- ----X-------X---', h: 'x-x-x-x-x-x-x-x- x-x-x-x-x-x-x-x-',
+      bass: '0 ^R 8, 8 5 4, 12 3 4, 16 ^R 8, 24 8 4, 28 5 4',
+      gtr: 'a-a-a-a-a-a-a-a- a-a-a-a-a-a-a-a-', keys: 'C=============== C===============', pad: 'C=============== C===============' },
+  },
+};
+const VEL = { X: 1, x: 0.78, '.': 0.5, o: 0.8, C: 1, c: 0.8, m: 0.55, n: 0.85, a: 0.7 };
+const clean = s => s.replace(/[\s|]/g, '');
+function feelOf(style, id) { const F = FEELS[style]; if (!F) return null; return F[id] || Object.values(F)[0]; }
+function compilePattern(g, P, F) {
+  P.len = g.steps * 2;
+  P.dv = {}; P.lines = { gtr: {}, keys: {}, horn: {}, pad: {} };
+  for (const d of 'kshdrtpxc') {
+    if (!F[d]) continue;
+    [...clean(F[d])].forEach((ch, s) => {
+      if (ch === '-') return;
+      let type = d, v = VEL[ch] ?? 0.78;
+      if (d === 'h' && ch === 'o') type = 'o';
+      if (d === 's' && ch === '.') { type = 'g'; v = 0.9; }
+      (P.dv[s] ||= []).push([type, v]);
+    });
+  }
+  for (const it of F.bass.split(',')) {
+    const [s, tok, len] = it.trim().split(/\s+/);
+    const acc = tok[0] === '^';
+    P.b(+s, acc ? tok.slice(1) : tok, +len, acc ? 1.12 : 1);
+  }
+  for (const line of ['gtr', 'keys', 'horn', 'pad']) {
+    if (!F[line]) continue;
+    const ch = [...clean(F[line])];
+    ch.forEach((c, s) => {
+      if (c === '-' || c === '=') return;
+      let len = 1;
+      while (ch[s + len] === '=') len++;
+      (P.lines[line][s] ||= []).push([len, { kind: c, v: VEL[c] ?? 0.8 }]);
+    });
+  }
+  P.feel = F;
+}
 
 // ---------- sounds ----------
 // keys and gtr: a genre's keyboard and guitar sounds; the instrument switch picks the family that is not yours.
@@ -364,6 +486,13 @@ function semis(tok, c) {
     case '6': return c.qual === 'm' ? 10 : 9;
     case '7': return c.iv[3] ?? 10;
     case 'b7': return 10;
+    case 'b3': return 3;
+    case '4': return 5;
+    case 'b5': return 6;
+    case '2': return 2;
+    case 'L5': return -5;
+    case 'L6': return c.qual === 'm' || c.qual === 'm7' ? -4 : -3;
+    case 'L7': return -2;
     default: return 0;
   }
 }
@@ -372,14 +501,14 @@ function semis(tok, c) {
 // [genre, progression]; the first is the main suggestion.
 const RECS = {
   major: [['pop', 'pop4'], ['ballad', '50s'], ['classical', 'cad'], ['jazz', '251']],
-  majpent: [['country', 'country'], ['rock', 'rock'], ['reggae', 'reggae'], ['motown', '50s']],
-  nminor: [['rock', 'min1'], ['ballad', 'min3'], ['disco', 'disco'], ['heavy', 'min3']],
+  majpent: [['motown', '50s'], ['country', 'country'], ['soul', 'reggae'], ['rock', 'rock']],
+  nminor: [['rock', 'min1'], ['shred', 'min3'], ['disco', 'disco'], ['ballad', 'min3']],
   hminor: [['bossa', 'andal'], ['classical', 'harm'], ['metal', 'andal']],
   mminor: [['jazz', 'mblues'], ['classical', 'harm'], ['bossa', 'harm']],
-  minpent: [['shuffle', 'blues'], ['funk', 'onem'], ['heavy', 'min3'], ['rock', 'min1']],
+  minpent: [['bluesrock', 'blues'], ['funk', 'onem'], ['shuffle', 'blues'], ['heavy', 'min3']],
   blues: [['shuffle', 'blues'], ['jazz', 'mblues'], ['funk', 'onem']],
   dorian: [['funk', 'dorian'], ['bossa', 'dorian'], ['rnb', 'dorian']],
-  mixo: [['rock', 'mixo'], ['funk', 'one'], ['shuffle', 'blues']],
+  mixo: [['bluesrock', 'mixo'], ['funk', 'one'], ['shred', 'mixo']],
 };
 const scaleName = id => (SCALES.find(s => s.id === id)?.name || id).toLowerCase().replace(' (up)', '');
 export const canJam = type => !!RECS[type];
@@ -398,6 +527,7 @@ function prefs() {
   if (!GENRES[p.style]) p.style = 'rock';
   if (!PROGS.some(x => x.id === p.prog)) p.prog = 'pop4';
   if (!METERS[p.meter]) p.meter = GENRES[p.style].meter;
+  if (FEELS[p.style] && !FEELS[p.style][p.feel]) p.feel = Object.keys(FEELS[p.style])[0];
   if (!TONICS.includes(p.tonic)) p.tonic = jamTonic(p.tonic) || 'A';
   if (!TONICS.includes(p.tonic)) p.tonic = 'A';
   if ('chordVoice' in p) { delete p.chordVoice; p.chordSound = 'auto'; }
@@ -409,14 +539,22 @@ function prefs() {
 
 const S = { on: false, timer: null, step: 0, next: 0 };
 
-function compile(style, meter) {
+function compile(style, meter, feel) {
   const g = grid(meter);
   const P = { drums: {}, bass: {}, comp: {}, alt: false };
   P.d = (s, h) => { P.drums[s] = (P.drums[s] || '') + h; };
-  P.b = (s, tok, len) => (P.bass[s] ||= []).push([tok, len]);
+  P.b = (s, tok, len, v = 1) => (P.bass[s] ||= []).push([tok, len, v]);
   P.c = (s, len, o = {}) => (P.comp[s] ||= []).push([len, o]);
-  GENRES[style].gen(g, P);
+  const F = feelOf(style, feel);
+  if (F && F.meter === meter) compilePattern(g, P, F);
+  else GENRES[style].gen(g, P);
   return { g, P };
+}
+// Chords high on the neck, as funk, soul and disco players use: 3rd at the bottom, with 7ths and 9ths.
+function topVoicing(c, tp) {
+  const ivs = { 7: [4, 10, 14], m7: [3, 10, 14], maj7: [4, 11, 14], m: [3, 7, 12], '': [4, 7, 12], dim: [3, 6, 12], hdim: [3, 6, 10] }[c.qual] || [4, 7, 12];
+  const r = (tp + c.off) % 12, low = 57 + (((r + ivs[0] - 57) % 12) + 12) % 12, root = low - ivs[0];
+  return ivs.map(x => root + x);
 }
 
 function tipText(p, prog) {
@@ -581,21 +719,21 @@ function drawMap(i = null, soon = false) {
       const nxx = S.chords[(j + 1) % S.chords.length];
       const rootBass = 33 + (((tp + x.off - 33) % 12) + 12) % 12;
       const notes = [];
-      for (let k = 0; k < g.steps; k++) for (const [tok] of P.bass[k] || []) {
+      for (let k = 0; k < (P.len || g.steps); k++) for (const [tok] of P.bass[k] || []) {
         let m;
         if (tok === 'ap') { const target = 33 + (((tp + nxx.off - 33) % 12) + 12) % 12; m = target - 1 >= rootBass - 2 ? target - 1 : target + 1; }
         else m = rootBass + semis(tok, x);
-        notes.push({ m, lab: beatLab(g.pos[k]), tok });
+        notes.push({ m, lab: (k >= g.steps && !notes.some(n => n.bar2) ? '| ' : '') + beatLab(g.pos[k % g.steps]), tok, bar2: k >= g.steps });
       }
       if (!notes.length) return { x, svg: '<p class="small">No bass part in this style.</p>' };
       const placed = placeRun(notes.map(n => n.m), 'bass');
       const svg = tab(names, placed, notes.map(n => n.lab));
-      const TOK = { ap: 'approach note', R: 'root', 8: 'octave', 10: '3rd up an octave', b7: '♭7', 3: '3rd', 5: '5th', 6: '6th', 7: '7th' };
+      const TOK = { ap: 'approach note', R: 'root', 8: 'octave', 10: '3rd up an octave', b7: '♭7', 3: '3rd', 5: '5th', 6: '6th', 7: '7th', x: 'dead note (muted)', b3: '♭3', 4: '4th', b5: '♭5 (blue note)', 2: '2nd', L5: '5th below', L6: '6th below', L7: '♭7 below' };
       const what = [...new Set(notes.map(n => TOK[n.tok] || n.tok))].join(', ');
       return { x, svg, what };
     });
     pic = `<div class="jbass">${cells.map(({ x, svg, what }) => `<div class="jcell ${c && x.name === c.name ? 'on' : nx && x.name === nx.name && nxt ? 'nx' : ''}"><b>${esc(x.name)}</b>${what ? `<small class="small">${esc(what)}</small>` : ''}<div class="jtab">${svg}</div></div>`).join('')}</div>`;
-    head = `The ${esc(GENRES[p.style].name)} bass line for one bar of each chord, as tab for bass, with the count above each note (1 e & a). Use “Hear the bass line” to listen first, slow the tempo down, then play it yourself.`;
+    head = `The ${esc(GENRES[p.style].name)} bass line for ${S.c.P.len ? 'two bars' : 'one bar'} of each chord, as tab for bass, with the count above each note (1 e & a). Use “Hear the bass line” to listen first, slow the tempo down, then play it yourself.`;
     body = `<div class="jpractice"><label>Hear the bass line <select id="j-demo">${[['off', 'Off'], ['once', 'First time round, then you'], ['always', 'All the way through']].map(([v, l]) => `<option value="${v}" ${v === (p.demo || 'off') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
   }
   if (view === 'recs') {
@@ -635,11 +773,14 @@ function draw() {
   const mode = prog.mode === 'minor' ? 'minor' : 'major';
   const chords = prog.chords.map(r => chordOf(r, p.tonic, prog.mode === 'blues' ? null : G.sev));
   $('j-key').innerHTML = TONICS.map(t => `<option ${t === p.tonic ? 'selected' : ''}>${t}</option>`).join('');
-  $('j-style').innerHTML = Object.entries(GENRES).map(([k, s]) => `<option value="${k}" ${k === p.style ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+  $('j-style').innerHTML = Object.entries(GENRES).filter(([, s]) => !s.hidden).map(([k, s]) => `<option value="${k}" ${k === p.style ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+  const FL = FEELS[p.style];
+  $('j-feel').closest('label').hidden = !FL;
+  if (FL) $('j-feel').innerHTML = Object.entries(FL).map(([k, f]) => `<option value="${k}" ${k === p.feel ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
   $('j-meter').innerHTML = Object.entries(METERS).map(([k, m]) => `<option value="${k}" ${k === p.meter ? 'selected' : ''}>${esc(m.label || k)}</option>`).join('');
   $('j-prog').innerHTML = PROGS.map(x => `<option value="${x.id}" ${x.id === p.prog ? 'selected' : ''}>${esc(x.name)}${x.mode === 'minor' ? ' (minor)' : ''}</option>`).join('');
   $('j-bpm').value = p.bpm; $('j-bpmv').textContent = p.bpm;
-  S.c = compile(p.style, p.meter);
+  S.c = compile(p.style, p.meter, p.feel);
   $('j-unit').textContent = S.c.g.compound ? 'dotted crotchets a minute' : 'crotchets a minute';
   for (const k of ['drums', 'bass', 'chords']) $('j-' + k).checked = p[k];
   $('j-drums').disabled = !!G.nodrums;
@@ -650,7 +791,7 @@ function draw() {
   $('j-bsound').innerHTML = opts(BASS_SOUNDS, p.bassSound, bi);
   $('j-chart').innerHTML = chords.map((c, i) => `<button class="jc ${S.hold === i ? 'hold' : ''}" data-i="${i}" aria-pressed="${S.hold === i}">${esc(c.name)}</button>`).join('');
   const keyName = prog.mode === 'blues' ? `${p.tonic} blues` : `${p.tonic} ${mode}`;
-  $('j-sum').textContent = `${G.name} · ${keyName} · ${prog.name} · ${p.meter}`;
+  $('j-sum').textContent = `${G.name}${FEELS[p.style] ? ` (${feelOf(p.style, p.feel).name.replace(/ \(.*/, '').toLowerCase()})` : ''} · ${keyName} · ${prog.name} · ${p.meter}`;
   $('j-rep').value = String(p.repeat || 1);
   $('j-early').checked = p.mapEarly !== false;
   holdTip();
@@ -660,6 +801,43 @@ function draw() {
 }
 
 // ---------- playing ----------
+const ARP = ['R', '5', '8', '10', '8', '5'];
+function playLines(F, P, kk, t, c, tp, stepDur, inRange, G, p, inst, pos) {
+  const C = chordInst(p, G), fam = C.fam;
+  const other = fam === 'gtr' ? 'keys' : 'gtr';
+  const jobs = [[fam, C, 1]];
+  // a bass player hears both the guitar and the keyboard parts; others hear the part they do not play
+  if (inst === 'bass') jobs.push([other, CHORD_SOUNDS[other === 'keys' ? G.keys : G.gtr], 0.75]);
+  jobs.push(['horn', { voice: 'horns', fam: 'horn' }, 1], ['pad', { voice: 'strings', fam: 'pad' }, 1]);
+  const heavy = /bluesrock|shred/.test(p.style);
+  if (S.vBar2 !== S.curBar || !S.keys) { S.vBar2 = S.curBar; S.keys = keysVoicing(c.iv.map(x => (tp + c.off + x) % 12), S.keys); }
+  for (const [line, I, lv] of jobs) {
+    for (const [len, o] of P.lines[line][kk] || []) {
+      const at = t + jit(line === 'pad' ? 20 : 8), v = o.v * lv * (0.9 + Math.random() * 0.15);
+      const dur = len > 1 ? len * stepDur * 0.95 : stepDur * (o.kind === 'm' ? 0.4 : 0.9);
+      const play = (ms, gain, gap = 0, d = dur) => ms.forEach((m, i) => tone(midiToFreq(m), { voice: I.voice, sound: I.sound, when: at + i * gap, dur: Math.max(0.04, d - i * gap), gain: gain * v }));
+      if (o.kind === 'a') { S.arp = ((S.arp ?? -1) + 1) % ARP.length; play([inRange(52, c.off) + semis(ARP[S.arp], c)], 0.2, 0, stepDur * 2.5); continue; }
+      if (line === 'horn') {
+        const tb = inRange(46, c.off), a = inRange(60, c.off + c.iv[1]), b = a + ((((c.off + c.iv[2] + tp) - a) % 12) + 12) % 12, top = b + (((tp + c.off - b) % 12) + 12) % 12 || b + 12;
+        play([tb, a, b, top], 0.14, 0, len > 1 ? dur : 0.24);
+        continue;
+      }
+      if (line === 'pad') { play(S.keys.map(m => m + 12), 0.07, 0); continue; }
+      if (I.fam === 'gtr') {
+        if (heavy) { const r = inRange(40, c.off); play([r, r + 7, r + 12], 0.15, 0.006); continue; }
+        const top = topVoicing(c, tp);
+        if (o.kind === 'm') { play(top, 0.05, 0.003, 0.035); continue; }
+        if (o.kind === 'n') { play([top[0] + 12, top[top.length - 1]], 0.1, 0.05, stepDur * 1.6); continue; }
+        const down = pos.o % 2 === 0;
+        play(down ? top : [...top].reverse(), 0.11, 0.007 + Math.random() * 0.003);
+      } else {
+        if (o.kind === 'm' || o.kind === 'n') continue;
+        play(S.keys, I.voice === 'strings' ? 0.11 : I.voice === 'organ' ? 0.1 : 0.14, I.voice === 'piano' ? 0.004 : 0);
+      }
+    }
+  }
+}
+
 function schedule() {
   const a = audio();
   const p = prefs();
@@ -673,6 +851,7 @@ function schedule() {
     const k = ((S.step % g.steps) + g.steps) % g.steps;
     const bar = Math.floor(S.step / g.steps);
     const pos = g.pos[k];
+    const L2 = P.len || g.steps, kk = ((S.step % L2) + L2) % L2, F = P.feel;
     if (pos.L === 4) { // swing: off-beat quavers late, towards a triplet
       if (G.swing && pos.o === 2) t += (G.swing * stepDur * 2) / 3;
       if (G.swing && pos.o === 3) t += (G.swing * stepDur) / 3;
@@ -689,7 +868,13 @@ function schedule() {
         // a short snare fill on the last beat of each phrase
         const phrase = (n >= 4 ? n : 4) * (S.hold != null ? 1 : p.repeat || 1);
         const fill = G.fill !== false && (bar + 1) % phrase === 0 && pos.i === g.beats.length - 1;
-        if (fill) drum('s', t + jit(3), 0.5 + (0.5 * pos.o) / Math.max(1, pos.L - 1));
+        if (fill && !F) drum('s', t + jit(3), 0.5 + (0.5 * pos.o) / Math.max(1, pos.L - 1));
+        if (F && fill && pos.o % 2 === 0 && g.steps === 16) drum(pos.o ? 's' : 'k', t + jit(3), 0.6 + 0.12 * pos.o);
+        for (const [h, v] of P.dv?.[kk] || []) {
+          if (F && fill && 'hsgo'.includes(h)) continue;
+          const late = (h === 's' || h === 'g' || h === 'p') && F.late ? F.late : 0;
+          drum(h, t + late + jit(h === 'k' ? 2 : 5), v * (0.9 + Math.random() * 0.14));
+        }
         for (const h of P.drums[k] || '') {
           if (fill && 'hsgrodx'.includes(h)) continue;
           if (h === 'h') drum('h', t + jit(4), (strong ? 0.9 : 0.6) * (0.88 + Math.random() * 0.2));
@@ -704,18 +889,29 @@ function schedule() {
         if (k === 0 && bar % ((n === 1 ? 4 : n) * (p.repeat || 1)) === 0 && !G.nodrums) drum('c', t, 0.6);
       }
       const demo = p.demo === 'always' || (p.demo === 'once' && bar < n * (p.repeat || 1));
-      if (p.bass || demo) for (let [tok, len] of P.bass[k] || []) {
+      const B = bassInst(p, G);
+      const inst = data.prefs.instrument;
+      if (p.bass || demo) for (let [tok, len, v = 1] of P.bass[kk] || []) {
         if (P.alt && bar % 2) tok = tok === 'R' ? '5' : tok === '5' ? 'R' : tok;
         let m;
         if (tok === 'ap') {
           const target = inRange(33, nx.off);
           m = target - 1 >= rootBass - 2 ? target - 1 : target + 1;
-        } else m = rootBass + semis(tok, c);
-        const B = bassInst(p, G);
-        const acc = pos.o === 0 ? 1.06 : 0.94;
-        tone(midiToFreq(m + (B.up || 0)), { voice: B.voice, sound: B.sound, when: t + jit(6), dur: len * stepDur * 0.9, gain: (B.gain || 0.42) * acc * (0.92 + Math.random() * 0.12), line: B.up ? null : 'jam-bass' });
+        } else m = rootBass + semis(tok === 'x' ? 'R' : tok, c);
+        const dead = tok === 'x';
+        const acc = (F ? v : 1) * (pos.o === 0 ? 1.06 : 0.94);
+        const bt = t + jit(F ? 8 : 6);
+        tone(midiToFreq(m + (B.up || 0)), { voice: B.voice, sound: B.sound, when: bt, dur: dead ? 0.05 : len * stepDur * (F ? 0.82 : 0.9), gain: (B.gain || 0.42) * acc * (dead ? 0.4 : 1) * (0.92 + Math.random() * 0.12), line: B.up ? null : 'jam-bass' });
+        // riffs: the guitar doubles the bass an octave up, as a power chord on the strong notes
+        if (F?.unison && p.chords && inst !== 'guitar') {
+          const GS = CHORD_SOUNDS[G.gtr];
+          const ns = dead ? [m + 12] : v > 1 ? [m + 12, m + 19, m + 24] : [m + 12, m + 19];
+          ns.forEach((n, i) => tone(midiToFreq(n), { voice: GS.voice, sound: GS.sound, when: bt + i * 0.004, dur: dead ? 0.05 : len * stepDur * 0.85, gain: (dead ? 0.05 : 0.11) * (F ? v : 1) }));
+        }
       }
-      if (p.chords && P.comp[k]) {
+      S.curBar = bar;
+      if (p.chords && F) playLines(F, P, kk, t, c, tp, stepDur, inRange, G, p, inst, pos);
+      if (p.chords && !F && P.comp[k]) {
         const C = chordInst(p, G);
         if (S.vBar !== bar) { // a new bar: work out this chord's voicing once
           S.vBar = bar;
@@ -768,7 +964,14 @@ async function start() {
   const p = prefs();
   const G = GENRES[p.style];
   const C = chordInst(p, G), B = bassInst(p, G);
-  await Promise.all([soundReady(B.voice, B.sound), soundReady(C.voice, C.sound), soundReady('drums')]);
+  const F = feelOf(p.style, p.feel), extra = [];
+  if (F) {
+    if (F.horn) extra.push(soundReady('horns'));
+    if (F.pad) extra.push(soundReady('strings'));
+    const o = CHORD_SOUNDS[C.fam === 'gtr' ? G.keys : G.gtr];
+    if (data.prefs.instrument === 'bass' || F.unison) extra.push(soundReady(o.voice, o.sound), soundReady(CHORD_SOUNDS[G.gtr].voice, CHORD_SOUNDS[G.gtr].sound));
+  }
+  await Promise.all([soundReady(B.voice, B.sound), soundReady(C.voice, C.sound), soundReady('drums'), ...extra]);
   S.keys = null; S.vBar = null;
   const a = audio();
   draw();
@@ -814,7 +1017,8 @@ export function initBacking() {
     const id = e.target.id;
     const v = e.target.value;
     if (id === 'j-key') restart(() => { p.tonic = v; });
-    else if (id === 'j-style') restart(() => { p.style = v; const G = GENRES[v]; p.bpm = G.bpm; p.meter = G.meter; p.prog = G.prog; });
+    else if (id === 'j-style') restart(() => { p.style = v; const G = GENRES[v]; p.bpm = G.bpm; p.meter = G.meter; p.prog = G.prog; const F = feelOf(v); if (F) { p.feel = Object.keys(FEELS[v])[0]; p.bpm = F.bpm; p.meter = F.meter; } });
+    else if (id === 'j-feel') restart(() => { p.feel = v; const F = feelOf(p.style, v); p.bpm = F.bpm; p.meter = F.meter; });
     else if (id === 'j-meter') restart(() => { p.meter = v; });
     else if (id === 'j-prog') restart(() => { p.prog = v; });
     else if (id === 'j-scale') { p.mapScale = v; save(); drawMap(S.on ? S.mapBar ?? null : null); }
