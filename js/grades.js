@@ -16,7 +16,7 @@ import { renderSight, leaveSight, renderRhythm, leaveRhythm } from './sight.js';
 import { renderPieces } from './pieces.js';
 import { renderPlan } from './plan.js';
 import { renderMock, leaveMock } from './mock.js';
-import { renderTheory } from './theoryq.js';
+import { renderTheory, TOPICS as THT } from './theoryq.js';
 import { positions, wholeNeck, degreeOf, degreeClass, runPcs, fretFinger, runFingers, pianoFingers } from './shapes.js';
 import { parseNote as pn, LETTERS } from './music.js';
 import { mark, record, stateLine, isDue } from './master.js';
@@ -773,7 +773,7 @@ export function weakSpots(i) {
   if (th && th.stats) {
     const TN = { notes: 'Note names', keys: 'Key signatures', intervals: 'Intervals', values: 'Note values', time: 'Time signatures', terms: 'Terms and signs', degrees: 'Scale degrees', chords: 'Chords and cadences' };
     const w = Object.entries(th.stats).filter(([k, s]) => k.startsWith(`${th.grade}:`) && s.n >= 5).map(([k, s]) => [k.split(':')[1], s.ok / s.n]).sort((a, b) => a[1] - b[1])[0];
-    if (w && w[1] < 0.75) out.push({ key: 'theory', t: `Theory: ten questions on ${TN[w[0]].toLowerCase()} (${Math.round(w[1] * 100)}% so far)`, why: `Grade ${th.grade} theory`, link: 'theory' });
+    if (w && w[1] < 0.75) out.push({ key: 'theory', t: `Theory: ten questions on ${(THT[w[0]]?.[0] || w[0]).toLowerCase()} (${Math.round(w[1] * 100)}% so far)`, why: `Grade ${th.grade} theory`, link: 'theory' });
   }
   // 6. aural: the test with the most recent wrong answers
   const au = auralWeak(i, g);

@@ -7,6 +7,7 @@ import { allProgress, securedSince } from './grades.js';
 import { TESTS } from './aural.js';
 import { lately } from './master.js';
 import { openSheet } from './ui.js';
+import { TOPICS as THT } from './theoryq.js';
 
 const STAGES = ['Learning the notes', 'Putting it together', 'Up to speed', 'Performance ready'];
 const TN = { notes: 'Note names', keys: 'Key signatures', intervals: 'Intervals', values: 'Note values', time: 'Time signatures', terms: 'Terms and signs', degrees: 'Scale degrees', chords: 'Chords and cadences' };
@@ -41,10 +42,11 @@ function build() {
     H.push(`<h3>${esc(i.name)}, ${esc(GRADE_NAMES[id][g])}</h3><table class="rep">${rows.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`);
     T.push('', `${i.name}, ${GRADE_NAMES[id][g]}`, ...rows.map(([a, b]) => `${a}: ${b}`));
   }
+  const thMin = ses.filter(s => s.inst === 'theory').reduce((a, s) => a + s.min, 0);
   const th = data.theory;
   if (th?.stats) {
-    const list = Object.entries(th.stats).filter(([k]) => k.startsWith(`${th.grade}:`)).map(([k, s]) => `${TN[k.split(':')[1]] || k} ${Math.round((100 * s.ok) / s.n)}%`);
-    if (list.length) { H.push(`<h3>Theory, Grade ${th.grade}</h3><p>${esc(list.join('; '))}</p>`); T.push('', `Theory, Grade ${th.grade}: ${list.join('; ')}`); }
+    const list = Object.entries(th.stats).filter(([k]) => k.startsWith(`${th.grade}:`)).map(([k, s]) => `${THT[k.split(':')[1]]?.[0] || k} ${Math.round((100 * s.ok) / s.n)}%`);
+    if (list.length) { H.push(`<h3>Theory, Grade ${th.grade}</h3><p>${thMin ? `${hm(thMin)} this week. ` : ''}${esc(list.join('; '))}</p>`); T.push('', `Theory, Grade ${th.grade}: ${thMin ? `${hm(thMin)} this week. ` : ''}${list.join('; ')}`); }
   }
   const notes = ses.filter(s => s.note);
   if (notes.length) { H.push(`<h3>Notes from practice</h3><ul>${notes.map(s => `<li>${esc(nice(s.day))}: ${esc(s.note)}</li>`).join('')}</ul>`); T.push('', 'Notes from practice', ...notes.map(s => `${nice(s.day)}: ${s.note}`)); }

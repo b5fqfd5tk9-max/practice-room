@@ -119,7 +119,7 @@ srv.listen(0, async () => {
     },
 
     async pages() {
-      const V = ['today', 'tech/scales', 'tech/chords', 'mus/reading', 'exam/mock', 'mus/theory', 'exam/plan', 'exam/pieces', 'tech', 'mus', 'mus/aural', 'tools', 'settings'];
+      const V = ['today', 'tech/scales', 'tech/chords', 'mus/reading', 'exam/mock', 'mus/theory', 'exam/plan', 'exam/pieces', 'tech', 'mus', 'mus/aural', 'mus/neck', 'theory/home', 'theory/learn', 'theory/practice', 'theory/mock', 'theory/plan', 'tools', 'settings'];
       await Promise.all([[320, 640, 'dark'], [390, 844, 'light'], [1360, 850, 'light']].map(async ([w, h, c]) => {
         const p = await open('', { w, h, c }); let wide = [];
         for (const v of V) { await p.goto(base + '#' + v); await p.waitForTimeout(120); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(v); if (shots && /scales|settings|aural|reading/.test(v)) await p.screenshot({ path: `${shots}/pr-${w}-${v.replace('/', '-')}.png`, fullPage: v === 'settings' }); }

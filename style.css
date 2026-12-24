@@ -994,3 +994,39 @@ body.guided .top { padding-top: 12px; }
   body.printing .printonly { display: block; white-space: pre-wrap; }
   body.printing .sheet-body { max-height: none !important; overflow: visible !important; }
 }
+
+/* Theory section */
+.c-theory { background: #e0b043; }
+#v-theory { display: grid; gap: 14px; }
+#v-theory[hidden] { display: none; }
+.thbanner { background: var(--brand-dark, #14213d); color: #fff; border-radius: var(--radius); padding: 16px 20px; display: grid; gap: 2px; background-image: linear-gradient(120deg, #14213d 55%, #2b3a63); }
+.thbanner b { font-size: 26px; }
+.thbanner span { color: #e0b043; font-weight: 600; }
+.thbanner small { color: #e8e3d6; font-size: 15px; }
+.thgrid { display: grid; gap: 14px; }
+@media (min-width: 1024px) { .thgrid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } }
+.thgrade { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.thtoday, .thlessons, .thmocks, .thwrong { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.thtoday li, .thlessons li { display: grid; gap: 2px; }
+.thtoday small, .thlessons small, .thmocks small { color: var(--muted); }
+.thlessons em { color: var(--accent); font-style: normal; font-size: 14px; }
+.thstats li button.golink { text-align: left; padding-left: 0; }
+.lesson ul { padding-left: 1.2em; display: grid; gap: 6px; }
+.lesson li.newg em { color: var(--accent); font-style: normal; font-weight: 600; }
+.lesson .tip { background: var(--paper); border-left: 4px solid var(--brand); padding: 8px 12px; border-radius: 6px; }
+.lexample .tstave { max-width: 380px; }
+.tstave .stlab { font: 600 13px var(--font, system-ui); fill: var(--ink); }
+.thopts.long { grid-template-columns: minmax(0, 1fr); }
+.thopts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.mkbar { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 15px; flex-wrap: wrap; }
+.wtask { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.wtask h3 small { color: var(--muted); font-weight: 400; }
+.wcheck { list-style: none; padding: 0; display: grid; gap: 6px; }
+.wtask input[type=number] { width: 5em; }
+.thweeks { padding-left: 1.4em; display: grid; gap: 8px; }
+.thweeks li.now b { color: var(--accent); }
+.thwrong li { border-top: 1px solid var(--line); padding-top: 8px; }
+.wcheck label { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; color: var(--ink); }
+.wcheck input[type=checkbox] { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; }
+.wtask > label { display: flex; align-items: center; gap: 8px; }
+.thstats li button.golink { border: 0; background: none; padding: 0; min-height: 0; text-align: left; font-weight: 600; color: var(--accent); }

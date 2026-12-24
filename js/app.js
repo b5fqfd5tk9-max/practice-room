@@ -13,6 +13,7 @@ import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings, reminderDue } from './settings.js';
 import { initRemind, renderRemind, checkRemind } from './remind.js';
 import { renderFretGame, leaveFretGame } from './fretgame.js';
+import { renderTheoryHome, leaveTheoryHome, takeArg } from './theoryhome.js';
 import { initSlow, stopSlow, renderSlow } from './slowdown.js';
 import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
@@ -22,18 +23,19 @@ import * as Sync from './sync.js';
 import { adopt } from './master.js';
 
 const $ = id => document.getElementById(id);
-const VIEWS = ['today', 'grades', 'aural', 'explore', 'tools', 'settings'];
+const VIEWS = ['today', 'grades', 'aural', 'explore', 'tools', 'settings', 'theory'];
 // The five tabs. Each page is [id, label, view, section]: the views underneath are unchanged.
 const TABS = {
   today: { name: 'Today' },
   exam: { name: 'Exam', pages: [['plan', 'Plan', 'grades', 'plan'], ['pieces', 'Pieces', 'grades', 'pieces'], ['mock', 'Mock exam', 'grades', 'quiz']] },
   tech: { name: 'Technique', pages: [['scales', 'Scales', 'grades', 'tech'], ['chords', 'Chords', 'grades', 'chords'], ['ref', 'Reference', 'explore', 'chords']] },
-  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['theory', 'Theory', 'grades', 'theory'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano'], ['neck', 'Fretboard', 'explore', 'neck']] },
+  mus: { name: 'Musicianship', pages: [['reading', 'Reading', 'grades', 'reading'], ['aural', 'Aural', 'aural'], ['keys', 'Keyboard', 'explore', 'piano'], ['neck', 'Fretboard', 'explore', 'neck']] },
+  theory: { name: 'Theory', pages: [['home', 'Today', 'theory', 'home'], ['learn', 'Lessons', 'theory', 'learn'], ['practice', 'Practice', 'theory', 'practice'], ['mock', 'Mock paper', 'theory', 'mock'], ['plan', 'Plan', 'theory', 'plan']] },
   tools: { name: 'Tools', pages: [['metronome', 'Metronome', 'tools', 'metronome'], ['tuner', 'Tuner', 'tools', 'tuner'], ['backing', 'Jam', 'tools', 'backing'], ['record', 'Record', 'tools', 'record'], ['slow', 'Slow down', 'tools', 'slow']] },
   settings: { name: 'Settings' },
 };
 // Old addresses (bookmarks, the home screen icon) still work.
-const ALIAS = { practice: 'today', grades: 'tech/scales', aural: 'mus/aural', explore: 'tech/ref' };
+const ALIAS = { 'mus/theory': 'theory/practice', practice: 'today', grades: 'tech/scales', aural: 'mus/aural', explore: 'tech/ref' };
 const lastPage = {};
 const sub = { explore: 'chords', tools: 'metronome' };
 let current = null, currentKey = null;
@@ -96,6 +98,7 @@ function leave(name) {
   if (name === 'tools') { stopTuner(); stopBacking(); stopRec(); stopSlow(); }
   if (name === 'grades') leaveGrades();
   if (name === 'aural') leaveAural();
+  if (name === 'theory') leaveTheoryHome();
 }
 
 function showSub(view, v) {
@@ -125,12 +128,15 @@ function showSub(view, v) {
 // The instrument switch in the header: one instrument for the whole app.
 function renderInstSwitch() {
   const cur = data.prefs.instrument;
+  const onTheory = current === 'theory';
   $('inst-sw').innerHTML = INSTRUMENTS.map(i => {
     const g = GRADE_NAMES[i.id][data.grades[i.id] ?? 1].replace('Debut / ', '');
-    return `<button data-v="${i.id}" data-label="${i.name} · ${g}" aria-pressed="${i.id === cur}"><b>${i.name}</b><small>${g}</small></button>`;
-  }).join('');
+    return `<button data-v="${i.id}" data-label="${i.name} · ${g}" aria-pressed="${!onTheory && i.id === cur}"><b>${i.name}</b><small>${g}</small></button>`;
+  }).join('') + `<button data-v="theory" data-label="Theory · Grade ${data.theory?.grade || Math.max(1, Math.min(5, data.grades.piano ?? 1))}" aria-pressed="${onTheory}"><b>Theory</b><small>Grade ${data.theory?.grade || Math.max(1, Math.min(5, data.grades.piano ?? 1))}</small></button>`;
 }
 function setInstrument(v) {
+  if (v === 'theory') { goTo('theory/home'); return; }
+  if (current === 'theory') { data.prefs.instrument = data.prefs.gInst = v; save(); currentKey = null; goTo('today'); return; }
   if (data.prefs.instrument !== v) $('p-inst').querySelector(`[data-v="${v}"]`)?.click();
   data.prefs.instrument = data.prefs.gInst = v;
   save();
@@ -185,6 +191,7 @@ function route() {
   if (view === 'today') { renderPractice(); renderGradeCards(); }
   if (view === 'grades') { if (changed || gradesSec() !== sec) showSec(sec); else renderGrades(); }
   if (view === 'aural') renderAural();
+  if (view === 'theory') renderTheoryHome(sec, takeArg());
   if (view === 'explore') showSub('explore', sec);
   if (view === 'tools') showSub('tools', sec);
   if (view === 'settings') { renderSettings(); renderRemind(); fillSounds(); }
@@ -248,6 +255,7 @@ function goTo(key) {
 addEventListener('practice-go', ({ detail: t }) => {
   const inst = t.inst;
   if (inst && inst !== data.prefs.instrument) setInstrument(inst);
+  if (t.v === 'theory' || (t.v === 'grades' && t.sec === 'theory')) return goTo('theory/' + (t.sub || 'practice'));
   if (t.v === 'grades') {
     if (gotoGrades(t, inst, () => goTo(pageFor('grades', gradesSec())))) return;
     // Not in this grade: show the scale in the Reference page instead.

@@ -11,7 +11,8 @@ const $ = id => document.getElementById(id);
 let tick = null;
 let toastFn = () => {};
 
-const instName = id => INSTRUMENTS.find(i => i.id === id)?.name ?? id;
+const SUBJ = [...INSTRUMENTS, { id: 'theory', name: 'Theory' }];
+const instName = id => SUBJ.find(i => i.id === id)?.name ?? id;
 const fmt = s => {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = Math.floor(s % 60);
   return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
@@ -101,7 +102,7 @@ function renderWeek() {
   const max = Math.max(30, ...per.map(p => p.total));
   const today = dayKey();
   $('p-week').innerHTML = per.map(p => `<div class="day ${p.k === today ? 'today' : ''}">
-      <div class="stack" title="${p.total} minutes">${INSTRUMENTS.map(i => p.by[i.id] ? `<i class="c-${i.id}" style="height:${(p.by[i.id] / max) * 100}%"></i>` : '').join('')}</div>
+      <div class="stack" title="${p.total} minutes">${SUBJ.map(i => p.by[i.id] ? `<i class="c-${i.id}" style="height:${(p.by[i.id] / max) * 100}%"></i>` : '').join('')}</div>
       <em>${p.total || ''}</em>
       <small>${p.d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</small>
     </div>`).join('');
@@ -112,7 +113,7 @@ function renderWeek() {
   $('p-stats').innerHTML = `<div><b>${weekMin}</b><span>minutes this week</span></div>
     <div><b>${per.filter(p => p.total).length}</b><span>days practised</span></div>
     <div><b>${streak()}</b><span>day streak</span></div>`;
-  $('p-legend').innerHTML = INSTRUMENTS.map(i => `<span><i class="c-${i.id}"></i>${i.name} ${byInst[i.id] || 0} min</span>`).join('');
+  $('p-legend').innerHTML = SUBJ.filter(i => i.id !== 'theory' || byInst.theory).map(i => `<span><i class="c-${i.id}"></i>${i.name} ${byInst[i.id] || 0} min</span>`).join('');
   const s = streak();
   $('subtitle').textContent = s ? `${s} day streak` : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
