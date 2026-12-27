@@ -12,3 +12,7 @@
 ## Today's session
 
 `js/guide.js` chooses what to practise (`build`), opens each part, keeps the time and logs it. Order: checks that are due, slips, scales passed once, new ones; then reading and listening; then the piece left longest. With an exam plan it uses that day's parts (`planParts`) and ticks them. `data.guide` is the session in progress and stays on the device. Test: `node tests/check.js guide`.
+
+## Text sizes
+
+Text uses the sizes at the top of `style.css` (`--t14`, `--t17`), named by their size on a phone. From 1024 px wide they are smaller, to match Sì and Tak (14 px text, 13 px notes). Drawings, symbols and the figures read while playing (clock, tempo, tuner, Jam chords) keep fixed sizes.
