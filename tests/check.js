@@ -128,13 +128,14 @@ srv.listen(0, async () => {
     },
 
     async sync() {
-      const G = { 'reminders.json': null }, b64 = s => Buffer.from(s).toString('base64'); let hits = 0, priv = true;
+      const G = { 'reminders.json': null }, b64 = s => Buffer.from(s).toString('base64'); let hits = 0, priv = true, clash = null, lostPut = 0;
       const dev = async (seed, day) => {
         const p = await open('settings', { seed, day });
         await p.context().route('https://api.github.com/**', r => {
           const q = r.request(), f = new URL(q.url()).pathname.split('/contents/')[1], J = (s, o) => r.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(o) }); hits++;
           if (q.method() === 'OPTIONS') return J(200, {}); if (q.headers().authorization !== 'Bearer good') return J(401, {}); if (!f) return J(200, { private: priv });
           const sha = s => require('crypto').createHash('sha1').update(s).digest('hex');
+          if (q.method() === 'PUT' && lostPut) { lostPut--; return r.abort(); } if (q.method() === 'PUT' && clash) { const g = clash; clash = null; g(); }
           if (q.method() === 'PUT') { const y = JSON.parse(q.postData()), t = Buffer.from(y.content, 'base64').toString(); if ((G[f] ? sha(G[f]) : undefined) !== y.sha) return J(409, {}); G[f] = t; return J(200, {}); }
           return G[f] ? J(200, { sha: sha(G[f]), encoding: 'base64', size: G[f].length, content: b64(G[f]) }) : J(404, {});
         });
@@ -154,6 +155,11 @@ srv.listen(0, async () => {
       await Promise.all([now(A), now(B)]); await now(A); await now(B); await now(A); ok(await ids(A) === 'a1,b2' && await ids(B) === 'a1,b2' && (await saved(B)).tests.q.b === 1, 'a deletion, an addition and a test result all travel');
       const n = hits; await now(A); ok(hits === n + 1 || hits === n + 2, 'nothing is sent when nothing is new');
       const was = G['practice-progress.json']; G['practice-progress.json'] = '{broken'; await now(A); ok(/damaged/.test(await A.innerText('#ln-msg')) && await ids(A) === 'a1,b2' && G['practice-progress.json'] === '{broken', 'a damaged file changes nothing'); G['practice-progress.json'] = was; await now(A);
+      // running totals: neither a save that another device beats nor one that is cut off may count the other's answers twice
+      const F = 'practice-progress.json', other = n => { const d = JSON.parse(G[F]); d.data.aural = { ...d.data.aural, heard: (d.data.aural.heard || 0) + n }; G[F] = JSON.stringify(d); }, mine = n => A.evaluate(async n => { const { data, save } = await import('./js/store.js'); data.aural.heard = (data.aural.heard || 0) + n; save(); }, n), sum = async () => (await saved(A)).aural.heard;
+      other(5); await mine(3); clash = () => other(2); await now(A); ok(await sum() === 10 && JSON.parse(G[F]).data.aural.heard === 10, 'totals add up when another device saves first: ' + await sum());
+      other(5); await mine(1); lostPut = 1; await now(A); await now(A); ok(await sum() === 16 && JSON.parse(G[F]).data.aural.heard === 16, 'and when a save is cut off: ' + await sum());
+      const seenBefore = await sum(); await A.evaluate(() => { const i = document.createElement('input'); i.id = 'busy'; document.body.append(i); i.focus(); }); other(4); await now(A); ok(await sum() === seenBefore, 'nothing changes while something is being typed'); await A.evaluate(() => document.querySelector('#busy').remove()); await now(A); ok(await sum() === seenBefore + 4, 'and it arrives afterwards');
       if (shots) await A.locator('#ln-card').screenshot({ path: shots + '/pr-linked.png' });
       // the reminder joins Sì's list by itself on a linked device
       const kp = await A.evaluate(async () => { const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']); return { priv: await crypto.subtle.exportKey('jwk', k.privateKey) }; });
