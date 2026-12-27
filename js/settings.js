@@ -28,8 +28,8 @@ function ics(time, days) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const rule = days === 'weekdays' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : days === 'weekends' ? 'FREQ=WEEKLY;BYDAY=SA,SU' : 'FREQ=DAILY';
   const url = location.origin + location.pathname;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Practice room//EN', 'BEGIN:VEVENT', `UID:practice-reminder-${Date.now()}@practice-room`, `DTSTAMP:${stamp}`,
-    `DTSTART:${ymd}T${h}${m}00`, 'DURATION:PT30M', `RRULE:${rule}`, 'SUMMARY:Practice time', `DESCRIPTION:Open Practice room: ${url}`, `URL:${url}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Da Capo//EN', 'BEGIN:VEVENT', `UID:practice-reminder-${Date.now()}@practice-room`, `DTSTAMP:${stamp}`,
+    `DTSTART:${ymd}T${h}${m}00`, 'DURATION:PT30M', `RRULE:${rule}`, 'SUMMARY:Practice time', `DESCRIPTION:Open Da Capo: ${url}`, `URL:${url}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Practice time', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 async function addReminder() {

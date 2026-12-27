@@ -1056,3 +1056,84 @@ button.hear { min-height: 44px; }
 .tstave .bline.right { stroke: var(--good); }
 .wanswer { display: block; margin: 6px 0; }
 .wanswer .tstave { cursor: default; height: 130px; }
+
+/* ---------- On a computer: the look shared with Sì and Tak ----------
+   Same typeface, coloured menu, name banner, rounded cards and buttons, in this app's own navy and gold. Phones and tablets under 1024 px are untouched. */
+@font-face { font-family: 'Josefin Sans'; src: url(fonts/josefin-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@media (min-width: 1024px) {
+  :root {
+    --side: 200px; --radius: 12px; --round: 18px;
+    --font: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Calibri, 'Segoe UI', sans-serif; --serif: var(--font);
+    --bg: light-dark(#ffffff, #0d1322); --card: light-dark(#ffffff, #151e34); --paper: light-dark(#eff2f8, #1d2843);
+    --line: light-dark(#d8dde8, #2d3a59); --edge: light-dark(#727d95, #7684a6);
+    --nav: light-dark(#14213d, #0a1226); --nav-on: light-dark(#ffffff, #e8ecf6);
+    --shadow: 0 1px 2px light-dark(rgb(20 33 61 / 0.05), rgb(0 0 0 / 0.35)), 0 5px 16px light-dark(rgb(20 33 61 / 0.06), rgb(0 0 0 / 0.25));
+  }
+  body { line-height: 1.5; }
+  h1, h2, h3 { font-weight: 700; }
+  /* Menu */
+  .tabs { background: var(--nav); border-right: 0; padding: 0 12px 16px; gap: 3px; }
+  .tabs .brand { display: block; margin: 0 -12px 16px; padding: 22px 20px 0; background: var(--card); color: var(--ink); }
+  .brand b { display: block; font: 700 38px/1 'Josefin Sans', Futura, 'Century Gothic', sans-serif; letter-spacing: -0.02em; white-space: nowrap; color: light-dark(#14213d, #f1d58d); }
+  .brand span { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; color: light-dark(#14213d, #f1d58d); white-space: nowrap; }
+  .brand::after { content: ""; display: block; height: 7px; margin: 14px -20px 0; background: linear-gradient(90deg, light-dark(#2f4778, #2f4778) 33.4%, light-dark(#ffffff, #dfe4ee) 33.4% 66.6%, #d9a22e 66.6%); }
+  .tabs a { min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px; color: #fff; }
+  .tabs a svg { width: 18px; height: 18px; }
+  .tabs a:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .tabs a[aria-current=page], :root:not([data-theme=light]) .tabs a[aria-current=page] { background: var(--nav-on); color: #14213d; font-weight: 700; }
+  .tabs a:focus-visible, .side-group button:focus-visible { outline-color: #f1d58d; }
+  .side-group h3 { color: #c3cce0; margin-left: 14px; }
+  .side-group button { color: #fff; border: 0; border-radius: 999px; padding: 0 14px; font-size: 14px; min-height: 34px; }
+  .side-group button:hover { background: rgb(255 255 255 / 0.1); }
+  .side-group button[aria-pressed=true] { background: rgb(255 255 255 / 0.16); border: 0; color: #f1d58d; font-weight: 700; }
+  .side-set { border-top: 0; border-radius: 999px !important; padding-top: 0 !important; }
+  /* Page heading: on the page, not in a band */
+  .top { background: none; color: var(--ink); padding: 26px 40px 0 calc(var(--side) + 40px); }
+  .top h1 { font-size: 26px; }
+  .top h1::after { width: 6px; height: 6px; margin-left: 3px; vertical-align: 0; }
+  .top p { color: var(--muted); opacity: 1; }
+  main { padding-top: 16px; }
+  .top > * { position: relative; }
+  /* Cards, buttons and fields */
+  .card { border-radius: var(--round); box-shadow: var(--shadow); padding: 18px 20px; }
+  .plpic { margin: -18px -20px 2px; border-radius: var(--round) var(--round) 0 0; }
+  .thbanner { border-radius: var(--round); }
+  button.primary, button.big, .filebtn, .golink, .key, .chip, .round, .btns button { border-radius: 999px; }
+  button.primary, .filebtn.primary { background: var(--brand); font-weight: 700; padding-inline: 20px; }
+  .metro .btns { justify-content: center; }
+  button.big { flex: 0 1 auto; min-height: 40px; font-size: 14px; padding-inline: 24px; }
+  .btns button:not(.primary), .filebtn:not(.primary) { border: 1.5px solid var(--ink); }
+  .golink { justify-self: start; }
+  .seg { border-radius: 999px; padding: 3px; } .seg button { border-radius: 999px; }
+  .seg button[aria-pressed=true] { background: light-dark(#14213d, #e8ecf6); color: light-dark(#fff, #14213d); }
+  input:not([type=range]):not([type=checkbox]), select, textarea { background: var(--card); border-color: var(--edge); }
+  /* Today: words on the left, picture on the right, a final bar line between */
+  .banner { height: 190px; border-radius: var(--round); border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+  .banner img { left: 44%; width: 56%; }
+  .banner::after { inset: 0 auto 0 calc(44% - 10px); width: 10px; background: linear-gradient(90deg, #d9a22e 2px, var(--card) 2px 5px, #d9a22e 5px); }
+  .banner.nopic::after { display: none; }
+  .bantext { left: 28px; right: 58%; top: 0; bottom: 0; align-content: center; gap: 3px; }
+  .bantext, .bantext * { text-shadow: none; }
+  .bantext b { font-size: 32px; color: light-dark(#14213d, #f1d58d); }
+  .bantext span { color: var(--accent); }
+  .bantext small, .banprog { opacity: 1; color: var(--muted); }
+  .banprog i { background: linear-gradient(90deg, var(--brand) var(--w), var(--line) var(--w)); }
+  .timer { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .timer .clock { color: light-dark(#14213d, #f1d58d); }
+  .timer select { background: var(--card); color: var(--ink); border: 1px solid var(--edge); }
+  .timer button:not(.primary) { color: var(--ink); background: none; }
+  .stack { background: var(--paper); }
+  #v-theory .card + .card { margin-top: 14px; }
+  .thgrid > .card + .card { margin-top: 0 !important; }
+  .thlessons { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px 20px; }
+  .timer .row > span { color: var(--muted); }
+  #p-weekcard { border-radius: var(--round) var(--round) 0 0; } #p-logcard { border-radius: 0 0 var(--round) var(--round); }
+}
+/* With a mouse, smaller buttons, as in Sì and Tak. */
+@media (min-width: 1024px) and (pointer: fine) {
+  button, select, input:not([type=range]):not([type=checkbox]), .filebtn, .seg button { min-height: 36px; padding-block: 5px; }
+  .seg button, .seg.small button { min-height: 32px; }
+  .key, .golink, .chg { min-height: 32px; }
+  .tog, .plblocks label { min-height: 36px; } .checks label { min-height: 40px; padding-block: 5px; }
+  .round { min-height: 40px; padding: 0; } .thopts button { min-height: 42px; } .info { min-height: 0; padding: 0; } .linkish { min-height: 0; padding: 0; }
+}

@@ -1,4 +1,6 @@
-# Practice room: notes for working on this site
+# Da Capo (called Practice room until version 52): notes for working on this site
+
+The repository, the web address, the storage keys (`practice-room...`), the cache names, `practice-progress.json` and `app: 'practice'` keep the old name: changing them would lose saved progress or break installed copies.
 
 - Static, no build step, ES modules, served from `main` by GitHub Pages. Bump `CACHE` in `sw.js` at every release and add new files to its list.
 - Nothing becomes secure by ticking a box: `js/master.js` decides, from the microphone check or a chord test, on two different days, and brings items back for a check. Do not add self-declared mastery.
@@ -16,3 +18,7 @@
 ## Text sizes
 
 Text uses the sizes at the top of `style.css` (`--t14`, `--t17`), named by their size on a phone. From 1024 px wide they are smaller, to match Sì and Tak (14 px text, 13 px notes). Drawings, symbols and the figures read while playing (clock, tempo, tuner, Jam chords) keep fixed sizes.
+
+## Look on a computer
+
+From 1024 px wide the app shares its design with Sì and Tak (end of `style.css`): Gill Sans, a coloured menu under a name banner in Josefin Sans, white rounded cards and rounded buttons, in navy and gold. Phones keep the Outfit look. `node tools/icons.js` draws the icon. A new icon needs a new `?v=` in `manifest.webmanifest` and `index.html`, or installed copies never notice it.

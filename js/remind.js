@@ -57,7 +57,7 @@ function draw(msg) {
   $('mr-give').hidden = $('mr-copy').hidden = linked();
   $('mr-quiet').textContent = linked() ? 'It stays quiet if you have already logged practice that day.' : 'It comes every morning; once this device is linked it stays quiet when you have already practised.';
   $('mr-copy').textContent = S?.copied ? 'Copy the code again' : 'Copy the code';
-  $('mr-msg').textContent = msg ?? (!can() ? (phone() ? 'On an iPhone or iPad this only works when Practice room is on the Home Screen and opened from there.' : 'This browser cannot show notifications.')
+  $('mr-msg').textContent = msg ?? (!can() ? (phone() ? 'On an iPhone or iPad this only works when Da Capo is on the Home Screen and opened from there.' : 'This browser cannot show notifications.')
     : !on ? '' : linked() ? 'On for this device.' : S.copied ? 'On. Settings in Sì shows whether each reminder was delivered.' : 'One step left: give the code to Sì.');
 }
 
@@ -65,10 +65,10 @@ async function turnOn() {
   $('mr-on').disabled = true;
   try {
     const p = await Notification.requestPermission();   // first, while the tap still counts
-    if (p !== 'granted') throw new Error(`Notifications are not allowed for Practice room. Allow them in the settings of ${phone() ? 'your phone, under Notifications,' : 'your browser'} and try again.`);
+    if (p !== 'granted') throw new Error(`Notifications are not allowed for Da Capo. Allow them in the settings of ${phone() ? 'your phone, under Notifications,' : 'your browser'} and try again.`);
     const reg = await subscribe();
     await register();
-    await reg.showNotification('Practice room', { body: 'This is how a reminder will look.', icon: 'icons/icon-192.png', tag: 'reminder' });
+    await reg.showNotification('Da Capo', { body: 'This is how a reminder will look.', icon: 'icons/icon-192.png', tag: 'reminder' });
     draw();
   } catch (e) { draw(e.kind || e.name === 'Error' ? e.message : 'This device could not be registered for notifications. Try again later.'); }
   $('mr-on').disabled = false;
@@ -79,7 +79,7 @@ async function turnOff() {
   try { if (linked()) { await edit(LIST, f => { if (!f?.devices?.[me()]) return null; const devices = { ...f.devices }; delete devices[me()]; return { ...f, devices }; }); left = true; } } catch (e) { return draw(e.message); }
   try { const s = await (await worker()).pushManager.getSubscription(); await s?.unsubscribe(); } catch { /* already gone */ }
   S = S && { id: S.id, keys: S.keys }; keep();   // the same name next time, so that a new code replaces the old one in Sì
-  draw(left ? 'Off on this device.' : 'Off on this device. In Sì, under Settings, you can also remove Practice room from the list.');
+  draw(left ? 'Off on this device.' : 'Off on this device. In Sì, under Settings, you can also remove Da Capo from the list.');
 }
 
 async function copy() {

@@ -364,7 +364,7 @@ export function initPractice(toast) {
   $('p-share').addEventListener('click', async () => {
     const file = new File([JSON.stringify(data, null, 1)], `practice-backup-${dayKey()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Practice room backup' }); msg('Shared. On the other device, use Restore from file.'); } catch { msg(''); }
+      try { await navigator.share({ files: [file], title: 'Da Capo backup' }); msg('Shared. On the other device, use Restore from file.'); } catch { msg(''); }
     } else $('p-backup').click();
   });
 

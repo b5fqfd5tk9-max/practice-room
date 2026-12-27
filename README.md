@@ -1,4 +1,4 @@
-# Practice room
+# Da Capo (called Practice room until version 52)
 
 A graded practice app for piano, guitar and bass. It runs in Safari on iPhone and can be added to the home screen, where it works offline.
 
