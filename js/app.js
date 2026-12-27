@@ -21,6 +21,7 @@ import { midiToFreq } from './theory.js';
 import { initSide, syncSide } from './side.js';
 import * as Sync from './sync.js';
 import { adopt } from './master.js';
+import { initFit } from './fit.js';
 
 const $ = id => document.getElementById(id);
 const VIEWS = ['today', 'grades', 'aural', 'explore', 'tools', 'settings', 'theory'];
@@ -201,6 +202,7 @@ function route() {
 
 initSheet();
 initSide();
+initFit();
 initPractice(toast);
 initPiano();
 initChords();

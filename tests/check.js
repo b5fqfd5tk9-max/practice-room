@@ -118,6 +118,35 @@ srv.listen(0, async () => {
       }));
     },
 
+    // on a computer nothing scrolls (js/fit.js): each page, each instrument, with sheets and folds open and answers given
+    async fit() {
+      const V = ['today', 'tech/scales', 'tech/chords', 'tech/ref', 'mus/reading', 'mus/aural', 'mus/neck', 'mus/keys', 'exam/plan', 'exam/pieces', 'exam/mock', 'theory/home', 'theory/learn', 'theory/practice', 'tools/backing', 'tools/tuner', 'tools/metronome', 'tools/record', 'tools/slow', 'settings'];
+      const DO = { 'today': ['#p-logcard summary', '#p-report'], 'tech/scales': ['.trow .key[data-r]'], 'tech/chords': ['.trow .key[data-cr]'], 'mus/reading': ['#r-ans [data-midi]', '#g-rsub [data-v=sight]', '#g-rsub [data-v=rhythm]'], 'tools/backing': ['#j-set summary'], 'mus/neck': ['#fg-go'] };
+      const day = '2026-03-02', sessions = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, day: `2026-02-${String(28 - i).padStart(2, 0)}`, at: '10:00', inst: ['bass', 'piano', 'guitar'][i % 3], min: 15, focus: 'Technique', note: 'Scales and a piece' }));
+      const jobs = [[2046, 1010], [1440, 800], [1280, 720]].flatMap(([w, h]) => ['piano', 'guitar', 'bass'].map(i => [w, h, i])), over = p => p.evaluate(() => {
+        const o = [], D = document.documentElement; if (D.scrollHeight > innerHeight + 1) o.push('down'); if (D.scrollWidth > innerWidth + 1) o.push('across');
+        for (const e of document.querySelectorAll('main, main *, .tabs, .sheet, .sheet *')) if (e.getClientRects().length && !e.closest('svg, textarea') && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2) o.push(e.id || e.className);
+        return o.join();
+      });
+      await Promise.all([0, 1, 2].map(async k => { for (const [w, h, i] of jobs.filter((_, n) => n % 3 === k)) {
+        const p = await open('', { w, h, day: day + 'T10:00:00', seed: { prefs: { instrument: i, gInst: i, readFreeOn: true }, grades: { piano: 2, guitar: 5, bass: 1 }, sessions } }), out = [];
+        const look = async n => { await p.waitForTimeout(90); const o = await over(p); if (o) out.push(`${n}: ${o}`); };
+        for (const v of V) {
+          await p.goto(base + '#' + v); await look(v);
+          for (const q of DO[v] || []) { const l = p.locator(q).first(); if (await l.count() && await l.isVisible()) { const box = () => p.evaluate(() => Math.round(document.querySelector('#r-ans svg')?.getBoundingClientRect().height)), was = await box(); if (/midi/.test(q)) await l.dispatchEvent('pointerdown'); else await l.click(); if (/midi/.test(q)) { await p.waitForTimeout(90); const d = Math.abs(await box() - was); if (d > 12) out.push(`the board changes size by ${d} after an answer`); if (!/[1-9]/.test(await p.innerText('.tally'))) out.push('the answer did not count'); } await look(v + ' ' + q); } }
+          if (await p.locator('.sheet-close').isVisible()) await p.click('.sheet-close');
+        }
+        ok(!out.length, `${w} x ${h} ${i}: nothing scrolls ${out.join('; ')}`); await p.context().close();
+      } }));
+      const p = await open('settings', { w: 1280, h: 720 }), pg = '#pager-page', at = () => p.innerText(pg + ' span'); await p.waitForSelector(pg + ':not([hidden])');
+      const n = +(await at()).match(/of (\d+)/)[1], seen = () => p.evaluate(() => [...document.querySelectorAll('#v-settings button, #v-settings input:not([type=file]), #v-settings select')].map((e, k) => [k, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight).map(x => x[0]));
+      const all = await p.evaluate(() => [...document.querySelectorAll('#v-settings button, #v-settings input:not([type=file]), #v-settings select')].filter(e => e.getClientRects().length).length), found = new Set(await seen());
+      for (let k = 1; k < n; k++) { await p.click(pg + ' [data-pg="1"]'); await p.waitForTimeout(80); (await seen()).forEach(x => found.add(x)); }
+      ok(found.size === all, `every setting can be reached: ${found.size} of ${all}`); ok(await at() === `Page ${n} of ${n}` && await p.isDisabled(pg + ' [data-pg="1"]'), 'the last page is the last');
+      await p.keyboard.press('PageUp'); ok(await at() === `Page ${n - 1} of ${n}`, 'the keys turn the page too');
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); ok(await p.evaluate(() => !document.querySelector('.fit, .flow') && document.documentElement.scrollHeight > innerHeight), 'a narrow window scrolls as before');
+    },
+
     async pages() {
       const V = ['today', 'tech/scales', 'tech/chords', 'mus/reading', 'exam/mock', 'mus/theory', 'exam/plan', 'exam/pieces', 'tech', 'mus', 'mus/aural', 'mus/neck', 'theory/home', 'theory/learn', 'theory/practice', 'theory/mock', 'theory/plan', 'tools', 'settings'];
       await Promise.all([[320, 640, 'dark'], [390, 844, 'light'], [1360, 850, 'light']].map(async ([w, h, c]) => {

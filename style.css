@@ -1137,3 +1137,104 @@ button.hear { min-height: 44px; }
   .tog, .plblocks label { min-height: 36px; } .checks label { min-height: 40px; padding-block: 5px; }
   .round { min-height: 40px; padding: 0; } .thopts button { min-height: 42px; } .info { min-height: 0; padding: 0; } .linkish { min-height: 0; padding: 0; }
 }
+
+/* ---------- On a computer nothing scrolls (js/fit.js) ----------
+   .fit is on the page; .flow is a part laid out in columns, whose further columns are the next page; .long is a card taller than the window. */
+#t-flow { display: contents; }
+.pager { display: none; }
+.off { display: none !important; }
+.fit .pager:not([hidden]) { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.fit .pager button { width: 32px; min-height: 32px; padding: 0; border-radius: 999px; font-size: 18px; line-height: 1; }
+.fit .top { flex-wrap: nowrap; padding-top: 18px; }
+.fit .top #subtitle { margin-left: auto; }
+.fit .top .pager { order: 3; margin: -6px 0 -6px 12px; }
+.fit #log-pg:not([hidden]) { justify-content: flex-end; }
+.fit main { padding: 12px 40px 0; }
+.fit :is(.scroll, .kbwrap, .fgboard, .jmappic, .scorewrap) svg { min-width: 0 !important; width: 100%; }
+.fit :is(.scroll, .kbwrap, .fgboard, .jmappic) { overflow: hidden; }
+.fit #p-logcard .log { max-height: none; overflow: visible; }
+.fit .plpic { display: none; }
+.fit .tapzone { min-height: 64px; margin-top: 4px; }
+.fit .flow { position: relative; display: block !important; columns: var(--n, 2); column-gap: 16px; column-fill: auto; height: var(--h); overflow: hidden; max-width: none; }
+.fit .flow > * { break-inside: avoid; margin: 0 0 14px !important; }
+.fit .flow > .long { break-inside: auto; display: block; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.fit .flow > .long > * + * { margin-top: 10px; }
+.fit .flow :is(li, p, h2, h3, h4, label, summary, tr, svg, .btns, .optrow, .chips, .band) { break-inside: avoid; }
+.fit .flow :is(h2, h3) { break-after: avoid; }
+.fit .card.flow { height: auto; box-sizing: content-box; width: auto; }
+.fit .card.flow { height: var(--h); }
+/* Sheets: the panel at the side, or the whole window when there is a lot to show */
+.fit .sheet.full { left: var(--side); right: 0; margin: 0; max-width: none; top: 0; bottom: 0; width: auto; max-height: none; transform: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+.fit body.guided .sheet.full { top: 58px; max-height: none; }
+.fit .sheet .pager { position: absolute; top: 14px; right: 64px; z-index: 1; }
+.fit .sheet.full :is(#it, .sheet-body:not(:has(#it, .report))) { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 8px 28px; align-items: center; }
+.fit .sheet.full :is(#it, .sheet-body:not(:has(#it, .report))) > * { margin-block: 0; }
+.fit .sheet.full :is(.trow-h, .scroll, .shapes, .seqgrid, .strip, #ch-test) { grid-column: 1 / -1; }
+/* Reading: the settings beside the note, not above it */
+.fit .drill:has(#r-q) { grid-template-columns: minmax(300px, 1.6fr) minmax(240px, 1fr); column-gap: 32px; align-items: center; }
+.fit .drill:has(#r-q) > * { grid-column: 1; }
+.fit .drill:has(#r-q) > p.left { grid-column: 1 / -1; }
+.fit #r-q { grid-column: 2 !important; grid-row: 2 / span 4; min-height: 0; }
+.fit #r-fb { grid-column: 2 !important; grid-row: 6; }
+.fit .drill:has(#r-q) > .tally { grid-row: 6 / span 2; }
+.fit #r-weak:empty { display: none; }
+.fit .drill:has(#r-q) .seg, .fit #r-free .seg { justify-self: start; }
+/* Today: the picture, then three columns */
+.fit #v-today { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.fit #v-today .banner { height: 132px; flex: none; }
+.fit #t-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; align-items: start; grid-template-areas: "u r t" "u r w" "u l w"; grid-template-rows: auto auto 1fr; }
+.fit #t-flow:has(#p-plancard:not([hidden])) { grid-template-areas: "u x t" "u r t" "u r w" "l r w"; grid-template-rows: auto auto auto 1fr; }
+.fit #p-weekcard { border-radius: var(--round); }
+.fit #p-logcard { margin-top: 0; border-radius: var(--round); border-top: 1px solid var(--line); }
+/* Today's session already says what each part is; the plan itself is under Exam */
+.fit #p-plancard .plblocks { display: block; }
+.fit #p-plancard :is(.pldetail, .golinks) { display: none; }
+.fit #t-flow .checks label { min-height: 32px; padding-block: 3px; }
+.fit #t-flow .checks .golinks { padding: 0 0 6px 36px; }
+.fit #t-flow .gsteps li { padding-block: 6px; }
+.fit #t-flow .log li { padding: 5px 0; }
+.fit #p-logcard .small { display: none; }
+/* The grade, tuning and sound on one row */
+.fit .ghead { padding-block: 10px; row-gap: 6px; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); }
+.fit .ghead > :is(#g-tun) { grid-column: 2; }
+.fit #g-tun .tuningrow { display: inline-flex; margin: 0 20px 0 0; vertical-align: middle; }
+.fit #g-tun:empty { display: none; }
+.fit #g-body > :is(#g-plan, #g-mock, #g-rbody, #g-pieces, #g-theory) { grid-column: 1 / -1; min-width: 0; }
+@media (max-height: 900px) {
+  .fit #v-today .banner { height: 92px; } .fit .bantext { gap: 0; } .fit .bantext b { font-size: 22px; } .fit .bantext small { display: none; }
+  .fit .timer .clock { font-size: 44px; } .fit #t-flow .card { padding: 14px 18px; gap: 8px; } .fit .week { height: 72px; }
+}
+.fit body.sheet-open .ghead { grid-template-columns: minmax(0, 1fr); }
+.fit body.sheet-open .ghead > :is(#g-tun, #g-src) { grid-column: 1; }
+.fit .btns .linkish { border: 0; background: none; box-shadow: none; }
+.fit .flow :is(details, .plsum, .field) { break-inside: avoid; }
+.fit .flow > .long > h2 + * { margin-top: 6px !important; }
+.fit .card.flow { column-gap: 44px; }
+.fit .flow .plest > .bar { break-after: avoid; }
+.fit .flow .plest { break-inside: avoid; }
+.fit #v-settings { min-width: 0; }
+@media (min-width: 1024px) and (max-height: 900px) {
+  .fit .tabs .brand { margin-bottom: 8px; padding-top: 14px; }
+  .fit .tabs a { min-height: 32px; }
+  .fit .tabs .side-ctx { gap: 8px; margin-top: 8px; }
+  .fit .side-group { gap: 0; }
+  .fit .side-group button { min-height: 28px; }
+  .fit .drill:has(#r-q) { padding-block: 12px; row-gap: 6px; }
+  .fit .drill:has(#r-q) > * { margin-block: 0; }
+}
+.fit .flow > .drill:has(#r-q) { display: block; }
+.fit .flow > .drill:has(#r-q) > p.left { display: none; }
+.fit .flow > .drill:has(#r-q) > * + * { margin-top: 8px; }
+.fit .wanswer { overflow: hidden; }
+.fit .wanswer svg { min-width: 0 !important; width: 100%; }
+.fit .sheet.full :is(#it, .sheet-body:not(:has(#it, .report))) { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.fit .sheet.full :is(.chiprow, .seqchips, .tempo) { grid-column: span 2; }
+.fit #g-tun .tuningrow { display: flex; flex-wrap: nowrap; }
+.fit body:not(.sheet-open) #g-tun .tuningrow label { flex: 0 1 auto; min-width: 0; }
+.fit #g-tun .tuningrow select { min-width: 0; }
+.fit body.sheet-open #g-tun .tuningrow { flex-wrap: wrap; }
+.fit .sheet.full label.optrow { grid-column: span 2; }
+.fit .sheet.full .optrow > span:first-child { min-width: 44px; }
+.fit .sheet.full .optrow { flex-wrap: nowrap; }
+.fit .band.on :is(span, small) { color: inherit; }
+.fit #g-tun .tuningrow .capo select { min-width: 78px; }
