@@ -2,24 +2,25 @@
 import { initPractice, renderPractice } from './practice.js';
 import { initPiano, leavePiano, openPiano } from './piano.js';
 import { initChords, gotoExplore } from './chords.js';
-import { initMetronome, setMetronome } from './metronome.js';
+import { initMetronome, setMetronome, metronomeOn } from './metronome.js';
 import { initTuner, stopTuner, refreshTuner, tunerFor } from './tuner.js';
 import { initGrades, renderGrades, leaveGrades, allProgress, gotoGrades, showSec, gradesSec } from './grades.js';
 import { initAural, renderAural, leaveAural } from './aural.js';
-import { initSheet, closeSheet, segSet, segOn } from './ui.js';
+import { initSheet, closeSheet, segSet, segOn, isPlaying } from './ui.js';
 import { data, save, INSTRUMENTS } from './store.js';
-import { SOUNDS, soundFor, setSound, preload, soundReady, tone } from './audio.js';
+import { SOUNDS, soundFor, setSound, preload, soundReady, tone, micOn } from './audio.js';
 import { GRADE_NAMES } from './syllabus.js';
 import { initSettings, renderSettings, reminderDue } from './settings.js';
 import { initRemind, renderRemind, checkRemind } from './remind.js';
 import { renderFretGame, leaveFretGame } from './fretgame.js';
 import { renderTheoryHome, leaveTheoryHome, takeArg } from './theoryhome.js';
-import { initSlow, stopSlow, renderSlow } from './slowdown.js';
-import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows } from './backing.js';
+import { initSlow, stopSlow, renderSlow, slowOn } from './slowdown.js';
+import { initBacking, stopBacking, refreshBacking, setJam, jamFollow, jamFollows, jamOn } from './backing.js';
 import { initRecorder, renderRecorder, stopRec } from './rec.js';
 import { midiToFreq } from './theory.js';
 import { initSide, syncSide } from './side.js';
 import * as Sync from './sync.js';
+import '../shared/update.js';
 import { adopt } from './master.js';
 import { initFit } from './fit.js';
 
@@ -299,7 +300,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { leavePiano(); stopTuner(); stopBacking(); stopRec(); leaveAural(); closeSheet(); }
 });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+// The "Update ready" button waits for anything that is open, sounding or listening. Away from Today and Settings it also waits
+// for a quiet minute, and a mock exam or paper is never interrupted.
+const playing = idle => {
+  const at = location.hash.slice(1) || 'today';
+  return !$('sheet').hidden || !!data.timer || document.body.classList.contains('guided') || micOn() || isPlaying() || metronomeOn() || jamOn() || slowOn()
+    || /\/mock$/.test(at) || (!['today', 'settings'].includes(at) && !idle(60));
+};
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) {
+  UpdateReady({ busy: playing });
   checkRemind(toast);
 }

@@ -1139,6 +1139,7 @@ async function start() {
   S.timer = setInterval(schedule, 25);
 }
 
+export const jamOn = () => S.on;
 export function stopBacking() {
   if (S.rec) stopJamRec();
   if (!S.on) return;

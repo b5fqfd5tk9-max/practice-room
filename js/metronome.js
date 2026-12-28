@@ -87,6 +87,7 @@ export function setMetronome({ bpm, back }) {
   drawDots();
 }
 
+export const metronomeOn = () => S.running;
 export function stopMetronome() {
   S.running = false;
   clearInterval(S.timer);

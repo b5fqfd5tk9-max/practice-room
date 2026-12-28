@@ -37,3 +37,6 @@ The owner wants every screen to be seen whole. `js/fit.js` does it from 1024 px 
 ## Switches in practice
 
 Under the keyboard or neck in note reading: note names, show every place (after a right answer, the same pitch elsewhere on the neck), hear the note first (the microphone is deaf meanwhile), only my weak notes, wait for me (shared with the Keyboard page). `prefs.readNames`, `everyPlace`, `hearFirst`, `readWeak`, `waitForMe`. A weak note was missed in more than a fifth of its last ten answers; the fretboard game has its own (`prefs.fret.weak`). In sight-reading `prefs.hideBars` hides a bar once the microphone hears its first note. Test: `node tests/check.js switches`.
+
+## Update ready
+`shared/update.js` looks for a new version on opening, on coming back to the window and every ten minutes, and shows an "Update ready" button; nothing reloads without a press. It is the same file in all the owner's learning apps: never change it for this app alone. `playing` in `js/app.js` keeps the button away while anything is open, sounding or listening: add anything new that a reload would spoil. The app's files now come from the saved copy, so a change without a new `CACHE` never reaches the devices. Test: `node tests/update.js`, also the same file everywhere.

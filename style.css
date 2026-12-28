@@ -310,6 +310,8 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
   background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: var(--radius); z-index: 20; font-size: var(--t16); max-width: 90vw;
 }
 
+:root { --up-bg: var(--brand); --up-ink: var(--brand-ink); --up-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } /* the "Update ready" button, shared/update.js */
+
 /* ---------- Version 2: grades, aural, sheet ---------- */
 .tuningrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .tuningrow label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--t14); }

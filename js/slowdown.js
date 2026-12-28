@@ -88,6 +88,7 @@ function loopText() {
   $('sd-loop').textContent = S.a === null ? 'No loop. Play, then tap Set A at the start of the passage and Set B at its end.' : S.b === null ? `Loop from ${fmt(S.a)}: now set B.` : `Looping ${fmt(S.a)} to ${fmt(S.b)}.`;
 }
 
+export const slowOn = () => !!S.el && !S.el.paused;
 export function stopSlow() { if (S.el && !S.el.paused) S.el.pause(); }
 export function renderSlow() { if (S.el) { drawWave(); loopText(); } }
 
