@@ -9,7 +9,7 @@ The repository, the web address, the storage keys (`practice-room...`), the cach
 - `si-progress/reminders.json` and the sender (`reminders/send.mjs`) belong to the Learn-Italian repository. It reads `practice-progress.json`, so keep `data.sessions[].day`.
 - The owner's apps share one web address, so `sw.js` may delete only caches that begin `practice-room-`.
 - British English, no long dashes, targets of about 44 px. Check 320 px, 390 px and a computer, light and dark.
-- Tests: `node tests/check.js logic`, `play`, `pages`, `fit` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone.
+- Tests: `node tests/check.js logic`, `play`, `pages`, `fit`, `places` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone.
 
 ## Today's session
 
@@ -26,3 +26,10 @@ From 1024 px wide the app shares its design with Sì and Tak (end of `style.css`
 ## Nothing scrolls on a computer
 
 The owner wants every screen to be seen whole. `js/fit.js` does it from 1024 px wide and 560 px high: drawings take the height that is left, then the page is laid out in columns, and only what still does not fit goes on a second page (‹ Page 1 of 2 ›). It only sets classes (`fit`, `flow`, `long`, `off`), heights and a sideways position; the rest is at the end of `style.css`. A new view needs its container in `FLOWS`; a new kind of drawing goes in `BOARDS` and `SIZE`. An exercise must never be split from its answers. Phones scroll as before. Test: `node tests/check.js fit` (three window sizes, three instruments).
+
+## Fretboards and the exact place
+
+- `js/wood.js` draws the fretboards (rosewood, maple, ebony, an original vine, navy) and keeps each instrument's choice, its number of frets and the frets shown in note reading. The owner's guitars have 24 frets and basses 20: those are the usual lengths. `fretboard` in `js/draw.js` puts open strings beside the nut whichever frets are drawn. The choice is made under Musicianship, Fretboard.
+- "Exact place" (`prefs.exactPlace`, on unless switched off) is shared by note reading and the Keyboard page: the answer must be the written pitch, on any string. Guitar and bass sound an octave below what is written, in every clef. Only pitches in `reach()` may be asked for.
+- An option that is on or off is a switch (`role="switch"`). Things to tick off and the days of the week stay as tick boxes.
+- Test: `node tests/check.js places`.

@@ -1,9 +1,17 @@
 // SVG drawings: piano keyboard, staff, fretboard and chord boxes.
 import { clef as clefG, acc as accG } from './glyphs.js';
+import { boardOf, wood } from './wood.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BLACK = [1, 3, 6, 8, 10];
 const isBlack = m => BLACK.includes(((m % 12) + 12) % 12);
+
+// The keyboard that holds these two pitches, from a C or an F up to a B or an E.
+export function keySpan(lo, hi) {
+  while (![0, 5].includes(lo % 12)) lo--;
+  while (![4, 11].includes(hi % 12)) hi++;
+  return [lo, hi];
+}
 
 // marks: Map(midi -> {label, cls}) ; cls: 'root' | 'on' | 'good' | 'bad'
 export function keyboard(lo, hi, marks = new Map(), { names = false, nameFn = null, fingers = null, fingersBelow = null } = {}) {
@@ -54,7 +62,8 @@ export function staff(note, state = '') {
 
 // tuning: low string first. marks: array of {s, f, label, cls}
 // from: first fret drawn (0 = from the nut). Frets are counted from the nut.
-export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = null } = {}) {
+export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = null, board = '' } = {}) {
+  const look = board || boardOf(Math.max(...tuning) < 52 ? 'bass' : 'guitar');
   const n = tuning.length, sp = 26, top = 24, fw = 56, nut = names ? 58 : 40;
   const first = Math.max(0, from), cols = frets - first + (first ? 1 : 0);
   const H = top * 2 + sp * (n - 1), W = nut + fw * cols + 12;
@@ -62,21 +71,24 @@ export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = nu
   const xF = f => (f === 0 ? nut - 20 : nut + fw * (f - (first ? first - 1 : 0) - 0.5));
   const xLine = f => nut + fw * (f - (first ? first - 1 : 0));
   const yS = s => top + sp * (n - 1 - s); // high string on top, like tab
-  let g = `<rect x="${nut}" y="${top - 6}" width="${fw * cols}" height="${sp * (n - 1) + 12}" class="fb"/>`;
-  const lastF = frets;
-  for (const f of [3, 5, 7, 9, 15, 17, 19, 21]) if (f <= lastF && f >= Math.max(1, first)) g += `<circle cx="${xF(f)}" cy="${top + sp * (n - 1) / 2}" r="5" class="inlay"/>`;
-  for (const f of [12, 24]) if (f <= lastF && f >= Math.max(1, first)) for (const d of [-1, 1]) g += `<circle cx="${xF(f)}" cy="${top + sp * (n - 1) / 2 + d * sp}" r="5" class="inlay"/>`;
+  const lastF = frets, H2 = sp * (n - 1) + 12;
+  let g = wood(look, { x: nut, fw, first, last: lastF, y: top - 6, h: H2 });
   for (let f = first ? first - 1 : 0; f <= lastF; f++) g += `<line x1="${xLine(f)}" x2="${xLine(f)}" y1="${top - 6}" y2="${top + sp * (n - 1) + 6}" class="${f === 0 ? 'nut' : 'fret'}"/>`;
   for (let s = 0; s < n; s++) g += `<line x1="${nut}" x2="${W - 12}" y1="${yS(s)}" y2="${yS(s)}" class="str" stroke-width="${1 + (n - 1 - s) * (n > 6 ? 0.3 : 0.35) + (n <= 6 && tuning[0] < 36 ? 0.6 : 0)}"/>`;
   if (names) for (let s = 0; s < n; s++) g += `<text x="12" y="${yS(s) + 4}" class="sname">${esc(names[s])}</text>`;
-  for (let f = Math.max(1, first); f <= lastF; f++) if (first || [3, 5, 7, 9, 12, 15, 17, 19, 21].includes(f)) g += `<text x="${xF(f)}" y="${H - 2}" class="fnum">${f}</text>`;
+  for (let f = Math.max(1, first); f <= lastF; f++) if (first || [3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f)) g += `<text x="${xF(f)}" y="${H - 2}" class="fnum">${f}</text>`;
   if (capo > 0 && capo >= first) g += `<rect x="${xLine(capo - 1) + fw * 0.68}" y="${top - 10}" width="9" height="${sp * (n - 1) + 20}" rx="4" class="capo"/>`;
+  let side = false;
   for (const m of marks) {
-    if (m.f < first && m.f !== 0) continue;
-    const x = m.f === 0 ? nut - 20 : xF(m.f);
-    g += `<g class="dot ${m.cls || ''}" data-midi="${tuning[m.s] + m.f}" data-sf="${m.s}:${m.f}"><circle cx="${x}" cy="${yS(m.s)}" r="11"/><text x="${x}" y="${yS(m.s) + 4.5}">${esc(m.label ?? '')}</text></g>`;
+    // an open string is beside the nut, whichever frets are drawn; with a capo it is the capo's own fret
+    const open = m.f === 0 || (m.f === capo && capo > 0);
+    if (m.f < first && !open) continue;
+    const beside = m.f === 0 || (open && first > capo), x = beside ? nut - 20 : xF(m.f);
+    if (beside) side = true;
+    g += `<g class="dot ${m.cls || ''}${open ? ' f0' : ''}${beside ? ' off-wood' : ''}" data-midi="${tuning[m.s] + m.f}" data-sf="${m.s}:${m.f}"><circle cx="${x}" cy="${yS(m.s)}" r="11"/><text x="${x}" y="${yS(m.s) + 4.5}">${esc(m.label ?? '')}</text></g>`;
   }
-  return `<svg class="fbd" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 1400)}px" role="img" aria-label="Fretboard">${g}</svg>`;
+  if (side) g += `<text x="${nut - 20}" y="${H - 2}" class="fnum">0</text>`;
+  return `<svg class="fbd b-${look}" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 1400)}px" role="img" aria-label="Fretboard">${g}</svg>`;
 }
 
 // TAB: string lines with the fret number of each note in order. names: string names, low first.

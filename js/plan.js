@@ -283,7 +283,7 @@ function formHtml(inst) {
       <label>Where are you starting from? <select name="part"><option value="new" ${p?.part !== 'part' ? 'selected' : ''}>New to this grade</option><option value="part" ${p?.part === 'part' ? 'selected' : ''}>I already know some of it</option></select></label>
       ${inst === 'piano' ? `<fieldset><legend>Your pieces (one from each list; you can leave these for later)</legend>
         <div id="pl-pieces">${piecesFields(g, p)}</div>
-        <label class="chipt"><input type="checkbox" name="addlog" checked> Add them to my Pieces list too</label>
+        <label class="chipt"><input type="checkbox" role="switch" name="addlog" checked> Add them to my Pieces list too</label>
       </fieldset>` : rockFields(inst, p)}
       <div id="pl-est" class="plest" aria-live="polite"></div>
       <div class="btns"><button class="primary" type="submit">${p ? 'Save plan' : 'Make my plan'}</button>${p ? '<button type="button" data-pl="cancel">Cancel</button>' : ''}</div>

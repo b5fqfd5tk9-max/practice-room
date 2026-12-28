@@ -147,7 +147,7 @@ export function rockFields(inst, p) {
       <label>Song 2 <input name="s2" value="${esc(s[2]?.title || '')}" placeholder="From the list, own choice or your own" autocomplete="off"></label>
       <label>Song 2 is <select name="s2kind">${[['list', 'from the song list'], ['own', 'an own-choice song'], ['composed', 'a song I wrote']].map(([v, t]) => `<option value="${v}" ${s[2]?.kind === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Song 3, technical focus <input name="s3" value="${esc(s[3]?.title || '')}" placeholder="A Technical Focus song" autocomplete="off"></label>
-      <label class="chipt"><input type="checkbox" name="addlog" checked> Add them to my Pieces and songs list too</label>
+      <label class="chipt"><input type="checkbox" role="switch" name="addlog" checked> Add them to my Pieces and songs list too</label>
     </fieldset>`;
 }
 

@@ -230,12 +230,12 @@ label > input, label > select { color: var(--ink); }
 .cbox .ox, .cbox .bfret, .cbox .slab { fill: var(--muted); font-size: 14px; text-anchor: middle; font-family: var(--font); }
 .cbox .ox { font-size: 17px; fill: var(--ink); }
 .fbd { display: block; width: 100%; height: auto; }
-.fbd .fb { fill: var(--wood); }
-.fbd .fret { stroke: #c9c2b8; stroke-width: 2; }
-.fbd .nut { stroke: #efe6d6; stroke-width: 5; }
-.fbd .str { stroke: #e2d6bf; }
-.fbd .inlay { fill: rgb(255 255 255 / 0.35); }
-.fbd .fnum { font-size: 12px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
+:is(.fbd, .fbs) .fb { fill: var(--wood); }
+:is(.fbd, .fbs) .fret { stroke: #c9c2b8; stroke-width: 2; }
+:is(.fbd, .fbs) .nut { stroke: #efe6d6; stroke-width: 5; }
+:is(.fbd, .fbs) .str { stroke: #e2d6bf; }
+:is(.fbd, .fbs) .inlay { fill: rgb(255 255 255 / 0.35); }
+:is(.fbd, .fbs) .fnum { font-size: 12px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
 .fbd .dot { cursor: pointer; }
 .fbd .dot circle { fill: var(--ivory); stroke: var(--ebony); stroke-width: 1; }
 .fbd .dot text { font-size: 11.5px; text-anchor: middle; fill: var(--ebony); font-weight: 600; font-family: var(--font); pointer-events: none; }
@@ -584,7 +584,7 @@ body.sheet-open { overflow: hidden; }
 .fbd .dot.dx text { fill: #1d2433; font-weight: 600; }
 .fbd .dot.dim { opacity: 0.28; }
 .fbd .dot.lit circle { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 0 6px #ffd54a); }
-.fbd .sname { font-size: 12px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
+:is(.fbd, .fbs) .sname { font-size: 12px; fill: var(--muted); text-anchor: middle; font-family: var(--font); }
 .wk.k-d1, .bk.k-d1 { fill: var(--d1); } .wk.k-d3, .bk.k-d3 { fill: var(--d3); } .wk.k-d5, .bk.k-d5 { fill: var(--d5); }
 .wk.k-d7, .bk.k-d7 { fill: var(--d7); } .wk.k-dx { fill: #e4dccd; } .bk.k-dx { fill: #5d6474; }
 .kl-d1, .kl-d3, .kl-d5, .kl-d7 { fill: #fff; font-weight: 700; } .kl-dx { fill: #1d2433; font-weight: 600; } .kl-b.kl-dx { fill: #fff; }
@@ -792,8 +792,8 @@ body[data-tab=exam] .ghead, body[data-tab=mus] .ghead { grid-template-columns: m
 .jmappic { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .jmappic svg { display: block; }
 .fbd .dot.nx { opacity: 0.75; }
-.fbd .dot.nx circle { fill: transparent; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
-.fbd .dot.nx text { fill: var(--ink); }
+.fbd .dot.nx circle { fill: transparent; stroke: var(--onwood); stroke-width: 2; stroke-dasharray: 4 3; }
+.fbd .dot.nx text { fill: var(--onwood); }
 .fbd .dot.out circle { stroke: var(--bad); stroke-width: 2; }
 .wk.k-dim { fill: light-dark(#ece5d6, #c9c0ae); } .bk.k-dim { fill: #6b6458; }
 .wk.k-nx, .bk.k-nx { opacity: 0.8; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; }
@@ -1238,3 +1238,55 @@ button.hear { min-height: 44px; }
 .fit .sheet.full .optrow { flex-wrap: nowrap; }
 .fit .band.on :is(span, small) { color: inherit; }
 .fit #g-tun .tuningrow .capo select { min-width: 78px; }
+
+/* ---------- Switches: an option that is on or off. Things to tick off, and days of the week, stay as tick boxes. ---------- */
+input[type=checkbox][role=switch] { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; flex: none; cursor: pointer; position: relative; background: light-dark(#7d8597, #6b7488); transition: background 0.15s; }
+input[type=checkbox][role=switch]::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+input[type=checkbox][role=switch]:checked { background: var(--brand); }
+input[type=checkbox][role=switch]:checked::before { transform: translateX(14px); background: var(--card); }
+input[type=checkbox][role=switch]:disabled { opacity: 0.5; }
+.chipt:has([role=switch]) { padding-left: 8px; gap: 8px; }
+.drillhead .tog { margin-left: auto; }
+.drillhead { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { input[type=checkbox][role=switch], input[type=checkbox][role=switch]::before { transition: none; } }
+@media (forced-colors: active) { input[type=checkbox][role=switch] { appearance: auto; -webkit-appearance: auto; } input[type=checkbox][role=switch]::before { display: none; } }
+
+/* ---------- Fretboards (js/wood.js) ---------- */
+:is(.fbd, .fbs) { --onwood: #fff; }
+:is(.fbd, .fbs).b-maple { --onwood: #14213d; }
+.fbd .dot.off-wood { --onwood: var(--ink); }
+:is(.fbd, .fbs) .inlay.pearl { fill: #e9efe6; opacity: 0.85; }
+:is(.fbd, .fbs) .inlay.dark { fill: #2b2118; opacity: 0.85; }
+:is(.fbd, .fbs).b-maple .str { stroke: #6a6d75; }
+:is(.fbd, .fbs).b-maple .fret { stroke: #8f8d88; }
+:is(.fbd, .fbs).b-maple .nut { stroke: #4a3a28; }
+:is(.fbd, .fbs):is(.b-rosewood, .b-ebony, .b-vine) .str { stroke: #d5d3cc; }
+/* open strings: a ring beside the nut that can be tapped */
+.fbd .dot.ghost.f0 circle, .fgboard .dot.fx.f0 circle { fill: var(--card); stroke: var(--muted); stroke-width: 1.6; }
+@media (hover: hover) { .fbd .dot.ghost:hover circle { fill: rgb(255 255 255 / 0.35); stroke: var(--onwood); } .fbd .dot.ghost.f0:hover circle, .fgboard .dot.fx.f0:hover circle { fill: var(--line); } }
+.fgboard .dot.fgmiss circle { fill: rgb(255 255 255 / 0.8); }
+.nrange { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t14); color: var(--muted); }
+.nrange select { min-height: 36px; flex: 0 1 auto; padding-block: 4px; width: auto; }
+.boards { gap: 10px; }
+.boards-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.boards-h h2, .boards-h .optrow { margin: 0; }
+.boardpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; }
+.boardpick button { display: grid; gap: 6px; padding: 8px; border-radius: 14px; text-align: center; font-size: var(--t14); background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.boardpick button[aria-checked=true] { outline: 2px solid var(--brand); outline-offset: -1px; font-weight: 700; }
+.boardpick svg { width: 100%; height: auto; max-height: 96px; }
+#r-free { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+#r-free[hidden] { display: none; }
+#r-free > :first-child { flex-basis: 100%; }
+#r-free > * { margin: 0; }
+.fit #v-neck { max-width: none; }
+.fit .flow :is(.tally, .drillhead) { break-inside: avoid; }
+@media (min-width: 1024px) and (max-height: 780px) {
+  .fit .drill:has(#r-q) > p.left { display: none; }
+  .fit .drill:has(#r-q) { grid-template-columns: minmax(300px, 2.1fr) minmax(220px, 1fr); }
+  .fit #r-q { grid-row: 1 / span 4; } .fit .drill .chipt { padding: 2px 9px 2px 6px; min-height: 32px; } .fit .drill .chiprow { gap: 6px; }
+  .fit #r-q svg { max-height: 130px; }
+  .fit .drill .tally { padding-block: 4px; }
+  .fit .kbcard:has(#r-ans) { padding-block: 10px; }
+}
+@media (min-width: 1024px) and (max-width: 1360px) { .fit body:not(.sheet-open) .ghead { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); } }
+.fit #g-tun .tuningrow label > span { flex: none; }

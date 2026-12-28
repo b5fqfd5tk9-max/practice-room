@@ -6,12 +6,16 @@ import { tuningOf, listenFloor } from './tuning.js';
 import { listen, stopListening, micError } from './listen.js';
 import { note, lately } from './master.js';
 import { pick } from './ui.js';
+import { BOARDS, LENGTHS, boardOf, setBoard, neckLen, setNeckLen } from './wood.js';
 
 const SH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const FL = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const both = p => (SH[p] === FL[p] ? SH[p] : `${SH[p]}/${FL[p]}`);
 const MODES = { every: 'Find every one', string: 'Find it on a string', name: 'Name the note' };
-const RANGES = { 5: 'Frets 0 to 5', 12: 'Frets 0 to 12', 20: 'Whole neck' };
+const ranges = n => ({ 5: 'Frets 0 to 5', 12: 'Frets 0 to 12', up: `Frets 12 to ${n}`, 20: `Whole neck, 0 to ${n}` });
+// the frets in play
+const frets = () => { const o = []; for (let f = F.from; f <= F.max; f++) o.push(f); return o; };
+const bestName = () => `${F.inst}:${fp().mode}:${fp().range}${['up', 20].includes(fp().range) && F.max !== 20 ? 'n' + F.max : ''}`;
 const ROUND = 10;
 const pcOf = m => ((m % 12) + 12) % 12;
 
@@ -35,15 +39,15 @@ function question() {
   const mode = fp().mode, p = pickPc(inst), spell = Math.random() < 0.5 ? SH : FL;
   if (mode === 'every') {
     const spots = [];
-    for (let s = 0; s < open.length; s++) for (let f = 0; f <= max; f++) if (pcOf(open[s] + f) === p) spots.push(`${s}:${f}`);
-    return { p, spell, ask: `Tap every ${spell[p]} from fret 0 to ${max}.`, spots, found: [], wrong: 0 };
+    for (let s = 0; s < open.length; s++) for (const f of frets()) if (pcOf(open[s] + f) === p) spots.push(`${s}:${f}`);
+    return { p, spell, ask: `Tap every ${spell[p]} from fret ${F.from} to ${max}.`, spots, found: [], wrong: 0 };
   }
   if (mode === 'string') {
     const s = Math.floor(Math.random() * open.length);
-    const fs = [...Array(max + 1).keys()].filter(x => pcOf(open[s] + x) === p);
+    const fs = frets().filter(x => pcOf(open[s] + x) === p);
     return { p, s, spell, ask: `Find ${spell[p]} on the ${stringName(open, s, open.length)}.`, spots: fs.map(x => `${s}:${x}`), midis: fs.map(x => open[s] + x), found: [], wrong: 0 };
   }
-  const s = Math.floor(Math.random() * open.length), f = Math.floor(Math.random() * (max + 1));
+  const s = Math.floor(Math.random() * open.length), f = pick(frets());
   return { p: pcOf(open[s] + f), s, f, ask: 'Which note is this?', spots: [`${s}:${f}`], found: [], wrong: 0 };
 }
 
@@ -51,7 +55,7 @@ function marks() {
   const q = F.q, out = [];
   if (fp().mode === 'name') return [{ s: q.s, f: q.f, cls: q.done ? (q.ok ? 'fgok' : 'fgbad') : 'fgask', label: q.done ? SH[q.p] : '?' }];
   const used = new Set([...q.found, ...(q.done ? q.spots : []), ...(q.bads || [])]);
-  if (!F.over) for (let s = 0; s < F.open.length; s++) for (let f = 0; f <= F.max; f++) if (!used.has(`${s}:${f}`)) out.push({ s, f, cls: 'fx', label: '' });
+  if (!F.over) for (let s = 0; s < F.open.length; s++) for (const f of frets()) if (!used.has(`${s}:${f}`)) out.push({ s, f, cls: 'fx', label: '' });
   for (const k of q.found) { const [s, f] = k.split(':').map(Number); out.push({ s, f, cls: 'fgok', label: q.spell[q.p] }); }
   if (q.done) for (const k of q.spots) if (!q.found.includes(k)) { const [s, f] = k.split(':').map(Number); out.push({ s, f, cls: 'fgmiss', label: '' }); }
   for (const k of q.bads || []) { const [s, f] = k.split(':').map(Number); out.push({ s, f, cls: 'fgbad', label: '×' }); }
@@ -61,8 +65,8 @@ function marks() {
 function draw() {
   const el = F.el, o = fp(), q = F.q;
   const names = F.open.map(m => SH[pcOf(m)]);
-  const best = (data.fretBest || {})[`${F.inst}:${o.mode}:${o.range}`];
-  el.querySelector('#fg-board').innerHTML = fretboard(F.open, F.max, marks(), { names });
+  const best = (data.fretBest || {})[bestName()];
+  el.querySelector('#fg-board').innerHTML = fretboard(F.open, F.max, marks(), { names, from: F.from });
   el.querySelector('#fg-ask').textContent = F.over ? '' : q.ask;
   el.querySelector('#fg-names').hidden = o.mode !== 'name' || F.over;
   el.querySelector('#fg-names').innerHTML = SH.map((_, p) => `<button data-n="${p}" ${q.done ? 'disabled' : ''}>${both(p)}</button>`).join('');
@@ -85,7 +89,7 @@ function finishQ(ok) {
 
 function endRound() {
   const secs = Math.round((performance.now() - F.t0) / 1000), o = fp();
-  const key = `${F.inst}:${o.mode}:${o.range}`, best = (data.fretBest ||= {})[key];
+  const key = bestName(), best = (data.fretBest ||= {})[key];
   const rec = !F.mistakes && (!best || secs < best.s);
   if (rec) { data.fretBest[key] = { s: secs, t: Date.now() }; save(); }
   F.over = true;
@@ -150,14 +154,14 @@ export function renderFretGame(el, inst) {
     return;
   }
   const t = tuningOf(inst);
-  F = { el, inst, open: t.open, max: Math.min(+o.range, inst === 'bass' ? 20 : 20), n: 0, mistakes: 0, over: true, q: { found: [], spots: [], ask: '' } };
+  F = { el, inst, open: t.open, from: o.range === 'up' ? 12 : 0, max: +o.range === 5 || +o.range === 12 ? +o.range : neckLen(inst) - t.capo, n: 0, mistakes: 0, over: true, q: { found: [], spots: [], ask: '' } };
   el.innerHTML = `<div class="card fgame">
     <h2>Fretboard notes</h2>
     <p class="small">${esc(t.label)}. Rounds of ${ROUND}; notes you miss come up more often.</p>
     <div class="grid2">
       <label>Game <select id="fg-mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${o.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label>Range <select id="fg-range">${Object.entries(RANGES).map(([k, v]) => `<option value="${k}" ${+o.range === +k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="tog full" id="fg-microw"><input type="checkbox" id="fg-mic" ${o.mic ? 'checked' : ''}> Play it instead of tapping (the microphone listens)</label>
+      <label>Range <select id="fg-range">${Object.entries(ranges(neckLen(inst) - t.capo)).map(([k, v]) => `<option value="${k}" ${String(o.range) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="tog full" id="fg-microw"><input type="checkbox" role="switch" id="fg-mic" ${o.mic ? 'checked' : ''}> Play it instead of tapping (the microphone listens)</label>
     </div>
     <p id="fg-ask" class="thask"></p>
     <div id="fg-board" class="fgboard"></div>
@@ -165,16 +169,22 @@ export function renderFretGame(el, inst) {
     <p id="fg-fb" class="feedback" role="status"></p>
     <p id="fg-count" class="small"></p>
     <div class="btns"><button id="fg-go" class="primary">Start a round</button><button id="fg-next" hidden>Next</button></div>
+  </div>
+  <div class="card boards">
+    <div class="boards-h"><h2>Your ${inst} neck</h2><div class="optrow"><span>Frets</span><div class="seg small" id="fg-len">${LENGTHS.map(n => `<button data-len="${n}" aria-pressed="${n === neckLen(inst)}">${n}</button>`).join('')}</div></div></div>
+    <div class="boardpick" role="radiogroup" aria-label="Fretboard">${Object.entries(BOARDS).map(([k, v]) => `<button data-board="${k}" role="radio" aria-checked="${k === boardOf(inst)}">${fretboard(t.strings, 5, [], { board: k }).replace('class="fbd ', 'class="fbs ').replace(/min-width:\d+px/, '')}<span>${v}</span></button>`).join('')}</div>
   </div>`;
   draw();
   el.onchange = e => {
     if (e.target.id === 'fg-mode') o.mode = e.target.value;
-    if (e.target.id === 'fg-range') o.range = +e.target.value;
+    if (e.target.id === 'fg-range') o.range = +e.target.value || e.target.value;
     if (e.target.id === 'fg-mic') o.mic = e.target.checked;
     save(); renderFretGame(el, inst);
   };
   el.onclick = e => {
     const b = e.target.closest('button');
+    if (b?.dataset.board) { setBoard(inst, b.dataset.board); for (const x of el.querySelectorAll('[data-board]')) x.setAttribute('aria-checked', x === b); draw(); return; }
+    if (b?.dataset.len) { setNeckLen(inst, b.dataset.len); renderFretGame(el, inst); return; }
     if (b?.id === 'fg-go') { F.n = 0; F.mistakes = 0; F.over = false; F.t0 = performance.now(); b.textContent = 'Restart'; newQ(); return; }
     if (b?.id === 'fg-next') { newQ(); return; }
     if (b?.dataset.n !== undefined && !F.q.done) {

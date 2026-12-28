@@ -152,7 +152,7 @@
       </div>
     </div>
     <div id="k-question" class="question"></div>
-    <p id="k-feedback" class="feedback" role="status">Tap the matching key. Any octave counts.</p>
+    <p id="k-feedback" class="feedback" role="status"></p>
     <div class="tally">
       <div><b id="k-right">0</b><span>right</span></div>
       <div><b id="k-wrong">0</b><span>missed</span></div>
@@ -164,7 +164,8 @@
   <div class="card kbcard">
     <div class="kbtools" id="k-tools">
       <button id="k-down" aria-label="Octave down">‹ Octave</button>
-      <label class="tog"><input type="checkbox" id="k-names"> Note names</label>
+      <label class="tog"><input type="checkbox" role="switch" id="k-names"> Note names</label>
+      <label class="tog" id="k-exactw"><input type="checkbox" role="switch" id="k-exact"> Exact place</label>
       <button id="k-up" aria-label="Octave up">Octave ›</button>
     </div>
     <div id="k-kb" class="scroll kbwrap"></div>
@@ -227,7 +228,7 @@
       <label>Clicks per beat
         <select id="m-sub"><option value="1">1 (crotchets)</option><option value="2">2 (quavers)</option><option value="3">3 (triplets)</option><option value="4">4 (semiquavers)</option><option value="sw">Swung quavers</option></select>
       </label>
-      <label class="tog full"><input type="checkbox" id="m-accent" checked> Accent the first beat</label>
+      <label class="tog full"><input type="checkbox" role="switch" id="m-accent" checked> Accent the first beat</label>
       <label>Silent bars (inner pulse)
         <select id="m-drop"><option value="off">Off</option><option value="3-1">3 bars on, 1 silent</option><option value="2-2">2 on, 2 silent</option><option value="4-4">4 on, 4 silent</option><option value="1-1">1 on, 1 silent</option></select>
       </label>
@@ -235,14 +236,14 @@
         <select id="m-poly"><option value="0">Off</option><option value="2">2 per bar</option><option value="3">3 per bar</option><option value="4">4 per bar</option><option value="5">5 per bar</option><option value="6">6 per bar</option></select>
       </label>
       <p class="small full">Tap a beat above to change it: accent, normal, soft or silent. For 3 against 2, choose 2 beats in a bar and 3 in the cross-rhythm.</p>
-      <label class="tog full"><input type="checkbox" id="m-backbeat"> Clicks on 2 and 4 only (for bass and guitar grooves)</label>
+      <label class="tog full"><input type="checkbox" role="switch" id="m-backbeat"> Clicks on 2 and 4 only (for bass and guitar grooves)</label>
     </div>
   </div>
   <div class="card">
     <h2>Speed builder</h2>
     <p class="small">Raises the tempo by a few beats every so many bars, up to your target.</p>
     <div class="grid2">
-      <label class="tog full"><input type="checkbox" id="m-trainer"> Turn on</label>
+      <label class="tog full"><input type="checkbox" role="switch" id="m-trainer"> Turn on</label>
       <label>Add bpm <input type="number" id="m-step" value="4" min="1" max="20"></label>
       <label>Every bars <input type="number" id="m-every" value="4" min="1" max="32"></label>
       <label class="full">Stop at bpm <input type="number" id="m-target" value="120" min="30" max="240"></label>
@@ -260,7 +261,7 @@
     <label class="row"><span>Tempo <b id="j-bpmv">110</b> <small id="j-unit" class="small"></small></span><input type="range" id="j-bpm" min="40" max="220" aria-label="Tempo"></label>
     <div class="jpractice">
       <label>Bars on each chord <select id="j-rep"><option>1</option><option>2</option><option>4</option></select></label>
-      <label class="tog"><input type="checkbox" id="j-early"> Next chord a beat early</label>
+      <label class="tog"><input type="checkbox" role="switch" id="j-early"> Next chord a beat early</label>
     </div>
   </div>
   <div class="card jmap" id="j-map"></div>
@@ -276,9 +277,9 @@
       <label>Bass sound <select id="j-bsound"></select></label>
     </div>
     <div class="parts">
-      <label class="tog"><input type="checkbox" id="j-drums"> Drums</label>
-      <label class="tog"><input type="checkbox" id="j-bass"> Bass</label>
-      <label class="tog"><input type="checkbox" id="j-chords"> Chords</label>
+      <label class="tog"><input type="checkbox" role="switch" id="j-drums"> Drums</label>
+      <label class="tog"><input type="checkbox" role="switch" id="j-bass"> Bass</label>
+      <label class="tog"><input type="checkbox" role="switch" id="j-chords"> Chords</label>
     </div>
     <p class="small">Each genre picks its own sounds, and the parts follow your instrument. Auto goes back to the genre's choice.</p>
     <details class="jsug"><summary>Suggested for you</summary><div id="j-recs"></div></details>

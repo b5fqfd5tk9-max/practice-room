@@ -229,7 +229,7 @@ export function renderSight(el, inst, g) {
     <div class="drillhead"><b id="sr-info"></b></div>
     <div id="sr-score" class="scorewrap"></div>
     <div class="tempo"><span>Speed</span><div class="seg small" id="sr-speed"><button data-v="0.75">Slow</button><button data-v="1">Normal</button></div>
-      <label class="tog"><input type="checkbox" id="sr-click"> Click while I play</label></div>
+      <label class="tog"><input type="checkbox" role="switch" id="sr-click"> Click while I play</label></div>
     <div class="btns">
       <button id="sr-new">New piece</button>
       <button id="sr-look">30-second look</button>

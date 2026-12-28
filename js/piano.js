@@ -1,5 +1,5 @@
 // Piano tab: note reading drill, find-the-key drill and free play.
-import { keyboard, staff, esc } from './draw.js';
+import { keyboard, keySpan, staff, esc } from './draw.js';
 import { tone } from './audio.js';
 import { listen, stopListening, micError } from './listen.js';
 import { makeStabiliser } from './pitch.js';
@@ -69,29 +69,36 @@ function drawScore() {
   $('k-time').textContent = S.times.length ? (S.times.reduce((a, b) => a + b, 0) / S.times.length).toFixed(1) : '–';
 }
 
+// Exact place (shared with note reading): the written key itself, not the same note in another octave.
+const exact = () => S.mode === 'read' && data.prefs.exactPlace !== false;
+
 function range() {
+  if (exact()) {
+    const lv = LEVELS.find(l => l.id === S.level), a = lv.acc ? 1 : 0;
+    return keySpan(stepMidi(Math.min(...lv.parts.map(p => p[1]))) - a, stepMidi(Math.max(...lv.parts.map(p => p[2]))) + a);
+  }
   return S.mode === 'free' ? [S.base, S.base + 24] : [60, 72];
 }
 
 function drawKeyboard() {
   const [lo, hi] = range();
   $('k-kb').classList.toggle('wide', S.mode === 'free');
-  $('k-kb').innerHTML = keyboard(lo, hi, S.marks, { names: S.names, nameFn: m => (S.mode === 'free' ? noteNameOct(m) : noteName(m)) });
+  $('k-kb').innerHTML = keyboard(lo, hi, S.marks, { names: S.names || exact(), nameFn: m => (S.mode === 'free' ? noteNameOct(m) : exact() && pc(m) === 0 ? noteNameOct(m) : S.names ? noteName(m) : '') });
 }
 
 function answer(midi, fromMic = false) {
   if (!S.q || S.locked) return;
-  const okPc = pc(midi) === S.q.pc;
+  const same = pc(midi) === S.q.pc, ok = exact() ? midi === S.q.midi : same;
   const [lo] = range();
-  const keyOnScreen = m => lo + pc(m - lo);
-  if (okPc) {
+  const keyOnScreen = m => (exact() ? m : lo + pc(m - lo));
+  if (ok) {
     S.locked = true;
     const secs = (performance.now() - S.shownAt) / 1000;
     S.times.push(secs);
     if (S.times.length > 20) S.times.shift();
     S.right++; S.streak++;
-    const best = data.drill[S.level + S.mode] || 0;
-    if (S.streak > best) { data.drill[S.level + S.mode] = S.streak; save(); }
+    const run = S.level + S.mode + (exact() ? 'x' : ''), best = data.drill[run] || 0;
+    if (S.streak > best) { data.drill[run] = S.streak; save(); }
     let msg = `Yes, ${S.q.name}.`;
     if (fromMic && S.mode === 'read' && midi !== S.q.midi) msg += midi > S.q.midi ? ' (You played it an octave higher.)' : ' (You played it an octave lower.)';
     if (S.streak >= 5 && S.streak % 5 === 0) msg += ` ${S.streak} in a row!`;
@@ -105,7 +112,8 @@ function answer(midi, fromMic = false) {
     if (fromMic && performance.now() < S.cool) return;
     S.cool = performance.now() + 900;
     S.wrong++; S.streak = 0;
-    setFeedback(`That was {${noteName(midi, S.q.name.includes('♭'))}}.${S.mode === 'read' && missedAccidental(pc(midi), S.q.step, S.q.acc) ? ' The right letter, but look at the {accidental}.' : ''} Try again.`, 'bad');
+    if (same) setFeedback(`Right letter, wrong octave: it is ${midi > S.q.midi ? 'lower' : 'higher'} than that. Try again.`, 'bad');
+    else setFeedback(`That was {${noteName(midi, S.q.name.includes('♭'))}}.${S.mode === 'read' && missedAccidental(pc(midi), S.q.step, S.q.acc) ? ' The right letter, but look at the {accidental}.' : ''} Try again.`, 'bad');
     S.marks = new Map([[keyOnScreen(midi), { cls: 'bad', label: noteName(midi) }]]);
     drawKeyboard();
   }
@@ -120,8 +128,8 @@ function setFeedback(text, cls = '') {
 
 function hint() {
   if (S.mode === 'free') return;
-  if (S.answer === 'mic') setFeedback('Play the note on your piano. Listening…');
-  else setFeedback(S.mode === 'find' ? 'Tap the key with this name.' : 'Tap the matching key. Any octave counts.');
+  if (S.answer === 'mic') setFeedback(exact() ? 'Play the note at the written pitch on your piano. Listening…' : 'Play the note on your piano. Listening…');
+  else setFeedback(S.mode === 'find' ? 'Tap the key with this name.' : exact() ? 'Tap the exact key: middle C is C4.' : 'Tap the matching key. Any octave counts.');
 }
 
 async function setAnswer(v) {
@@ -155,7 +163,7 @@ function setMode(v) {
   segSet('k-mode', v);
   $('k-drill').hidden = v === 'free';
   $('k-up').hidden = $('k-down').hidden = v !== 'free';
-  $('k-level').hidden = v !== 'read';
+  $('k-level').hidden = $('k-exactw').hidden = v !== 'read';
   if (v === 'free') { stopListening(); S.answer = 'tap'; segSet('k-answer', 'tap'); S.marks = new Map(); drawKeyboard(); return; }
   S.right = S.wrong = S.streak = 0; S.times = []; S.q = null;
   drawScore();
@@ -174,10 +182,15 @@ export function initPiano() {
   $('k-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); });
   $('k-answer').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== S.answer) setAnswer(b.dataset.v); });
   $('k-names').addEventListener('change', e => { S.names = e.target.checked; drawKeyboard(); });
+  $('k-exact').checked = data.prefs.exactPlace !== false;
+  $('k-exact').addEventListener('change', e => { data.prefs.exactPlace = e.target.checked; save(); S.streak = 0; drawScore(); newQuestion(); hint(); });
   $('k-up').addEventListener('click', () => { S.base = Math.min(72, S.base + 12); drawKeyboard(); });
   $('k-down').addEventListener('click', () => { S.base = Math.max(24, S.base - 12); drawKeyboard(); });
 
-  $('k-kb').addEventListener('pointerdown', e => {
+  // in a drill a finger may be sliding the keyboard along, so a touch counts when it lifts; free play sounds at once
+  let touch = false;
+  const press = e => {
+    if (e.type === 'pointerdown') { touch = e.pointerType === 'touch' && S.mode !== 'free'; if (touch) return; } else if (!touch) return;
     const k = e.target.closest('[data-midi]');
     if (!k) return;
     e.preventDefault();
@@ -191,6 +204,8 @@ export function initPiano() {
     } else {
       tone(midiToFreq(m), { voice: 'piano', dur: 1 });
     }
-  });
+  };
+  $('k-kb').addEventListener('pointerdown', press);
+  $('k-kb').addEventListener('click', press);
   setMode('read');
 }

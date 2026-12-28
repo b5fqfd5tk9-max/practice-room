@@ -118,6 +118,45 @@ srv.listen(0, async () => {
       }));
     },
 
+    // note reading: the exact place or any octave, open strings, and only notes that can be played on the neck shown
+    async places() {
+      const at = p => p.evaluate(async () => (await import('./js/reading.js')).asked()), n = (p, k) => p.innerText('#r-' + k).then(Number);
+      const tap = (p, m, k = 0) => p.locator(`#r-ans [data-midi="${m}"]`).nth(k).dispatchEvent('pointerdown');
+      await Promise.all(['piano', 'guitar', 'bass'].map(async i => {
+        const p = await open('mus/reading', { w: 1440, h: 900, seed: { prefs: { instrument: i, gInst: i, readFreeOn: true }, grades: { piano: 5, guitar: 5, bass: 5 } } }); await p.waitForSelector('#r-exact');
+        ok(await p.isChecked('#r-exact'), i + ': the exact place is the usual setting');
+        let q = await at(p); while (!q.can.includes(q.midi + 12) && !q.can.includes(q.midi - 12)) { await tap(p, q.midi); await p.waitForTimeout(900); q = await at(p); }
+        const other = q.can.includes(q.midi + 12) ? q.midi + 12 : q.midi - 12, written = q.step; // LETTER and octave as drawn
+        ok(q.midi === (Math.floor(written / 7) + 1) * 12 + [0, 2, 4, 5, 7, 9, 11][written % 7] + q.acc - (i === 'piano' ? 0 : 12), i + ': the pitch follows the stave');
+        await tap(p, other); ok(await n(p, 'wrong') === 1 && /wrong octave/.test(await p.innerText('#r-fb')), i + ': another octave is wrong, and says so');
+        await tap(p, q.midi, await p.locator(`#r-ans [data-midi="${q.midi}"]`).count() - 1); ok(await n(p, 'right') === 1, i + ': the written pitch is right, on any string');
+        await p.waitForTimeout(900); await p.click('#r-exact'); q = await at(p); while (!q.can.some(m => m !== q.midi && (m - q.midi) % 12 === 0)) { await p.click('#r-exact'); await p.click('#r-exact'); q = await at(p); }
+        await tap(p, q.can.find(m => m !== q.midi && (m - q.midi) % 12 === 0)); ok(await n(p, 'right') === 2 && (await saved(p)).prefs.exactPlace === false, i + ': with the switch off any octave counts, and the choice is kept');
+        if (i !== 'piano') {
+          ok(await p.locator('#r-ans .dot.f0').count() >= 5 && await p.locator('#r-ans .fnum').last().innerHTML() === '0' && await p.locator('#r-ans [data-sf="0:' + (i === 'guitar' ? 24 : 20) + '"]').count() === 1, i + ': open strings, and the whole neck');
+          await p.selectOption('#r-range', 'up'); ok(await p.locator('#r-ans .dot.f0').count() >= 5 && !await p.locator('#r-ans [data-sf="0:5"]').count() && await p.locator('#r-ans [data-sf="0:12"]').count() === 1, i + ': from the 12th fret, with the open strings');
+        }
+        // every grade, tuning, range and capo: whatever is asked for can be played
+        const lost = await p.evaluate(async i => {
+          const R = await import('./js/reading.js'), T = await import('./js/tuning.js'), W = await import('./js/wood.js'), { data } = await import('./js/store.js'), out = [], box = document.createElement('div'); document.body.append(box); data.prefs.exactPlace = true;
+          for (const tu of i === 'piano' ? [null] : T.TUNING_SETS[i]) for (const capo of i === 'guitar' ? [0, 7] : [0]) for (const r of i === 'piano' ? ['auto'] : ['auto', '5', 'up', 'all']) {
+            if (tu) { T.setTuning(i, tu.id); T.setCapo(capo); W.setRange(i, r); }
+            for (const free of [false, true]) for (const g of free ? [5] : [0, 1, 2, 3, 4, 5, 6, 7, 8]) for (const clefs of free ? [['treble'], ['bass'], ['alto'], ['tenor'], ['grand']] : [[]]) {
+              data.prefs.readFreeOn = free; data.prefs.readFree = { clefs, ledger: 4, acc: true, keys: true }; R.renderReading(box, i, g);
+              for (let k = 0; k < 4; k++) { const q = R.asked(); if (!q.can.includes(q.midi)) out.push([tu?.id, capo, r, free ? clefs[0] : g, q.midi].join('/')); box.querySelector('#r-exact').dispatchEvent(new Event('change')); }
+            }
+          }
+          return out;
+        }, i);
+        ok(!lost.length, `${i}: every note asked for can be played ${lost.length} ${lost.slice(0, 8)}`); await p.context().close();
+      }));
+      const p = await open('mus/neck', { w: 1440, h: 900, seed: { prefs: { instrument: 'bass', gInst: 'bass' } } }); await p.click('[data-board=vine]');
+      ok(await p.locator('#fg-board .b-vine').count() === 1, 'a fretboard can be chosen'); await p.goto(base + '#mus/reading'); ok(await p.locator('#r-ans .b-vine').count() === 1, 'and is used everywhere');
+      const K = p.locator('#r-ans .dot').nth(9), sum = async () => +await p.innerText('#r-right') + +await p.innerText('#r-wrong'); await K.dispatchEvent('pointerdown', { pointerType: 'touch' }); const held = await sum(); await K.dispatchEvent('click'); ok(held === 0 && await sum() === 1, 'a finger sliding the neck along does not answer');
+      await p.goto(base + '#mus/neck'); await p.click('[data-len="24"]'); await p.selectOption('#fg-range', 'up'); await p.click('#fg-go'); ok(/fret 12 to 24/.test(await p.innerText('#fg-ask')), 'the neck can be made longer');
+      await p.goto(base + '#mus/keys'); await p.selectOption('#k-level', 'g'); ok(await p.locator('#k-kb [data-midi="40"]').count() === 1 && await p.isChecked('#k-exact'), 'the keyboard page has the same switch'); await p.click('#k-exact'); ok(await p.locator('#k-kb [data-midi="40"]').count() === 0, 'and goes back to one octave without it');
+    },
+
     // on a computer nothing scrolls (js/fit.js): each page, each instrument, with sheets and folds open and answers given
     async fit() {
       const V = ['today', 'tech/scales', 'tech/chords', 'tech/ref', 'mus/reading', 'mus/aural', 'mus/neck', 'mus/keys', 'exam/plan', 'exam/pieces', 'exam/mock', 'theory/home', 'theory/learn', 'theory/practice', 'tools/backing', 'tools/tuner', 'tools/metronome', 'tools/record', 'tools/slow', 'settings'];

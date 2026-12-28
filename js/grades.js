@@ -5,6 +5,7 @@ import { spellChord, CHORD_TYPES, parseNote, atOrAbove, arpSeq, plainName, chord
 import { keyboard, fretboard, chordBox, esc, tab, runStave } from './draw.js';
 import { pc, midiToFreq } from './theory.js';
 import { tone } from './audio.js';
+import { neckLen } from './wood.js';
 import { tuningOf, placeRun, runPositions, chordShapes, shapeMidis, tuningControls, setTuning, setCapo, listenFloor, boxFrets, soundChange } from './tuning.js';
 import { checkSequence, notesPerSecond } from './seqcheck.js';
 import { micError } from './listen.js';
@@ -188,7 +189,7 @@ function drawItem(e, b, names, sh) {
     // a position (or the whole neck with it picked out)
     const P = b.box, capo = tn.capo;
     const inBox = new Map(P.notes.map(p => [p.s + ':' + p.f, p]));
-    const all = sh.whole ? wholeNeck(tn.open, tpc, rel, 15) : P.notes;
+    const all = sh.whole ? wholeNeck(tn.open, tpc, rel, neckLen(e.instrument) - capo) : P.notes;
     const marks = all.map(p => {
       const boxed = inBox.has(p.s + ':' + p.f);
       return { s: p.s, f: p.f + capo, cls: `${degreeClass(p.m - tpc)} ${sh.whole && !boxed ? 'dim' : ''}`,
@@ -196,7 +197,7 @@ function drawItem(e, b, names, sh) {
     });
     sh.sfs = b.rh.map(m => { const q = P.notes.find(p => p.m === m); return q ? `${q.s}:${q.f + capo}` : ''; });
     const from = sh.whole ? 0 : Math.max(0, P.minF + capo - 1);
-    const to = sh.whole ? 15 + capo : P.maxF + capo + 1;
+    const to = sh.whole ? neckLen(e.instrument) : P.maxF + capo + 1;
     return `<div class="scroll neck" data-sl="${sh.whole ? Math.max(0, 58 + 56 * (P.minF + capo - 2)) : 0}">${fretboard(tn.strings, to, marks, { capo, from: from === 0 ? 0 : from, names: strNames })}</div>
       <p class="small">${esc(P.name)}, frets ${P.minF + capo} to ${P.maxF + capo}${sh.lab === 'fing' ? ' (one finger per fret)' : ''}. ${sh.whole ? 'The shape is picked out on the whole neck; the other notes of the scale are faded.' : ''}</p>`;
   }
@@ -311,12 +312,12 @@ function openItem(e, r, preset = {}) {
     let h = '';
     if (sh.fp) {
       h += `<div class="seg small" id="it-view"><button data-v="exam">Exam fingering</button><button data-v="pos">Positions</button></div>`;
-      if (sh.view === 'pos') h += `<div class="optrow"><span>Shape</span><div class="seg small" id="it-box">${[...sh.fp.list].map(p => `<button data-v="${p.num}" title="${esc(p.name)}">${esc(p.short)}</button>`).join('')}</div><label class="tog mini"><input type="checkbox" id="it-whole" ${sh.whole ? 'checked' : ''}> Whole neck</label></div>`;
+      if (sh.view === 'pos') h += `<div class="optrow"><span>Shape</span><div class="seg small" id="it-box">${[...sh.fp.list].map(p => `<button data-v="${p.num}" title="${esc(p.name)}">${esc(p.short)}</button>`).join('')}</div><label class="tog mini"><input type="checkbox" role="switch" id="it-whole" ${sh.whole ? 'checked' : ''}> Whole neck</label></div>`;
     }
     h += `<div class="optrow"><span>Show</span><div class="seg small" id="it-lab">${labs.map(l => `<button data-v="${l}">${LABS[l]}</button>`).join('')}</div></div>`;
     if (e.instrument === 'piano') {
       const ps = pianoShow();
-      const opt = (k, t) => `<label class="chipt"><input type="checkbox" data-ps="${k}" ${ps[k] ? 'checked' : ''}> ${t}</label>`;
+      const opt = (k, t) => `<label class="chipt"><input type="checkbox" role="switch" data-ps="${k}" ${ps[k] ? 'checked' : ''}> ${t}</label>`;
       h += `<div class="chiprow">${opt('col', 'Colours')}${opt('fing', 'Fingering')}${opt('stave', 'Stave')}${opt('tones', 'Chord tones')}</div>`;
     }
     return h;

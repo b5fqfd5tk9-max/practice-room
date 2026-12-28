@@ -2,6 +2,7 @@
 import { keyboard, fretboard, chordBox, esc } from './draw.js';
 import { tone, audio } from './audio.js';
 import { CHORDS, SCALES, ROOTS, midiToFreq, noteName, pc, useFlats, intervalName } from './theory.js';
+import { neckLen } from './wood.js';
 import { tuningOf, chordShapes, shapeMidis, boxFrets, tuningControls, setTuning, setCapo, soundChange } from './tuning.js';
 import { INSTRUMENTS, data } from './store.js';
 import { go } from './links.js';
@@ -68,7 +69,7 @@ function render() {
   } else {
     const tn = tuningOf(S.inst);
     const tuning = tn.strings;
-    const frets = 12 + tn.capo;
+    const frets = neckLen(S.inst);
     const marks = [];
     tuning.forEach((open, s) => {
       for (let f = tn.capo; f <= frets; f++) {
