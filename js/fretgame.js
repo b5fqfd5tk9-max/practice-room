@@ -27,11 +27,13 @@ function stringName(open, s, n) {
   return `${SH[pcOf(open[s])]} string (${ord})`;
 }
 
-// weaker notes come up more often
+// weaker notes come up more often; with "Only my weak notes", just those missed in more than a fifth of the last answers
+const weakPcs = inst => SH.map((_, p) => p).filter(p => { const l = lately('fretStats', `${inst}:${p}`); return l.n && l.ok / l.n < 0.8; });
 function pickPc(inst) {
-  const w = SH.map((_, p) => { const l = lately('fretStats', `${inst}:${p}`); return l.n ? 1 + 3 * (1 - l.ok / l.n) : 2; });
+  const last = F.q?.p, weak = fp().weak ? weakPcs(inst).filter(p => p !== last) : [];
+  const w = SH.map((_, p) => { const l = lately('fretStats', `${inst}:${p}`); return weak.length && !weak.includes(p) ? 0 : l.n ? 1 + 3 * (1 - l.ok / l.n) : 2; });
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  return Math.max(0, w.findIndex(x => (r -= x) <= 0));
+  return Math.max(0, w.findIndex(x => x && (r -= x) <= 0));
 }
 
 function question() {
@@ -47,7 +49,7 @@ function question() {
     const fs = frets().filter(x => pcOf(open[s] + x) === p);
     return { p, s, spell, ask: `Find ${spell[p]} on the ${stringName(open, s, open.length)}.`, spots: fs.map(x => `${s}:${x}`), midis: fs.map(x => open[s] + x), found: [], wrong: 0 };
   }
-  const s = Math.floor(Math.random() * open.length), f = pick(frets());
+  const all = open.flatMap((o, s) => frets().filter(f => !fp().weak || pcOf(o + f) === p).map(f => [s, f])), [s, f] = pick(all);
   return { p: pcOf(open[s] + f), s, f, ask: 'Which note is this?', spots: [`${s}:${f}`], found: [], wrong: 0 };
 }
 
@@ -162,6 +164,7 @@ export function renderFretGame(el, inst) {
       <label>Game <select id="fg-mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${o.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Range <select id="fg-range">${Object.entries(ranges(neckLen(inst) - t.capo)).map(([k, v]) => `<option value="${k}" ${String(o.range) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="tog full" id="fg-microw"><input type="checkbox" role="switch" id="fg-mic" ${o.mic ? 'checked' : ''}> Play it instead of tapping (the microphone listens)</label>
+      <label class="tog full"><input type="checkbox" role="switch" id="fg-weak" ${o.weak ? 'checked' : ''}> Only my weak notes${o.weak && !weakPcs(inst).length ? ' (none yet, so all notes are asked)' : ''}</label>
     </div>
     <p id="fg-ask" class="thask"></p>
     <div id="fg-board" class="fgboard"></div>
@@ -178,6 +181,7 @@ export function renderFretGame(el, inst) {
   el.onchange = e => {
     if (e.target.id === 'fg-mode') o.mode = e.target.value;
     if (e.target.id === 'fg-range') o.range = +e.target.value || e.target.value;
+    if (e.target.id === 'fg-weak') o.weak = e.target.checked;
     if (e.target.id === 'fg-mic') o.mic = e.target.checked;
     save(); renderFretGame(el, inst);
   };

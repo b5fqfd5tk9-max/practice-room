@@ -1,6 +1,6 @@
 // Start-up, tab routing, toast messages and offline support.
 import { initPractice, renderPractice } from './practice.js';
-import { initPiano, leavePiano } from './piano.js';
+import { initPiano, leavePiano, openPiano } from './piano.js';
 import { initChords, gotoExplore } from './chords.js';
 import { initMetronome, setMetronome } from './metronome.js';
 import { initTuner, stopTuner, refreshTuner, tunerFor } from './tuner.js';
@@ -108,7 +108,7 @@ function showSub(view, v) {
     segSet('x-sub', v);
     $('v-chords').hidden = v !== 'chords';
     $('v-piano').hidden = v !== 'piano';
-    if (v !== 'piano') leavePiano();
+    if (v !== 'piano') leavePiano(); else openPiano();
     $('v-neck').hidden = v !== 'neck';
     if (v !== 'neck') leaveFretGame(); else renderFretGame($('v-neck'), data.prefs.instrument);
   } else {

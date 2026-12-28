@@ -411,8 +411,7 @@ export function drawPiece(p, { barsPerLine = 2, width = 340 } = {}) {
         }
         return out;
       };
-      svg += drawVoice(bar, staves[0], tops[0], true);
-      if (lhBar) svg += drawVoice(lhBar, 'bass', tops[1], false);
+      svg += `<g class="bar" data-bar="${startBar + bi}">${drawVoice(bar, staves[0], tops[0], true)}${lhBar ? drawVoice(lhBar, 'bass', tops[1], false) : ''}</g>`;
       // bar line (double at the very end)
       const ex = bx + barW;
       const yTop = tops[0] + (perc ? GAP : 0), yBot = tops[tops.length - 1] + (perc ? 3 * GAP : staffH);

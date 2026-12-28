@@ -44,6 +44,7 @@ function cleanup() {
   S.timer = null;
   S.tapStop?.();
   S.tapStop = null;
+  showBars();
   stopPlayback();
 }
 
@@ -52,6 +53,13 @@ function fb(t, cls = '') { const f = S.root.querySelector('#sr-fb'); f.innerHTML
 function markNote(k, cls) {
   S.root.querySelectorAll(`#sr-score [data-k="${k}"]`).forEach(n => { n.classList.remove('good', 'bad', 'now'); if (cls) n.classList.add(cls); });
 }
+
+// Hide the bars as I play: a bar goes once its first note is heard, so the eyes have to be on the next one.
+function hideTo(k) {
+  const all = [...S.root.querySelectorAll('#sr-score .bar')], at = all.findIndex(b => b.querySelector(`[data-k="${k}"]`));
+  all.forEach((b, i) => { if (i <= at) b.classList.add('gone'); });
+}
+const showBars = () => S?.root.querySelectorAll('#sr-score .gone').forEach(b => b.classList.remove('gone'));
 
 // Least-squares fit of played onsets to the written rhythm: how many notes land in time, and the speed.
 function rhythmFit(pairs, secPerTick) {
@@ -185,12 +193,13 @@ async function playIt(btn) {
     S.check = await checkSequence(midis, {
       minF: listenFloor(S.inst),
       onNote(k, ok, heard) {
-        if (ok) { markNote(k, 'good'); pairs.push({ tick: ticks[k], time: performance.now() / 1000 }); markNote(k + 1, 'now'); }
+        if (ok) { if (data.prefs.hideBars) hideTo(k); markNote(k, 'good'); pairs.push({ tick: ticks[k], time: performance.now() / 1000 }); markNote(k + 1, 'now'); }
         else if (heard === null) markNote(k, 'bad');
-        else { wrongs++; fb(`Heard {${plainName(heard, p.key.keyAcc.some(x => x < 0))}}: look again at the note in red.`, 'bad'); S.root.querySelector(`#sr-score [data-k="${k}"]`)?.classList.add('bad'); }
+        else { wrongs++; fb(`Heard {${plainName(heard, p.key.keyAcc.some(x => x < 0))}}: ${S.root.querySelector(`#sr-score .gone [data-k="${k}"]`) ? 'keep going from the next note' : 'look again at the note in red'}.`, 'bad'); S.root.querySelector(`#sr-score [data-k="${k}"]`)?.classList.add('bad'); }
       },
       onDone(res) {
         S.check = null;
+        showBars();
         S.tapStop?.(); S.tapStop = null;
         btn.textContent = 'Play it';
         const fit = rhythmFit(pairs, (60 / bpm) / p.m.beat);
@@ -229,7 +238,8 @@ export function renderSight(el, inst, g) {
     <div class="drillhead"><b id="sr-info"></b></div>
     <div id="sr-score" class="scorewrap"></div>
     <div class="tempo"><span>Speed</span><div class="seg small" id="sr-speed"><button data-v="0.75">Slow</button><button data-v="1">Normal</button></div>
-      <label class="tog"><input type="checkbox" role="switch" id="sr-click"> Click while I play</label></div>
+      <label class="tog"><input type="checkbox" role="switch" id="sr-click"> Click while I play</label>
+      <label class="tog"><input type="checkbox" role="switch" id="sr-hide" ${data.prefs.hideBars ? 'checked' : ''}> Hide the bars as I play</label></div>
     <div class="btns">
       <button id="sr-new">New piece</button>
       <button id="sr-look">30-second look</button>
@@ -251,9 +261,12 @@ export function renderSight(el, inst, g) {
     if (b.id === 'sr-hear') hear(b);
     if (b.id === 'sr-play') playIt(b);
   });
-  el.addEventListener('change', e => { if (e.target.id === 'sr-click') S.click = e.target.checked; });
+  el.addEventListener('change', e => { if (e.target.id === 'sr-click') S.click = e.target.checked; if (e.target.id === 'sr-hide') { data.prefs.hideBars = e.target.checked; save(); if (!e.target.checked) showBars(); } });
   newPiece();
 }
+
+// The piece on show, for the tests.
+export const showing = () => S?.piece;
 
 export function leaveSight() { cleanup(); S = null; }
 

@@ -118,6 +118,42 @@ srv.listen(0, async () => {
       }));
     },
 
+    // the switches of note reading, the fretboard game and sight-reading
+    async switches() {
+      const sw = (p, k) => p.click(`[data-op=${k}]`), at = p => p.evaluate(async () => (await import('./js/reading.js')).asked()), tap = async (p, m) => { await p.locator(`#r-ans [data-midi="${m}"]`).first().dispatchEvent('pointerdown'); };
+      const seed = (i, x = {}) => ({ prefs: { instrument: i, gInst: i, readFreeOn: true }, grades: { piano: 5, guitar: 5, bass: 5 }, ...x });
+      const jobs = [async () => {
+        const p = await open('mus/reading', { w: 1440, h: 900, seed: seed('guitar') }); await sw(p, 'everyPlace'); await sw(p, 'waitForMe'); let q = await at(p);
+        const places = m => p.locator(`#r-ans [data-midi="${m}"]`).count();
+        for (let k = 0; k < 40 && await places(q.midi) < 3; k++) { await tap(p, q.midi); await p.click('#r-next'); q = await at(p); }
+        const n = await places(q.midi); ok(n >= 3 && await p.locator('#r-ans .also').count() === 0, 'nothing is given away before the answer'); await tap(p, q.midi);
+        ok(await p.locator('#r-ans .also').count() === n - 1 && new RegExp(`${n - 1} other place`).test(await p.innerText('#r-fb')), 'every other place is shown after it');
+        await p.waitForTimeout(2600); ok((await at(p)).midi === q.midi && await p.isVisible('#r-next'), 'the app waits'); await p.keyboard.press('Enter'); ok(await p.locator('#r-ans .also').count() === 0 && await p.isHidden('#r-next'), 'and goes on with Next');
+        await sw(p, 'readNames'); const names = await p.evaluate(() => [...document.querySelectorAll('#r-ans .dot')].every(d => d.textContent)); ok(names, 'every fret can be named');
+        await p.goto(base + '#mus/keys'); await p.waitForTimeout(150); ok(await p.isChecked('#k-wait'), 'the Keyboard page waits too'); const lab = await p.evaluate(() => document.querySelectorAll('#k-kb [data-midi]').length); ok(lab > 5, 'with its keyboard');
+        for (let k = 0; k < 60 && await p.isHidden('#k-next'); k++) { const c = p.locator('#k-kb [data-midi]'); await c.nth(k % await c.count()).dispatchEvent('pointerdown'); } const was = await p.innerHTML('#k-question'); await p.waitForTimeout(1100); ok(await p.innerHTML('#k-question') === was, 'until Next is pressed'); await p.click('#k-next'); ok(await p.innerHTML('#k-question') !== was && await p.isHidden('#k-next'), 'there as well');
+      }, async () => {
+        // weak notes: middle-line D (treble, 36 - 1) and B missed, the rest never
+        const day = Date.now(), readStats = { 'bass:bass:19:0': { n: 5, r: '00100', t: day }, 'bass:bass:21:0': { n: 5, r: '01000', t: day }, 'bass:bass:23:0': { n: 5, r: '11111', t: day } };
+        const p = await open('mus/reading', { w: 1440, h: 900, seed: { ...seed('bass'), prefs: { instrument: 'bass', gInst: 'bass', readFreeOn: true, readFree: { clefs: ['bass'], ledger: 1, acc: false, keys: false } }, readStats, fretStats: { 'bass:1': { n: 4, r: '0000', t: day }, 'bass:6': { n: 4, r: '0001', t: day } } } });
+        await sw(p, 'readWeak'); const seen = []; for (let k = 0; k < 6; k++) { seen.push((await at(p)).step); await p.evaluate(() => document.querySelector('#r-exact').dispatchEvent(new Event('change'))); }
+        ok(seen.every(x => x === 19 || x === 21) && new Set(seen).size === 2, 'only the weak notes are asked: ' + seen);
+        await p.goto(base + '#mus/neck'); await p.click('#fg-weak'); const asks = []; for (let k = 0; k < 5; k++) { await p.click('#fg-go'); asks.push(await p.innerText('#fg-ask')); } ok(asks.every(x => /[CDFG][♯♭]/.test(x) && !/D♯|E♭|G♯|A♭/.test(x)), 'and in the fretboard game: ' + asks.map(x => x.split(' ')[2]));
+        const e = await open('mus/reading', { seed: seed('piano') }); await sw(e, 'readWeak'); ok(/No weak notes/.test(await e.innerText('#r-fb')), 'with none yet it says so');
+      }, async () => {
+        const p = await open('mus/reading', { w: 1440, h: 900, seed: seed('piano') }); await p.evaluate(async () => { window.__n = 0; for (const s of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype]) { const was = s.start; s.start = function (...a) { window.__n++; return was.apply(this, a); }; } }); await p.click('#r-exact'); await p.click('#r-exact'); const before = await p.evaluate(() => window.__n);
+        await sw(p, 'hearFirst'); await p.waitForTimeout(150); const after = await p.evaluate(() => window.__n); await p.click('#r-exact'); await p.waitForTimeout(150); const last = await p.evaluate(() => window.__n); ok(before === 0 && after > 0 && last > after, `the note is heard first: ${before} ${after} ${last}`);
+      }, async () => {
+        const p = await open('mus/reading', { w: 1440, h: 900, seed: seed('piano') }); await p.click('#g-rsub [data-v=sight]'); await p.click('#sr-hide');
+        const bars = await p.evaluate(async () => { const s = (await import('./js/sight.js')).showing(); return { all: s.bars.length, first: s.bars[0].filter(e => !e.rest).length, m: s.melody.map(e => e.midi) }; });
+        ok(await p.locator('#sr-score .bar').count() === bars.all, 'each bar can be hidden'); await p.click('#sr-play'); await p.waitForTimeout(300);
+        // the pretend microphone plays up to the first note of the second bar, with repeated notes left to the check
+        await p.evaluate(m => window.__play(m, 0.45), bars.m.slice(0, bars.first + 1)); await p.waitForFunction(() => document.querySelector('#sr-score .bar').classList.contains('gone')); ok(await p.locator('#sr-score .gone').count() < bars.all, 'a bar goes once it is reached');
+        await p.click('#sr-play'); ok(await p.locator('#sr-score .gone').count() === 0 && (await saved(p)).prefs.hideBars === true, 'and they all come back at the end');
+      }];
+      await Promise.all(jobs.map(j => j().catch(e => ok(false, 'switches: ' + e.message.split('\n').slice(0, 3).join(' ')))));
+    },
+
     // note reading: the exact place or any octave, open strings, and only notes that can be played on the neck shown
     async places() {
       const at = p => p.evaluate(async () => (await import('./js/reading.js')).asked()), n = (p, k) => p.innerText('#r-' + k).then(Number);

@@ -51,6 +51,7 @@ function newQuestion() {
   S.shownAt = performance.now();
   S.locked = false;
   S.marks = new Map();
+  $('k-next').classList.remove('on');
   drawQuestion();
   drawKeyboard();
 }
@@ -107,7 +108,9 @@ function answer(midi, fromMic = false) {
     drawQuestion('good');
     drawKeyboard();
     if (!fromMic) tone(midiToFreq(S.q.midi), { voice: 'piano', dur: 1 });
-    setTimeout(newQuestion, fromMic ? 900 : 700);
+    const q = S.q;
+    if (data.prefs.waitForMe) { $('k-next').classList.add('on'); if (!fromMic) $('k-next').focus({ preventScroll: true }); }
+    else setTimeout(() => { if (S.q === q && S.mode !== 'free') newQuestion(); }, fromMic ? 900 : 700);
   } else {
     if (fromMic && performance.now() < S.cool) return;
     S.cool = performance.now() + 900;
@@ -163,12 +166,20 @@ function setMode(v) {
   segSet('k-mode', v);
   $('k-drill').hidden = v === 'free';
   $('k-up').hidden = $('k-down').hidden = v !== 'free';
+  $('k-waitw').hidden = $('k-next').hidden = v === 'free';
   $('k-level').hidden = $('k-exactw').hidden = v !== 'read';
   if (v === 'free') { stopListening(); S.answer = 'tap'; segSet('k-answer', 'tap'); S.marks = new Map(); drawKeyboard(); return; }
   S.right = S.wrong = S.streak = 0; S.times = []; S.q = null;
   drawScore();
   newQuestion();
   hint();
+}
+
+// The two pages share Wait for me and Exact place: shown as they stand when this page opens.
+export function openPiano() {
+  if ($('k-wait').checked === !!data.prefs.waitForMe && $('k-exact').checked === (data.prefs.exactPlace !== false)) return;
+  $('k-wait').checked = !!data.prefs.waitForMe; $('k-exact').checked = data.prefs.exactPlace !== false;
+  if (S.mode !== 'free') { newQuestion(); hint(); }
 }
 
 export function leavePiano() {
@@ -182,6 +193,9 @@ export function initPiano() {
   $('k-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); });
   $('k-answer').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== S.answer) setAnswer(b.dataset.v); });
   $('k-names').addEventListener('change', e => { S.names = e.target.checked; drawKeyboard(); });
+  $('k-wait').checked = !!data.prefs.waitForMe;
+  $('k-wait').addEventListener('change', e => { data.prefs.waitForMe = e.target.checked; save(); if (S.locked && S.mode !== 'free') { newQuestion(); hint(); } });
+  $('k-next').addEventListener('click', () => { if (S.locked) { newQuestion(); hint(); } });
   $('k-exact').checked = data.prefs.exactPlace !== false;
   $('k-exact').addEventListener('change', e => { data.prefs.exactPlace = e.target.checked; save(); S.streak = 0; drawScore(); newQuestion(); hint(); });
   $('k-up').addEventListener('click', () => { S.base = Math.min(72, S.base + 12); drawKeyboard(); });

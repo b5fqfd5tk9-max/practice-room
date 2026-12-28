@@ -251,17 +251,25 @@ function reach() {
   return out;
 }
 
+// A pitch by name, with flats when the note or its key has them.
+function nm(m) {
+  const f = S.q.name.includes('♭') || S.q.key.keyAcc.some(a => a < 0);
+  return ['C', f ? 'D♭' : 'C♯', 'D', f ? 'E♭' : 'D♯', 'E', 'F', f ? 'G♭' : 'F♯', 'G', f ? 'A♭' : 'G♯', 'A', f ? 'B♭' : 'A♯', 'B'][pc(m)];
+}
+const opt = k => !!data.prefs[k];
+
 function answerArea() {
   if (S.inst === 'piano') {
     const marks = S.marks || new Map();
     const exact = isExact(), [lo, hi] = keysShown();
-    return `<div class="scroll kbwrap">${keyboard(lo, hi, marks, { names: exact, nameFn: m => (pc(m) === 0 ? 'C' + (Math.floor(m / 12) - 1) : '') })}</div>`;
+    return `<div class="scroll kbwrap">${keyboard(lo, hi, marks, { names: exact || opt('readNames'), nameFn: m => (exact && pc(m) === 0 ? 'C' + (Math.floor(m / 12) - 1) : opt('readNames') ? nm(m) : '') })}</div>`;
   }
   const { tn, frets, from, fs } = neckShown(), tuning = tn.strings;
   const marks = [];
   for (let s = 0; s < tuning.length; s++) for (const f of fs) {
     const hit = S.hit && S.hit.s === s && S.hit.f === f;
-    marks.push({ s, f, label: hit ? S.hit.label : '', cls: hit ? S.hit.cls : 'ghost' });
+    const also = !hit && S.locked && opt('everyPlace') && tuning[s] + f === S.q.midi, names = opt('readNames');
+    marks.push({ s, f, label: hit ? S.hit.label : also ? S.q.name : names ? nm(tuning[s] + f) : '', cls: hit ? S.hit.cls : also ? 'also' : names ? 'ghost named' : 'ghost' });
   }
   S.ghosts = marks;
   return `<div class="scroll">${fretboard(tuning, frets, marks, { capo: tn.capo, from, names: tn.notes.split(' ') })}</div>`;
@@ -284,8 +292,11 @@ function newQ() {
   let q;
   // notes that went wrong lately come up more often
   const make = () => (S.free ? freeQuestion() : S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g));
-  const can = isExact() ? reach() : null, pool = [];
-  for (let i = 0; i < 60 && pool.length < 6; i++) { const x = make(); if ((!S.q || x.midi !== S.q.midi) && (!can || can.has(x.midi))) pool.push(x); }
+  const can = isExact() ? reach() : null, pool = [], ok = x => (!S.q || x.midi !== S.q.midi) && (!can || can.has(x.midi));
+  // only my weak notes: the ones missed in more than a fifth of the last answers. With just one, others come in between.
+  S.weak = 0;
+  if (opt('readWeak')) for (let i = 0; i < 400 && pool.length < 6; i++) { const x = make(), l = lately('readStats', noteKey(x)); if (l.n && l.ok / l.n < 0.8 && (!can || can.has(x.midi))) { S.weak++; if (ok(x)) pool.push(x); } }
+  for (let i = 0; i < 60 && pool.length < (opt('readWeak') && pool.length ? 1 : 6); i++) { const x = make(); if (ok(x)) pool.push(x); }
   const ws = pool.map(x => { const l = lately('readStats', noteKey(x)); return l.n ? 0.4 + 4 * (1 - l.ok / l.n) : 1; });
   let r = Math.random() * ws.reduce((x, y) => x + y, 0);
   q = pool[ws.findIndex(w => (r -= w) <= 0)] || pool[0] || make();
@@ -296,6 +307,21 @@ function newQ() {
   S.hit = null;
   S.shown = performance.now();
   draw();
+  hearNow();
+}
+
+// Hear the note first. The microphone does not listen meanwhile, or the app would answer itself.
+function hearNow() {
+  if (!opt('hearFirst') || navigator.userActivation?.hasBeenActive === false) return;
+  S.deaf = performance.now() + 1700;
+  tone(midiToFreq(S.q.midi), { voice: S.inst, dur: 1 });
+}
+
+// The next note: after a moment, or when Next is pressed.
+function goOn(ms) {
+  const me = S, q = S.q, next = S.root.querySelector('#r-next');
+  if (opt('waitForMe')) { next.classList.add('on'); if (S.mode !== 'mic') next.focus({ preventScroll: true }); }
+  else setTimeout(() => { if (S === me && S.q === q) newQ(); }, ms);
 }
 
 const boardKey = () => (S.inst === 'piano' ? keysShown().join() : neckShown().fs.join());
@@ -314,6 +340,7 @@ function draw(state = '') {
   el.querySelector('#r-wrong').textContent = S.wrong;
   el.querySelector('#r-streak').textContent = S.streak;
   el.querySelector('#r-best').textContent = data.reading[bestKey()] || 0;
+  el.querySelector('#r-next').classList.toggle('on', S.locked && opt('waitForMe'));
   const weak = weakNotes();
   el.querySelector('#r-weak').textContent = weak.length ? `To work on: ${weak.join(', ')}. These come up more often.` : '';
 }
@@ -325,6 +352,10 @@ function feedback(t, cls = '') {
 }
 
 function hint() {
+  basicHint();
+  if (opt('readWeak') && !S.weak) S.root.querySelector('#r-fb').append(' No weak notes here yet, so all notes are asked.');
+}
+function basicHint() {
   const piano = S.inst === 'piano', mic = S.mode === 'mic';
   if (!isExact()) { feedback(mic ? 'Play the note. Any octave counts.' : piano ? 'Tap the key. Any octave counts.' : 'Tap the note anywhere on the neck. Any octave counts.'); return; }
   const t = mic ? 'Play the note at the written pitch. Listening…' : piano ? 'Tap the exact key: middle C is C4.' : 'Tap the exact note, on any string.';
@@ -332,25 +363,24 @@ function hint() {
 }
 
 function answer(midi, where, fromMic) {
-  if (S.locked) return;
+  if (S.locked || (fromMic && performance.now() < (S.deaf || 0))) return;
   const q = S.q;
   const exact = isExact();
   const ok = exact ? midi === q.midi : pc(midi) === pc(q.midi);
   const key = where ?? (exact ? midi : 60 + pc(midi));
-  const flats = q.name.includes('♭') || q.key.keyAcc.some(a => a < 0);
-  const nm = m => ['C', flats ? 'D♭' : 'C♯', 'D', flats ? 'E♭' : 'D♯', 'E', 'F', flats ? 'G♭' : 'F♯', 'G', flats ? 'A♭' : 'G♯', 'A', flats ? 'B♭' : 'A♯', 'B'][pc(m)];
   const shown = q.acc === q.key.keyAcc[q.step % 7] && q.acc ? `${q.name} (from the key signature)` : q.name;
   if (S.first && !(!ok && fromMic && performance.now() < S.cool)) { S.first = false; note('readStats', noteKey(q), ok); }
   if (ok) {
     S.locked = true;
     S.right++; S.streak++;
     if (S.streak > (data.reading[bestKey()] || 0)) { data.reading[bestKey()] = S.streak; save(); }
-    feedback(`Yes, ${shown}.`, 'good');
     if (S.inst === 'piano') S.marks = new Map([[key, { cls: 'good', label: q.name }]]);
     else if (where) S.hit = { ...where, label: q.name, cls: 'good' };
     draw('good');
+    const more = S.root.querySelectorAll('#r-ans .also').length;
+    feedback(`Yes, ${shown}.${more ? ` Also in ${more} other place${more > 1 ? 's' : ''} on this neck.` : ''}`, 'good');
     if (!fromMic) tone(midiToFreq(q.midi), { voice: S.inst, dur: 1 });
-    setTimeout(newQ, fromMic ? 900 : 800);
+    goOn(more ? 2200 : fromMic ? 900 : 800);
   } else {
     if (fromMic && performance.now() < S.cool) return;
     S.cool = performance.now() + 900;
@@ -413,7 +443,8 @@ export function renderReading(el, inst, g) {
     <div class="tally"><div><b id="r-right">0</b><span>right</span></div><div><b id="r-wrong">0</b><span>missed</span></div><div><b id="r-streak">0</b><span>in a row</span></div><div><b id="r-best">0</b><span>best run</span></div></div>
     <p id="r-weak" class="small"></p>
   </div>
-  <div class="card kbcard"><div id="r-ans"></div></div>`;
+  <div class="card kbcard"><div id="r-ans"></div>
+    <div class="kbtools r-opts">${[['readNames', 'Note names'], ...(inst === 'piano' ? [] : [['everyPlace', 'Show every place']]), ['hearFirst', 'Hear the note first'], ['readWeak', 'Only my weak notes'], ['waitForMe', 'Wait for me']].map(([k, v]) => `<label class="tog mini"><input type="checkbox" role="switch" data-op="${k}" ${opt(k) ? 'checked' : ''}> ${v}</label>`).join('')}<button id="r-next" class="primary">Next</button></div></div>`;
   S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0, free: !!data.prefs.readFreeOn };
   const syncFree = () => {
     const fp = freePrefs();
@@ -441,6 +472,11 @@ export function renderReading(el, inst, g) {
   syncFree();
   const ex = el.querySelector('#r-exact'); ex.checked = isExact();
   ex.addEventListener('change', () => { data.prefs.exactPlace = ex.checked; save(); S.streak = 0; newQ(); hint(); });
+  el.querySelector('.r-opts').addEventListener('change', e => {
+    const k = e.target.dataset.op; data.prefs[k] = e.target.checked; save();
+    if (k === 'readWeak' || (k === 'waitForMe' && S.locked)) { newQ(); hint(); } else if (k === 'hearFirst') { if (!S.locked) hearNow(); } else draw(S.locked ? 'good' : '');
+  });
+  el.querySelector('#r-next').addEventListener('click', () => { if (S.locked) { newQ(); hint(); } });
   el.querySelector('#r-range')?.addEventListener('change', e => { setRange(inst, e.target.value); newQ(); hint(); });
   el.querySelector('#r-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== S.mode) setMode(b.dataset.v); });
   // a finger may be sliding the neck along, so a touch counts when it lifts; a mouse counts at once

@@ -1290,3 +1290,16 @@ input[type=checkbox][role=switch]:disabled { opacity: 0.5; }
 }
 @media (min-width: 1024px) and (max-width: 1360px) { .fit body:not(.sheet-open) .ghead { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); } }
 .fit #g-tun .tuningrow label > span { flex: none; }
+
+/* Reading: more switches under the keyboard or neck, and Next when the app waits */
+.r-opts { justify-content: flex-start; gap: 6px 20px; margin-top: 8px; }
+.r-opts .tog { min-height: 44px; }
+.fit .r-opts .tog { min-height: 32px; }
+.r-opts #r-next { margin-left: auto; min-width: 96px; }
+.kbtools :is(#r-next, #k-next):not(.on) { visibility: hidden; }
+@media (max-width: 1023px) { .r-opts #r-next { order: -1; flex: 1 0 100%; margin: 0; min-height: 44px; } .r-opts #r-next:not(.on) { display: none; } #k-next:not(.on) { display: none; } #k-next { flex: 1 0 100%; min-height: 44px; } }
+.fbd .dot.ghost.named text { fill: var(--onwood); font-size: 13px; paint-order: stroke; stroke: rgb(20 16 14 / 0.75); stroke-width: 3px; stroke-linejoin: round; }
+.fbd.b-maple .dot.ghost.named text { stroke: rgb(255 244 220 / 0.85); }
+.fbd .dot.ghost.named.off-wood text { fill: var(--ink); stroke: none; }
+.fbd .dot.also circle { fill: #fff; stroke: var(--good); stroke-width: 3.5; } .fbd .dot.also text { fill: #14213d; font-weight: 700; }
+.score .bar.gone { opacity: 0; }

@@ -9,7 +9,7 @@ The repository, the web address, the storage keys (`practice-room...`), the cach
 - `si-progress/reminders.json` and the sender (`reminders/send.mjs`) belong to the Learn-Italian repository. It reads `practice-progress.json`, so keep `data.sessions[].day`.
 - The owner's apps share one web address, so `sw.js` may delete only caches that begin `practice-room-`.
 - British English, no long dashes, targets of about 44 px. Check 320 px, 390 px and a computer, light and dark.
-- Tests: `node tests/check.js logic`, `play`, `pages`, `fit`, `places` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone.
+- Tests: `node tests/check.js logic`, `play`, `pages`, `fit`, `places`, `switches` and `sync` (each under a minute; they can run together). `play` sends real tones through a pretend microphone, so run it on its own: a busy machine makes it miss notes.
 
 ## Today's session
 
@@ -33,3 +33,7 @@ The owner wants every screen to be seen whole. `js/fit.js` does it from 1024 px 
 - "Exact place" (`prefs.exactPlace`, on unless switched off) is shared by note reading and the Keyboard page: the answer must be the written pitch, on any string. Guitar and bass sound an octave below what is written, in every clef. Only pitches in `reach()` may be asked for.
 - An option that is on or off is a switch (`role="switch"`). Things to tick off and the days of the week stay as tick boxes.
 - Test: `node tests/check.js places`.
+
+## Switches in practice
+
+Under the keyboard or neck in note reading: note names, show every place (after a right answer, the same pitch elsewhere on the neck), hear the note first (the microphone is deaf meanwhile), only my weak notes, wait for me (shared with the Keyboard page). `prefs.readNames`, `everyPlace`, `hearFirst`, `readWeak`, `waitForMe`. A weak note was missed in more than a fifth of its last ten answers; the fretboard game has its own (`prefs.fret.weak`). In sight-reading `prefs.hideBars` hides a bar once the microphone hears its first note. Test: `node tests/check.js switches`.
