@@ -13,6 +13,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<script>
+/* an iPhone keeps the icon it is offered when the app is added, and blackens a white one in dark mode: a dark phone is offered the dark icon */
+(function (l, m) {
+  if (!m || !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return;
+  var light = l.getAttribute('href');
+  function set() { l.setAttribute('href', m.matches ? 'icons/apple-touch-icon-dark.png?v=3' : light); }
+  set(); if (m.addEventListener) m.addEventListener('change', set);
+})(document.querySelector('link[rel="apple-touch-icon"]'), window.matchMedia && matchMedia('(prefers-color-scheme: dark)'));
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="style.css">

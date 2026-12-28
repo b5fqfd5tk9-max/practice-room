@@ -9,13 +9,14 @@ const DESIGNS = {
   repeat: tile + '<rect x="28" y="26" width="11" height="48" fill="#fff"/><rect x="45" y="26" width="3.6" height="48" fill="#fff"/><circle cx="63" cy="41" r="6.2" fill="#e0b043"/><circle cx="63" cy="59" r="6.2" fill="#e0b043"/>',
   quaver: tile + quaver,
 };
-const svg = (d, k) => `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block"><rect width="100" height="100" fill="#fff"/><g transform="translate(50 50) scale(${k}) translate(-50 -50)">${DESIGNS[d]}</g></svg>`;
+const night = s => s.replace('#14213d', '#223864').replace(/#e0b043/g, '#e8ba50'); // for an iPhone in dark mode
+const svg = (d, k, dark) => `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block"><rect width="100" height="100" fill="${dark ? '#0a101c' : '#fff'}"/><g transform="translate(50 50) scale(${k}) translate(-50 -50)">${dark ? night(DESIGNS[d]) : DESIGNS[d]}</g></svg>`;
 (async () => {
   const b = await chromium.launch();
-  const jobs = out ? Object.keys(DESIGNS).map(d => [path.join(out, d), 512, 1, d]) : [['apple-touch-icon', 180, 1], ['icon-192', 192, 1], ['icon-512', 512, 1], ['icon-maskable', 512, 0.8]].map(([n, s, k]) => [path.join(ROOT, 'icons', n), s, k, USE]); // the last keeps clear of round masks
-  for (const [f, s, k, d] of jobs) {
+  const jobs = out ? Object.keys(DESIGNS).map(d => [path.join(out, d), 512, 1, d]) : [['apple-touch-icon', 180, 1], ['apple-touch-icon-dark', 180, 1, true], ['icon-192', 192, 1], ['icon-512', 512, 1], ['icon-maskable', 512, 0.8]].map(([n, s, k, dark]) => [path.join(ROOT, 'icons', n), s, k, USE, dark]); // the last keeps clear of round masks
+  for (const [f, s, k, d, dark] of jobs) {
     const p = await b.newPage({ viewport: { width: s, height: s } });
-    await p.setContent(`<style>@font-face{font-family:J;src:url(data:font/woff2;base64,${font})}body{margin:0;width:${s}px;height:${s}px}</style>${svg(d, k)}`); await p.evaluate(() => document.fonts.ready);
+    await p.setContent(`<style>@font-face{font-family:J;src:url(data:font/woff2;base64,${font})}body{margin:0;width:${s}px;height:${s}px}</style>${svg(d, k, dark)}`); await p.evaluate(() => document.fonts.ready);
     await p.screenshot({ path: f + '.png' }); await p.close();
   }
   await b.close();

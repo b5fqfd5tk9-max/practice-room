@@ -46,3 +46,7 @@ Under the keyboard or neck in note reading: note names, show every place (after 
 
 ## Update ready
 `shared/update.js` looks for a new version on opening, on coming back to the window and every ten minutes, and shows an "Update ready" button; nothing reloads without a press. It is the same file in all the owner's learning apps: never change it for this app alone. `playing` in `js/app.js` keeps the button away while anything is open, sounding or listening: add anything new that a reload would spoil. The app's files now come from the saved copy, so a change without a new `CACHE` never reaches the devices. Test: `node tests/update.js`, also the same file everywhere.
+
+## Dark icon
+
+An iPhone keeps one icon, the one offered when the app is added, and blackens a white background in dark mode. So a script beside the `apple-touch-icon` link in `index.html` offers `icons/apple-touch-icon-dark.png` to an iPhone or iPad in dark mode; everything else keeps the light icon. It cannot change after the app is added.
