@@ -193,6 +193,42 @@ srv.listen(0, async () => {
       await p.goto(base + '#mus/keys'); await p.selectOption('#k-level', 'g'); ok(await p.locator('#k-kb [data-midi="40"]').count() === 1 && await p.isChecked('#k-exact'), 'the keyboard page has the same switch'); await p.click('#k-exact'); ok(await p.locator('#k-kb [data-midi="40"]').count() === 0, 'and goes back to one octave without it');
     },
 
+    // practising chosen strings (js/necks.js): every tuning, range and way of answering, and the way to the fretboards
+    async strings() {
+      const at = p => p.evaluate(async () => (await import('./js/reading.js')).asked()), saved = p => p.evaluate(() => JSON.parse(localStorage['practice-room.v1']));
+      await Promise.all(['guitar', 'bass'].map(async i => {
+        const p = await open('mus/reading', { w: 1280, h: 720, seed: { prefs: { instrument: i, gInst: i, readFreeOn: true } } }), on = () => p.locator('#r-str [aria-pressed=true]').allInnerTexts(), rows = () => p.evaluate(() => [...new Set([...document.querySelectorAll('#r-ans .dot')].map(d => +d.dataset.sf.split(':')[0]))].sort().join());
+        ok((await on()).join() === 'All', i + ': all strings to begin with');
+        await p.click('#r-str [data-str="1"]'); ok(await rows() === '1' && (await on()).join() === (i === 'bass' ? 'E' : 'A') && /on the [EA] string/.test(await p.innerText('#r-fb')), i + ': one string alone, and the hint says so');
+        await p.click('#r-str [data-str="2"]'); ok(await rows() === '1,2', i + ': a second string joins it'); await p.click('#r-str [data-str="1"]'); ok(await rows() === '2', i + ': and can be taken out');
+        await p.click('#r-str [data-str="2"]'); ok((await on()).join() === 'All', i + ': none left means all'); await p.click('#r-str [data-str="0"]');
+        const q = await at(p); await p.locator(`#r-ans [data-midi="${q.midi}"]`).first().dispatchEvent('pointerdown'); ok(await p.innerText('#r-right') === '1', i + ': the note is answered on that string');
+        await p.reload(); await p.waitForSelector('#r-str'); ok(await rows() === '0', i + ': the choice is kept'); await p.goto(base + '#mus/neck'); ok(await p.locator('.fgame [data-str="0"][aria-pressed=true]').count() === 1, i + ': and shared with the Fretboard exercise');
+        const lost = await p.evaluate(async i => {
+          const R = await import('./js/reading.js'), G = await import('./js/fretgame.js'), T = await import('./js/tuning.js'), W = await import('./js/wood.js'), { data } = await import('./js/store.js'), out = [], a = document.createElement('div'), b = document.createElement('div'); document.body.append(a, b);
+          for (const tu of T.TUNING_SETS[i]) for (const capo of i === 'guitar' ? [0, 7] : [0]) { T.setTuning(i, tu.id); T.setCapo(capo); const t = T.tuningOf(i), n = t.strings.length;
+            for (const on of [...Array(n).keys()].map(s => [s]).concat([[0, n - 1], [1, 2]])) { W.setStrings(i, n, on);
+              const can = f => new Set(on.flatMap(s => f.map(x => t.strings[s] + x)));
+              for (const r of ['auto', '5', 'up']) { W.setRange(i, r);
+                for (const exact of [true, false]) for (const [free, g, clefs, ledger] of [[0, 0], [0, 3], [0, 8], [1, 5, ['treble'], 0], [1, 5, ['bass'], 2], [1, 5, ['alto', 'grand'], 4]]) {
+                  Object.assign(data.prefs, { exactPlace: exact, readFreeOn: !!free, readFree: { clefs: clefs || [], ledger, acc: true, keys: true } }); R.renderReading(a, i, g);
+                  const spots = [...a.querySelectorAll('#r-ans .dot')].map(d => d.dataset.sf.split(':').map(Number)), q = R.asked();
+                  if (spots.some(x => !on.includes(x[0])) || !spots.some(([s, f]) => { const m = t.strings[s] + f; return exact ? m === q.midi : (m - q.midi) % 12 === 0; })) out.push([tu.id, capo, on, r, exact, free, g, q.midi].join('/'));
+                }
+              }
+              for (const mode of ['every', 'string', 'name']) for (const range of [5, 12, 'up']) for (const weak of [false, true]) { data.prefs.fret = { mode, range, weak }; G.renderFretGame(b, i); b.querySelector('#fg-go').click(); const q = G.fretAsked(); if (!q.spots.length || q.spots.some(x => !on.includes(+x.split(':')[0]) || !q.frets.includes(+x.split(':')[1]))) out.push(['game', tu.id, capo, on, mode, range].join('/')); }
+            } }
+          return out;
+        }, i);
+        ok(!lost.length, `${i}: every question can be answered on the chosen strings ${lost.length} ${lost.slice(0, 6)}`); await p.context().close();
+      }));
+      const p = await open('mus/reading', { w: 1280, h: 720, seed: { prefs: { instrument: 'guitar', gInst: 'guitar', readFreeOn: true } } });
+      await p.click('.r-opts [data-neck]'); await p.click('.sheet [data-board=maple]'); ok(await p.locator('#r-ans .b-maple').count() === 1, 'the fretboard is changed from beside the neck'); await p.click('.sheet [data-len="22"]'); ok(!await p.locator('#r-ans [data-sf="0:23"]').count() && /22/.test(await p.innerText('#r-range')), 'and its length'); await p.click('.sheet-close');
+      await p.goto(base + '#tech/ref'); await p.click('#v-explore [data-neck], #c-view [data-neck]'); await p.click('.sheet [data-board=ebony]'); ok(await p.locator('#c-view .b-ebony').count() >= 1, 'in the chord and scale reference'); await p.click('.sheet-close');
+      await p.goto(base + '#tools/backing'); await p.click('#j-map [data-neck]'); await p.click('.sheet [data-board=vine]'); ok(await p.locator('#j-map .b-vine').count() >= 1, 'in Jam'); await p.click('.sheet-close');
+      await p.goto(base + '#settings'); await p.locator('[data-neck=bass]').first().click(); await p.click('.sheet [data-board=maple]'); const b = (await saved(p)).prefs.board; ok(b.guitar === 'vine' && b.bass === 'maple', 'and in Settings, for each instrument'); await p.click('.sheet-close');
+    },
+
     // on a computer nothing scrolls (js/fit.js): each page, each instrument, with sheets and folds open and answers given
     async fit() {
       const V = ['today', 'tech/scales', 'tech/chords', 'tech/ref', 'mus/reading', 'mus/aural', 'mus/neck', 'mus/keys', 'exam/plan', 'exam/pieces', 'exam/mock', 'theory/home', 'theory/learn', 'theory/practice', 'tools/backing', 'tools/tuner', 'tools/metronome', 'tools/record', 'tools/slow', 'settings'];

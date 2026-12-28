@@ -901,7 +901,7 @@ function drawMap(i = null, soon = false) {
   }[view];
   box.innerHTML = `<div class="jmaphead"><div class="seg small jtabs" id="j-view" role="radiogroup" aria-label="Map view">${Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${k === view}">${esc(v)}</button>`).join('')}</div>
       ${view === 'strip' || view === 'recs' ? '' : `<select id="j-scale" aria-label="Scale">${list.map(id => `<option value="${id}" ${id === sc.id ? 'selected' : ''}>${esc(p.tonic)} ${esc(scaleName(id))}</option>`).join('')}</select>`}</div>
-    <p class="small jshort">${esc(short)}${c ? ` ${soon ? 'Coming up' : 'Now'}: <b>${esc(c.name)}</b>` : ''} <button class="info" id="j-info" aria-expanded="${!!S.info}" aria-label="More about this view">i</button></p>
+    <p class="small jshort">${esc(short)}${c ? ` ${soon ? 'Coming up' : 'Now'}: <b>${esc(c.name)}</b>` : ''} <button class="info" id="j-info" aria-expanded="${!!S.info}" aria-label="More about this view">i</button>${/b-/.test(pic) ? ` <button data-neck="${inst}" class="neckbtn">Fretboard…</button>` : ''}</p>
     ${S.info ? `<p class="small jlong">${head}</p>` : ''}${pic ? `<div class="jmappic">${pic}</div>` : ''}${body}`;
 }
 
@@ -1150,6 +1150,8 @@ export function stopBacking() {
   document.querySelectorAll('#j-chart .jc').forEach(x => x.classList.remove('on'));
   S.mapBar = null; drawMap();
 }
+
+document.addEventListener('neckchange', () => drawMap(S.on ? S.mapBar ?? null : S.hold));
 
 function restart(fn) {
   const playing = S.on;

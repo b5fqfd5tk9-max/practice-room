@@ -7,7 +7,8 @@ import { keyboard, keySpan, fretboard, esc } from './draw.js';
 import { midiToFreq, freqToMidi, pc } from './theory.js';
 import { tuningOf, listenFloor } from './tuning.js';
 import { tone } from './audio.js';
-import { neckLen, rangeOf, setRange, rangeNames } from './wood.js';
+import { neckLen, rangeOf, setRange, rangeNames, stringsOf } from './wood.js';
+import { stringPicker, pressString, stringWords } from './necks.js';
 import { listen, stopListening, micError } from './listen.js';
 import { makeStabiliser } from './pitch.js';
 import { data, save } from './store.js';
@@ -93,7 +94,9 @@ function frettedQuestion(inst, g) {
     pool = [];
     for (let m = Math.max(lo, low); m <= lv.hi; m++) pool.push(m);
   }
-  if (!pool.length) pool = [low + 7];
+  // on the chosen strings: when they have hardly any of the grade's notes, the other notes on them are used as well
+  const can = canPlay(), near = pool.filter(m => can.has(m));
+  pool = near.length > 2 ? near : [...reach()];
   const fits = pool.filter(m => scale.some(n => parseNote(n).pc === pc(m)));
   let midi = pick(fits.length ? fits : pool);
   let name = scale.find(n => parseNote(n).pc === pc(midi)) || 'C';
@@ -102,7 +105,7 @@ function frettedQuestion(inst, g) {
     const p = parseNote(name);
     if ((up && p.acc < 1) || (!up && p.acc > -1)) {
       const m2 = midi + (up ? 1 : -1);
-      if (m2 >= Math.max(low, lv.lo ?? 40) && m2 <= (lv.hi ?? 84)) { midi = m2; name = LETTERS[p.letter] + ACC[p.acc + (up ? 1 : -1)]; }
+      if (m2 >= Math.max(low, lv.lo ?? 40) && m2 <= (lv.hi ?? 84) && can.has(m2)) { midi = m2; name = LETTERS[p.letter] + ACC[p.acc + (up ? 1 : -1)]; }
     }
   }
   const written = midi + 12;
@@ -199,7 +202,7 @@ const sounding = midi => (S.inst === 'piano' ? midi : midi - 12);
 function freeQuestion() {
   const fp = freePrefs();
   const key = keyInfo(fp.keys ? pick(ALL_KEYS) : 'C major');
-  const can = isExact() ? reach() : null;
+  const can = canPlay();
   const make = (clef, staff, step, wild) => {
     let acc = key.keyAcc[step % 7];
     if (wild) acc += acc >= 1 ? -1 : acc <= -1 ? 1 : (Math.random() < 0.5 ? 1 : -1);
@@ -207,17 +210,22 @@ function freeQuestion() {
     q.staff = staff; q.midi = sounding(q.midi);
     return q;
   };
-  // in the exact place only notes that are on the neck or keyboard shown are asked for
-  const ask = clefs => clefs.map(c => freeSpans(c).map(([staff, lo, hi]) => {
+  // only notes that can be played on the neck or keyboard shown are asked for
+  const ask = (clefs, spans = freeSpans) => clefs.map(c => spans(c).map(([staff, lo, hi]) => {
     const steps = [];
-    for (let i = lo; i <= hi; i++) if (!can || can.has(make(c, staff, i).midi)) steps.push(i);
+    for (let i = lo; i <= hi; i++) if (can.has(make(c, staff, i).midi)) steps.push(i);
     return { c, staff, steps };
   }).filter(x => x.steps.length)).filter(x => x.length);
   let all = ask(freeClefs());
-  if (!all.length) all = ask([S.inst === 'bass' ? 'bass' : 'treble']);
+  // hardly any (one low string, say): more ledger lines than chosen, in the first clef, or the usual clef of the instrument
+  if (all.flat().reduce((n, x) => n + x.steps.length, 0) < 3) {
+    const own = S.inst === 'bass' ? 'bass' : 'treble', c = [...freeClefs(), own].find(x => x !== 'grand' && ask([x]).length) || own;
+    all = ask([c], () => [[c, REF[c] - 12, REF[c] + 20]]);
+    if (!all.length) all = ask([own], () => [[own, 0, 60]]);
+  }
   const { c, staff, steps } = pick(pick(all)), step = pick(steps);
   const q = make(c, staff, step, fp.acc && Math.random() < 0.3);
-  return can && !can.has(q.midi) ? make(c, staff, step) : q;
+  return !can.has(q.midi) ? make(c, staff, step) : q;
 }
 // Whether some notes of the chosen clefs are off this neck.
 const someLeftOut = () => { const can = reach(); return freeClefs().some(c => freeSpans(c).some(([, lo, hi]) => { for (let i = lo; i <= hi; i++) if (!can.has(sounding(stepMidi(i)))) return true; return false; })); };
@@ -247,8 +255,15 @@ function reach() {
   const out = new Set();
   if (S.inst === 'piano') { const [lo, hi] = keysShown(); for (let m = lo; m <= hi; m++) out.add(m); return out; }
   const { tn, fs } = neckShown();
-  for (const o of tn.strings) for (const f of fs) out.add(o + f);
+  for (const s of stringsOf(S.inst, tn.strings.length)) for (const f of fs) out.add(tn.strings[s] + f);
   return out;
+}
+// What can be answered there: the pitch itself, or any octave of it.
+function canPlay() {
+  const r = reach();
+  if (isExact()) return r;
+  const p = new Set([...r].map(pc));
+  return { has: m => p.has(pc(m)) };
 }
 
 // A pitch by name, with flats when the note or its key has them.
@@ -265,18 +280,20 @@ function answerArea() {
     return `<div class="scroll kbwrap">${keyboard(lo, hi, marks, { names: exact || opt('readNames'), nameFn: m => (exact && pc(m) === 0 ? 'C' + (Math.floor(m / 12) - 1) : opt('readNames') ? nm(m) : '') })}</div>`;
   }
   const { tn, frets, from, fs } = neckShown(), tuning = tn.strings;
-  const marks = [];
+  const only = stringsOf(S.inst, tuning.length), marks = [];
   for (let s = 0; s < tuning.length; s++) for (const f of fs) {
     const hit = S.hit && S.hit.s === s && S.hit.f === f;
     const also = !hit && S.locked && opt('everyPlace') && tuning[s] + f === S.q.midi, names = opt('readNames');
+    if (!only.includes(s) && !also) continue;
     marks.push({ s, f, label: hit ? S.hit.label : also ? S.q.name : names ? nm(tuning[s] + f) : '', cls: hit ? S.hit.cls : also ? 'also' : names ? 'ghost named' : 'ghost' });
   }
   S.ghosts = marks;
-  return `<div class="scroll">${fretboard(tuning, frets, marks, { capo: tn.capo, from, names: tn.notes.split(' ') })}</div>`;
+  return `<div class="scroll">${fretboard(tuning, frets, marks, { capo: tn.capo, from, names: tn.notes.split(' '), only })}</div>`;
 }
 
 // Best runs are kept apart for the two ways of answering (the names without a letter are the older ones).
-const bestKey = () => (S.free ? S.inst + 'free' : S.inst + S.g) + (isExact() === (!S.free && S.inst !== 'piano') ? '' : isExact() ? 'x' : 'o');
+const stringKey = () => { if (S.inst === 'piano') return ''; const n = tuningOf(S.inst).strings.length, on = stringsOf(S.inst, n); return on.length === n ? '' : `:${n}s${on.join('')}`; };
+const bestKey = () => (S.free ? S.inst + 'free' : S.inst + S.g) + stringKey() + (isExact() === (!S.free && S.inst !== 'piano') ? '' : isExact() ? 'x' : 'o');
 const gradeWord = (inst, g) => (g === 0 ? 'Initial' : 'Grade ' + g);
 
 // One record for each written note: instrument, stave, position and accidental.
@@ -292,10 +309,10 @@ function newQ() {
   let q;
   // notes that went wrong lately come up more often
   const make = () => (S.free ? freeQuestion() : S.inst === 'piano' ? pianoQuestion(S.g) : frettedQuestion(S.inst, S.g));
-  const can = isExact() ? reach() : null, pool = [], ok = x => (!S.q || x.midi !== S.q.midi) && (!can || can.has(x.midi));
+  const can = canPlay(), pool = [], ok = x => (!S.q || x.midi !== S.q.midi) && can.has(x.midi);
   // only my weak notes: the ones missed in more than a fifth of the last answers. With just one, others come in between.
   S.weak = 0;
-  if (opt('readWeak')) for (let i = 0; i < 400 && pool.length < 6; i++) { const x = make(), l = lately('readStats', noteKey(x)); if (l.n && l.ok / l.n < 0.8 && (!can || can.has(x.midi))) { S.weak++; if (ok(x)) pool.push(x); } }
+  if (opt('readWeak')) for (let i = 0; i < 400 && pool.length < 6; i++) { const x = make(), l = lately('readStats', noteKey(x)); if (l.n && l.ok / l.n < 0.8 && can.has(x.midi)) { S.weak++; if (ok(x)) pool.push(x); } }
   for (let i = 0; i < 60 && pool.length < (opt('readWeak') && pool.length ? 1 : 6); i++) { const x = make(); if (ok(x)) pool.push(x); }
   const ws = pool.map(x => { const l = lately('readStats', noteKey(x)); return l.n ? 0.4 + 4 * (1 - l.ok / l.n) : 1; });
   let r = Math.random() * ws.reduce((x, y) => x + y, 0);
@@ -356,10 +373,10 @@ function hint() {
   if (opt('readWeak') && !S.weak) S.root.querySelector('#r-fb').append(' No weak notes here yet, so all notes are asked.');
 }
 function basicHint() {
-  const piano = S.inst === 'piano', mic = S.mode === 'mic';
-  if (!isExact()) { feedback(mic ? 'Play the note. Any octave counts.' : piano ? 'Tap the key. Any octave counts.' : 'Tap the note anywhere on the neck. Any octave counts.'); return; }
-  const t = mic ? 'Play the note at the written pitch. Listening…' : piano ? 'Tap the exact key: middle C is C4.' : 'Tap the exact note, on any string.';
-  feedback(t + (!piano && S.free && someLeftOut() ? ' Notes not on this neck are left out.' : ''));
+  const piano = S.inst === 'piano', mic = S.mode === 'mic', on = piano ? '' : stringWords(S.inst);
+  if (!isExact()) { feedback(mic ? `Play the note${on && ` on the ${on}`}. Any octave counts.` : piano ? 'Tap the key. Any octave counts.' : `Tap the note anywhere on the ${on || 'neck'}. Any octave counts.`); return; }
+  const t = mic ? `Play the note at the written pitch${on && `, on the ${on}`}. Listening…` : piano ? 'Tap the exact key: middle C is C4.' : `Tap the exact note, on ${on ? `the ${on}` : 'any string'}.`;
+  feedback(t + (!piano && !on && S.free && someLeftOut() ? ' Notes not on this neck are left out.' : ''));
 }
 
 function answer(midi, where, fromMic) {
@@ -416,9 +433,10 @@ async function setMode(v) {
 
 // A tap between two dots counts for the nearer one.
 function nearest(el, x, y) {
-  let best = 1e9, hit = null;
-  for (const g of el.querySelectorAll('#r-ans .dot')) { const r = g.querySelector('circle').getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < best) { best = d; hit = g; } }
-  return best < 34 ? hit : null;
+  let best = 1e9, hit = null, tall = 0;
+  for (const g of el.querySelectorAll('#r-ans .dot')) { const r = g.querySelector('circle').getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < best) { best = d; hit = g; tall = Math.abs(r.top + r.height / 2 - y) / r.height; } }
+  // beside a string that is not in use, the tap is not moved to the next one
+  return best < 34 && tall < 0.65 ? hit : null;
 }
 
 export function renderReading(el, inst, g) {
@@ -431,7 +449,7 @@ export function renderReading(el, inst, g) {
     : `${inst === 'guitar' ? 'Treble clef, sounding an octave lower than written' : 'Bass clef, sounding an octave lower than written'}. Range: ${lv.pos}${g >= 2 && Math.min(...tuningOf(inst).open) < (lv.lo ?? 99) ? ', plus your extra low string' : ''}. Tuning: ${tuningOf(inst).label}.${lv.acc ? ' Includes accidentals.' : ''}`;
   el.innerHTML = `<div class="card drill">
     <p class="small left">${esc(what)} ${esc(keyText)} ${inst === 'piano' ? 'Keys follow the ABRSM sight-reading table.' : 'Keys follow the Trinity sight-reading tables; the ranges are this app’s own steps.'}</p>
-    <div class="seg small" id="r-kind"><button data-v="grade">${esc(gradeWord(inst, g))} reading</button><button data-v="free">Free practice</button></div>
+    <div class="kindrow"><div class="seg small" id="r-kind"><button data-v="grade">${esc(gradeWord(inst, g))} reading</button><button data-v="free">Free practice</button></div><div id="r-str">${inst === 'piano' ? '' : stringPicker(inst)}</div></div>
     <div id="r-free" class="freeopts" hidden>
       <div class="chiprow">${['treble', 'bass', 'alto', 'tenor', 'grand'].map(c => `<label class="chipt"><input type="checkbox" role="switch" data-clef="${c}"> ${CLEF_NAME[c]}</label>`).join('')}</div>
       <div class="optrow"><span>Ledger lines</span><div class="seg small" id="r-ledger"><button data-v="0">None</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
@@ -444,7 +462,7 @@ export function renderReading(el, inst, g) {
     <p id="r-weak" class="small"></p>
   </div>
   <div class="card kbcard"><div id="r-ans"></div>
-    <div class="kbtools r-opts">${[['readNames', 'Note names'], ...(inst === 'piano' ? [] : [['everyPlace', 'Show every place']]), ['hearFirst', 'Hear the note first'], ['readWeak', 'Only my weak notes'], ['waitForMe', 'Wait for me']].map(([k, v]) => `<label class="tog mini"><input type="checkbox" role="switch" data-op="${k}" ${opt(k) ? 'checked' : ''}> ${v}</label>`).join('')}<button id="r-next" class="primary">Next</button></div></div>`;
+    <div class="kbtools r-opts">${[['readNames', 'Note names'], ...(inst === 'piano' ? [] : [['everyPlace', 'Show every place']]), ['hearFirst', 'Hear the note first'], ['readWeak', 'Only my weak notes'], ['waitForMe', 'Wait for me']].map(([k, v]) => `<label class="tog mini"><input type="checkbox" role="switch" data-op="${k}" ${opt(k) ? 'checked' : ''}> ${v}</label>`).join('')}${inst === 'piano' ? '' : `<button data-neck="${inst}" class="neckbtn">Fretboard…</button>`}<button id="r-next" class="primary">Next</button></div></div>`;
   S = { root: el, inst, g, mode: 'tap', right: 0, wrong: 0, streak: 0, q: null, cool: 0, free: !!data.prefs.readFreeOn };
   const syncFree = () => {
     const fp = freePrefs();
@@ -476,6 +494,7 @@ export function renderReading(el, inst, g) {
     const k = e.target.dataset.op; data.prefs[k] = e.target.checked; save();
     if (k === 'readWeak' || (k === 'waitForMe' && S.locked)) { newQ(); hint(); } else if (k === 'hearFirst') { if (!S.locked) hearNow(); } else draw(S.locked ? 'good' : '');
   });
+  el.querySelector('#r-str').addEventListener('click', e => { const b = e.target.closest('[data-str]'); if (!b) return; pressString(inst, b.dataset.str); el.querySelector('#r-str').innerHTML = stringPicker(inst); el.querySelector(`[data-str="${b.dataset.str}"]`).focus({ preventScroll: true }); S.streak = 0; newQ(); hint(); });
   el.querySelector('#r-next').addEventListener('click', () => { if (S.locked) { newQ(); hint(); } });
   el.querySelector('#r-range')?.addEventListener('change', e => { setRange(inst, e.target.value); newQ(); hint(); });
   el.querySelector('#r-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== S.mode) setMode(b.dataset.v); });
@@ -500,6 +519,13 @@ export function renderReading(el, inst, g) {
   newQ();
   hint();
 }
+
+// Another fretboard, or another number of frets.
+document.addEventListener('neckchange', e => {
+  if (!S?.q || S.inst !== e.detail.inst || !S.root.isConnected) return;
+  const r = S.root.querySelector('#r-range'); for (const [k, v] of Object.entries(rangeNames(S.inst))) r.querySelector(`[value="${k}"]`).textContent = v;
+  if (!S.locked && !canPlay().has(S.q.midi)) newQ(); else draw(S.locked ? 'good' : '');
+});
 
 // The question on show and the pitches that can be played, for the tests.
 export const asked = () => S && { ...S.q, can: [...reach()] };
