@@ -13,6 +13,13 @@ export const setBoard = (inst, v) => keep('board', inst, v);
 export const neckLen = inst => (LENGTHS.includes(+own('neckLen', inst)) ? +own('neckLen', inst) : kindOf(inst) === 'bass' ? 20 : 24);
 export const setNeckLen = (inst, v) => keep('neckLen', inst, +v);
 
+// The strings to practise, kept for each number of strings: positions counted from the lowest. All of them when none is chosen.
+export function stringsOf(inst, n) {
+  const on = ((data.prefs.strings || {})[kindOf(inst) + n] || []).filter(i => i >= 0 && i < n);
+  return on.length ? on : [...Array(n).keys()];
+}
+export function setStrings(inst, n, on) { (data.prefs.strings ||= {})[kindOf(inst) + n] = on.length === n ? [] : [...on].sort((a, b) => a - b); save(); }
+
 // How much of the neck the note-reading page shows.
 export const rangeOf = inst => own('neckRange', inst, 'auto');
 export const setRange = (inst, v) => keep('neckRange', inst, v);

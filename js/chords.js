@@ -77,7 +77,7 @@ function render() {
         if (iv !== undefined) marks.push({ s, f, label: label(iv, m), cls: iv === 0 ? 'root' : '' });
       }
     });
-    view = fretboard(tuning, frets, marks, { capo: tn.capo }) + `<p class="swipe">Swipe sideways for frets up to ${frets}. ${esc(tn.label)}.</p>`;
+    view = fretboard(tuning, frets, marks, { capo: tn.capo }) + `<p class="swipe">Swipe sideways for frets up to ${frets}. ${esc(tn.label)}.</p><button data-neck="${S.inst}" class="neckbtn">Fretboard…</button>`;
     if (S.inst === 'guitar' && S.kind === 'chord') {
       const list = chordShapes(ROOTS[S.root], it.id);
       shapes = list.map((sh, i) => {
@@ -124,6 +124,8 @@ export function gotoExplore({ inst, kind, type, key }) {
 }
 
 export function initChords() {
+  document.addEventListener('neckchange', render);
+  if (INSTRUMENTS.some(i => i.id === data.prefs.instrument)) S.inst = data.prefs.instrument;
   $('c-inst').innerHTML = INSTRUMENTS.map(i => `<button data-v="${i.id}" aria-pressed="${i.id === S.inst}">${i.name}</button>`).join('');
   $('c-root').innerHTML = ROOTS.map((r, i) => `<button data-v="${i}" aria-pressed="${i === S.root}">${r}</button>`).join('');
   fillTypes();

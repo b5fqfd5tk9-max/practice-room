@@ -1,5 +1,6 @@
 // Start-up, tab routing, toast messages and offline support.
 import { initPractice, renderPractice } from './practice.js';
+import { initNecks } from './necks.js';
 import { initPiano, leavePiano, openPiano } from './piano.js';
 import { initChords, gotoExplore } from './chords.js';
 import { initMetronome, setMetronome, metronomeOn } from './metronome.js';
@@ -203,6 +204,7 @@ function route() {
 
 initSheet();
 initSide();
+initNecks();
 initFit();
 initPractice(toast);
 initPiano();

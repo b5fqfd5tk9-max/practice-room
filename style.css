@@ -1305,3 +1305,17 @@ input[type=checkbox][role=switch]:disabled { opacity: 0.5; }
 .fbd .dot.ghost.named.off-wood text { fill: var(--ink); stroke: none; }
 .fbd .dot.also circle { fill: #fff; stroke: var(--good); stroke-width: 3.5; } .fbd .dot.also text { fill: #14213d; font-weight: 700; }
 .score .bar.gone { opacity: 0; }
+
+/* Strings to practise, and the way to the fretboards */
+.kindrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.strpick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--t14); color: var(--muted); }
+.strpick button { min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; font-size: var(--t14); }
+.strpick button[aria-pressed=true] { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 700; }
+@media (max-width: 480px) { .strpick { gap: 5px; } .strpick > span { flex: 1 0 100%; text-align: left; } .strpick button { min-width: 38px; padding: 0 4px; } }
+@media (min-width: 1024px) { .strpick button { min-width: 32px; min-height: 32px; padding: 0 7px; } }
+.kbtools .neckbtn, .neckbtn { min-height: 44px; padding: 4px 14px; font-size: var(--t14); }
+@media (min-width: 1024px) { .kbtools .neckbtn, .neckbtn { min-height: 32px; } }
+.fbd .str.faint { opacity: 0.22; } .fbd .sname.faint { opacity: 0.4; }
+.necksheet { display: grid; gap: 14px; }
+.necksheet .boards-h { padding-right: 40px; }
+.sheet .boardpick { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }

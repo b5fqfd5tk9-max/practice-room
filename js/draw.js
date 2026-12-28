@@ -62,7 +62,9 @@ export function staff(note, state = '') {
 
 // tuning: low string first. marks: array of {s, f, label, cls}
 // from: first fret drawn (0 = from the nut). Frets are counted from the nut.
-export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = null, board = '' } = {}) {
+export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = null, board = '', only = null } = {}) {
+  // only: the strings in use; the others are faint
+  const faint = s => (only && !only.includes(s) ? ' faint' : '');
   const look = board || boardOf(Math.max(...tuning) < 52 ? 'bass' : 'guitar');
   const n = tuning.length, sp = 26, top = 24, fw = 56, nut = names ? 58 : 40;
   const first = Math.max(0, from), cols = frets - first + (first ? 1 : 0);
@@ -74,8 +76,8 @@ export function fretboard(tuning, frets, marks, { capo = 0, from = 0, names = nu
   const lastF = frets, H2 = sp * (n - 1) + 12;
   let g = wood(look, { x: nut, fw, first, last: lastF, y: top - 6, h: H2 });
   for (let f = first ? first - 1 : 0; f <= lastF; f++) g += `<line x1="${xLine(f)}" x2="${xLine(f)}" y1="${top - 6}" y2="${top + sp * (n - 1) + 6}" class="${f === 0 ? 'nut' : 'fret'}"/>`;
-  for (let s = 0; s < n; s++) g += `<line x1="${nut}" x2="${W - 12}" y1="${yS(s)}" y2="${yS(s)}" class="str" stroke-width="${1 + (n - 1 - s) * (n > 6 ? 0.3 : 0.35) + (n <= 6 && tuning[0] < 36 ? 0.6 : 0)}"/>`;
-  if (names) for (let s = 0; s < n; s++) g += `<text x="12" y="${yS(s) + 4}" class="sname">${esc(names[s])}</text>`;
+  for (let s = 0; s < n; s++) g += `<line x1="${nut}" x2="${W - 12}" y1="${yS(s)}" y2="${yS(s)}" class="str${faint(s)}" stroke-width="${1 + (n - 1 - s) * (n > 6 ? 0.3 : 0.35) + (n <= 6 && tuning[0] < 36 ? 0.6 : 0)}"/>`;
+  if (names) for (let s = 0; s < n; s++) g += `<text x="12" y="${yS(s) + 4}" class="sname${faint(s)}">${esc(names[s])}</text>`;
   for (let f = Math.max(1, first); f <= lastF; f++) if (first || [3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f)) g += `<text x="${xF(f)}" y="${H - 2}" class="fnum">${f}</text>`;
   if (capo > 0 && capo >= first) g += `<rect x="${xLine(capo - 1) + fw * 0.68}" y="${top - 10}" width="9" height="${sp * (n - 1) + 20}" rx="4" class="capo"/>`;
   let side = false;
